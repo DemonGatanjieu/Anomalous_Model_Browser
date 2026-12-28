@@ -104,7 +104,7 @@ function actionsOf(ctx, set) {
         await saveValuesBack(ctx, draft, set.data);
         if (draft.saved) show(draft.filename);
     });
-    return [button('anomalous-saveback-btn', t('compareUse'), saveBack, t(draft.saved ? 'saveBackPresetHint' : 'saveBackHint', { name })),
+    return [button('anomalous-saveback-btn', t('compareUse'), saveBack, t(ctx.loose ? 'comfySaveHint' : draft.saved ? 'saveBackPresetHint' : 'saveBackHint', { name })),
         button('anomalous-saveback-btn', t('saveBackMore'), act(() => saveAnother(ctx, set.data)), t('saveBackMoreHint'))];
 }
 

@@ -17,6 +17,7 @@ import { focusTest } from './recipe_focus.js';
 import { drawFocus, focusStars } from './ui_recipe_focus.js';
 import { handWorkflowToAi } from './ui_ai_handoff.js';
 import { lookUpPreset } from './ui_preset_models.js';
+import { cardFile } from './ui_recipe_metadata.js';
 import { paintChange, presetChanges, renderPresetCards } from './ui_preset_cards.js';
 import { renderFlow, shownFlow } from './ui_recipe_flow.js';
 import { renderStageParameters } from './ui_recipe_flow_pick.js';
@@ -116,7 +117,10 @@ function setHead(main, ctx, notebook, source) {
     hand.title = t(notebook?.draft ? 'workflowHandUnsaved' : 'workflowHandHint');
     hand.disabled = Boolean(notebook?.draft);
     // the AI runs it by name: run_workflow(workflow="workflow / preset") applies the preset (api/mcp_fill.py)
-    hand.onclick = () => void handWorkflowToAi(saved ? `${recipe.name} / ${saved.name}` : recipe.name);
+    hand.onclick = () => void cardFile(ctx.owner).then(() => handWorkflowToAi(saved ? `${recipe.name} / ${saved.name}` : recipe.name)).catch((error) => {
+        console.error('Could not hand the workflow to the AI:', error);
+        status.textContent = t('recipeSaveError');
+    });
     const compare = button(actions, `⇄ ${t('workflowCompare')}`, 'anomalous-wf-filter');
     compare.onclick = () => {
         openPopupMenu(compare, [

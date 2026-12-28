@@ -87,7 +87,7 @@ function renderSide(ctx, view) {
     side.className = 'anomalous-wfd-side';
     const others = made.filter(image => !leads.some(lead => same(lead, image)));
     const options = {
-        host: side, images: [...leads, ...others], focus: focusTest(recipe),
+        recipe, host: side, images: [...leads, ...others], focus: focusTest(recipe),
         compareOthers: shown ? [{ label: t(versions ? 'versionCompareNow' : 'compareWithDefault'), side: { workflow: recipe.workflow, label: t(versions ? 'versionNow' : 'workflowOwnValues') } }] : [],
     };
     for (const lead of leads) leadPicture(side, ctx, lead, options);

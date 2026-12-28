@@ -98,6 +98,33 @@ class ComfyWorkflows(unittest.TestCase):
         with mock.patch.object(comfy_workflows, "MAX_READ", 2):
             self.assertEqual([("nodes" in row, row["name"]) for row in self.rows()], [(True, "4"), (True, "3"), (False, "2"), (False, "1"), (False, "0")])
 
+    def test_a_page_is_the_file_and_what_finds_its_pictures(self):
+        self.put("人像/两遍.json", picture(), 2000)
+        page = comfy_workflows.page(self.folder, "人像/两遍.json")
+        self.assertEqual((page["workflow"], page["timestamp"]), (picture(), 2000 * 1000))
+        self.assertEqual(self.rows()[0]["signature"], page["parameter_signature"]["value"], "the list tells it from another of the same name")
+        self.assertRegex(page["node_signature"], "^[0-9a-f]{64}$")
+        self.put("other.json", picture(12), 2000)
+        other = comfy_workflows.page(self.folder, "other.json")
+        self.assertEqual(other["node_signature"], page["node_signature"], "the same nodes, other values")
+        self.assertNotEqual(other["parameter_signature"]["value"], page["parameter_signature"]["value"])
+
+    def test_a_page_is_only_of_the_list(self):
+        self.put("mine/one.json", picture(), 1000)
+        self.put("mine/.hidden.json", picture(), 1000)
+        self.put("mine/notes.txt", "{}", 1000)
+        self.put("list.json", [1, 2], 1000)
+        self.put("broken.json", "{", 1000)
+        with tempfile.TemporaryDirectory() as outside:
+            with open(os.path.join(outside, "secret.json"), "w", encoding="utf-8") as target:
+                json.dump(picture(), target)
+            for path in ("", "../secret.json", f"../{os.path.basename(outside)}/secret.json", os.path.join(outside, "secret.json"), "mine/.hidden.json", "mine/notes.txt", "mine/../../x.json"):
+                with self.subTest(path), self.assertRaises(ValueError):
+                    comfy_workflows.page(self.folder, path)
+        with self.assertRaises(FileNotFoundError):
+            comfy_workflows.page(self.folder, "mine/gone.json")
+        self.assertEqual([comfy_workflows.page(self.folder, name) for name in ("list.json", "broken.json")], [None, None])
+
     def test_nothing_kept_yet(self):
         for folder in (None, os.path.join(self.folder, "none")):
             self.assertEqual(comfy_workflows.listing(folder), {"total": 0, "workflows": []})

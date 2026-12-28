@@ -55,6 +55,14 @@ export function putEdits(card, preset, edits) {
 /** Forgets them all; `edits`: puts these there instead (what a dropped page had, asked back). */
 export const dropEdits = (card, preset, edits = []) => write(pageKey(card, preset), edits);
 
+/** The unsaved changes of page `from`, a ComfyUI workflow, go with it to card `to` made of it (comfy_card.js). */
+export function moveEdits(from, to) {
+    const edits = editsOf(from, '');
+    if (!edits.length) return;
+    dropEdits(to, '', edits);
+    dropEdits(from, '');
+}
+
 /** The saved node of `workflow` that an edit, or a place of save_back_changes.js, is of; undefined when it is gone. */
 export function savedNode(workflow, { scope, node }) {
     const nodes = scope ? workflow?.definitions?.subgraphs?.find(item => item?.id === scope)?.nodes : workflow?.nodes;

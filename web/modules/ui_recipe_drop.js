@@ -10,9 +10,7 @@
  */
 
 import { translate as t } from './locales.js';
-import { captureRecipeDraft, withoutSaves } from './recipe_parser.js';
-import { readDetached } from './detached_graph.js';
-import { persistRecipe, pictureCover } from './recipe_save.js';
+import { fileDraft, persistRecipe, pictureCover } from './recipe_save.js';
 import { importRecipePackageFile } from './ui_recipe_package.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import {
@@ -31,19 +29,6 @@ async function pictureWorkflow(file) {
     return { ok: true, workflow: data.workflow, name: '', tags: [], notes: '' };
 }
 
-/** The draft persistRecipe keeps: settings read from a detached copy, the workflow itself as the file has it. */
-function draftOf(workflow) {
-    const kept = withoutSaves(workflow); // nor the card it was once opened from
-    let draft;
-    try {
-        draft = readDetached(kept, captureRecipeDraft);
-    } catch (error) {
-        console.warn('[AMB] A dropped workflow could not be read for its settings; it is kept as it is.', error);
-        draft = { metadata: {}, workflowScope: 'complete' };
-    }
-    return { ...draft, workflow: kept };
-}
-
 /** Keeps one dropped file, as `given` when it has a name to go by: { name } once kept, { name, reason } when not, { name, shown } for a package's own window. */
 async function keepFile(owner, file, given = '') {
     const kind = classifyDroppedWorkflowFile(file.name, file.type);
@@ -52,7 +37,7 @@ async function keepFile(owner, file, given = '') {
     if (file.size > MAX_BYTES) return { name: file.name, reason: 'too_large' };
     const found = kind === 'json' ? parseDroppedWorkflowJson(await file.text()) : await pictureWorkflow(file);
     if (!found.ok) return { name: file.name, reason: found.reason };
-    const draft = draftOf(found.workflow);
+    const draft = fileDraft(found.workflow);
     const name = deriveDroppedRecipeName({
         fileName: file.name, explicitName: given || found.name, promptPositive: draft.metadata?.promptPositive?.[0], fallback: t('recipeUntitled'),
     });
@@ -68,14 +53,6 @@ async function keepFile(owner, file, given = '') {
 export async function keepPictureWorkflow(url, filename, name) {
     const blob = await (await fetch(url)).blob();
     return keepFile(null, new File([blob], filename, { type: blob.type }), name);
-}
-
-/** Keeps the workflow file `text`, one of ComfyUI's own list (ui_comfy_workflows.js), as a card called `name`, and says so; whether it was kept. */
-export async function keepWorkflowText(owner, text, name) {
-    const summary = buildDropSummary([await keepFile(owner, new File([text], `${name}.json`, { type: 'application/json' }), name)]);
-    if (summary.saved.length) await owner.refreshRecipes();
-    tell(summary);
-    return summary.saved.length > 0;
 }
 
 function tell({ saved, skipped }) {

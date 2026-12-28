@@ -18,6 +18,19 @@ const post = (url, body) => fetch(url, {
     body: JSON.stringify(body),
 });
 
+/** The draft persistRecipe keeps of a workflow file: settings read from a detached copy, the workflow itself as the file has it. */
+export function fileDraft(workflow) {
+    const kept = withoutSaves(workflow); // nor the card it was once opened from
+    let draft;
+    try {
+        draft = readDetached(kept, captureRecipeDraft);
+    } catch (error) {
+        console.warn('[AMB] A workflow file could not be read for its settings; it is kept as it is.', error);
+        draft = { metadata: {}, workflowScope: 'complete' };
+    }
+    return { ...draft, workflow: kept };
+}
+
 /** A small cover from an output image (a video's first frame), as a data URL. */
 export async function captureOutputThumbnail(image) {
     const url = outputImageUrl(image);

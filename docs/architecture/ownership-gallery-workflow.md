@@ -121,11 +121,18 @@
   file has it, the detached graph only gives its settings, so nodes of packs not installed lose nothing.
   `workflow_file_import.js` is, without DOM, what kind a file is, the workflow a .json holds (ComfyUI's, or a recipe
   AMB keeps), the recipe's name and the drop's toast (`tests/workflow_file_import.mjs`).
-- `ui_comfy_workflows.js` lists ComfyUI's own workflows under AMB's cards (style `98-comfy-workflows.css`) and offers a card's copy
-  to ComfyUI. `comfy_workflows.js` (no DOM) is the way to ComfyUI's page: opening a file through its workflow store, so its own save
-  goes back there, and writing a copy through `/userdata` with `overwrite=false` (`tests/comfy_workflows.mjs`).
-  `api/comfy_workflows.py` (`GET /anomalous/comfy_workflows`) only reads: the asking user's folder without `subgraphs/`, what
-  the newest 300 are made of (once until the file changes) and a sketch of their nodes.
+- `ui_comfy_cards.js` puts ComfyUI's own workflows among AMB's cards, with the switch 全部 / AMB / ComfyUI (style
+  `98-comfy-workflows.css`). One is AMB's as well when a card has its name and its parameter signature: listed once under 全部.
+  `ui_comfy_workflows.js` reads their list, opens one, and offers a card's copy to ComfyUI. `comfy_workflows.js` (no DOM) is the
+  way to ComfyUI's page: opening a file through its workflow store, so its own save goes back there, and writing a copy through
+  `/userdata` with `overwrite=false` (`tests/comfy_workflows.mjs`).
+- `comfy_card.js` (no DOM) is such a workflow on the details page without a card: the page's file is `comfy:folder/name.json`
+  (`ctx.loose`), its pictures are asked for by its signatures, `recipeDetailFilename` is null. Everything saved from the details
+  asks `cardFile` (`ui_recipe_metadata.js`) which card to write to; on such a page that makes the card, once, moves the page's
+  unsaved changes to it and says so. New things to save from the details go the same way (`tests/comfy_card.mjs`).
+- `api/comfy_workflows.py` only reads, in the asking user's folder without `subgraphs/`: `GET /anomalous/comfy_workflows`, what the
+  newest 300 are made of (once until the file changes), with a sketch of their nodes; `GET /anomalous/comfy_workflow?path=`, one
+  of them with its signatures.
 - `ui_apply_receipt.js` is the receipt of values written to a node from a panel (Current node's parameters) with its Undo. `node_material_actions.js` owns prompt envelope extraction (`extractMaterialPromptEnvelope`) and the node writes shared by those panels and prompt drops.
 - `ui_update_guide.js` and `update_guide_data.js` own the non-intrusive update guide modal (accessible via header button `#anomalous-update-notice-btn` and the Help modal; the current guide's ID and steps live in `update_guide_data.js`) with full bilingual localization.
 - The rail's Prompts entry is Prompt Studio's page (`ui_prompt_composer.js`); its "Beside the canvas" moves the studio into a drawer by the canvas with the browser folded away, and "Back to the window" returns it. There is no toolbox: the other tools open from their pages (share and import and Model Check on Workflows, the scan on Models, Model Sources as a view of Models, opened from the doctor too, translation in Current node).

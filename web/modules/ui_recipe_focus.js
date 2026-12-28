@@ -13,6 +13,7 @@ import { appendText, button } from './ui_recipe_detail_dom.js';
 import { paintModelName } from './ui_model_name_switch.js';
 import { isModelFile } from './workflow_stages.js';
 import { workflowParams } from './ui_param_set_keys.js';
+import { cardFile } from './ui_recipe_metadata.js';
 import { shownValue } from './param_compare.js';
 import { nodeName } from './node_labels.js';
 import { widgetLabel } from './widget_labels.js';
@@ -26,7 +27,7 @@ async function saveFocus(owner, recipe, focusParams) {
     const response = await fetch('/anomalous/recipe_focus', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: owner.recipeDetailFilename, focusParams }),
+        body: JSON.stringify({ filename: await cardFile(owner), focusParams }),
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || payload.status !== 'success') throw new Error(payload.message || `HTTP ${response.status}`);

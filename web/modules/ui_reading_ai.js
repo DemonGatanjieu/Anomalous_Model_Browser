@@ -11,6 +11,7 @@ import { translate as t } from './locales.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { startTask } from './ui_ai_handoff.js';
+import { cardFile } from './ui_recipe_metadata.js';
 
 const aiState = recipe => recipe?.reading_view_ai || {};
 const recipeName = ctx => ctx.recipe.name || ctx.owner.recipeDetailFilename;
@@ -61,7 +62,13 @@ export function renderAiHand(row, ctx) {
     hand.onclick = async () => {
         hand.disabled = true;
         const name = recipeName(ctx);
-        await startTask(ctx.owner, { title: t(saved ? 'readingAiTaskPolish' : 'readingAiTaskWrite', { name }), about: [{ type: 'reading_view', name, label: name }] });
+        try {
+            await cardFile(ctx.owner); // an AI finds a workflow among the cards
+            await startTask(ctx.owner, { title: t(saved ? 'readingAiTaskPolish' : 'readingAiTaskWrite', { name }), about: [{ type: 'reading_view', name, label: name }] });
+        } catch (error) {
+            console.error('Could not hand the reading view to the AI:', error);
+            showWorkbenchToast(t('readingAiFailed', { message: error.message }));
+        }
         hand.disabled = false;
     };
 }

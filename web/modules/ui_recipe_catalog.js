@@ -1,9 +1,10 @@
-/** The Workflows page (Workflow Recipe catalog): its bar (search, filter, view, Model Check), the list, loading. Cards: ui_recipe_cards.js; ComfyUI's own workflows under them: ui_comfy_workflows.js. */
+/** The Workflows page (Workflow Recipe catalog): its bar (search, filter, view, Model Check), the list, loading. Cards: ui_recipe_cards.js; ComfyUI's own workflows among them: ui_comfy_cards.js. */
 
 import { translate as t } from './locales.js';
 import { appendText } from './ui_recipe_detail_dom.js';
 import { exampleCard, presetCard } from './ui_recipe_examples.js';
-import { comfySection, refreshComfyFlows } from './ui_comfy_workflows.js';
+import { comfyCard, comfyPlaces, comfyShown, fillFromComfy, lookUpComfyPictures, moreComfy, placeSwitch } from './ui_comfy_cards.js';
+import { refreshComfyFlows } from './ui_comfy_workflows.js';
 import { createRecipeCard } from './ui_recipe_cards.js';
 import { canvasSource } from './canvas_source.js';
 import { openPopupMenu } from './ui_popup_menu.js';
@@ -80,7 +81,7 @@ function openFilterMenu(owner, anchor) {
     openPopupMenu(anchor, items);
 }
 
-/** The one row over the list: search, filter, count, view, Model Check, share and import, save the canvas. */
+/** The one row over the list: search, whose workflows, filter, count, view, Model Check, share and import, save the canvas. */
 function buildWorkflowBar(owner) {
     const bar = document.createElement('div');
     bar.className = 'anomalous-wf-bar';
@@ -103,7 +104,7 @@ function buildWorkflowBar(owner) {
     filter.type = 'button';
     filter.onclick = () => openFilterMenu(owner, filter);
     owner.recipeFilterButton = filter;
-    bar.prepend(search);
+    bar.prepend(search, placeSwitch(owner));
     owner.recipeFilterSummary = appendText(bar, 'span', '0/0', 'anomalous-wf-count');
 
     owner.recipeViewMode = owner.recipeViewMode || 'grid';
@@ -231,31 +232,39 @@ export function renderRecipeList(recipes, services) {
         );
     });
 
-    if (this.recipeFilterSummary) this.recipeFilterSummary.textContent = `${filtered.length}/${records.length}`;
-    const others = comfySection(this); // ComfyUI's own workflows
-    if (!filtered.length) {
-        if (others) this.recipeListContainer.append(others);
-        else if (filtering) appendText(this.recipeListContainer, 'p', t('recipeNoMatches'), 'anomalous-recipe-empty');
-        if (!filtering) {
-            renderRecipeEmptyGuide(this);
-            this.recipeListContainer.append(exampleCard(this));
-        }
-        return;
-    }
-    if (!filtering) this.recipeListContainer.append(exampleCard(this), presetCard(this));
-    const setSignatures = fetchParameterSetSignatures();
-    for (const recipe of filtered) {
+    const { place, cards, flows, twins } = comfyPlaces(this, filtered);
+    this.recipeFilterSummary.textContent = `${filtered.length}/${records.length}`;
+    this.recipeFilterSummary.hidden = !this.recipePlaces.hidden; // the switch counts them
+    const list = this.recipeListContainer;
+    if (!filtering && place !== 'comfy') {
+        if (!cards.length && !flows.length) renderRecipeEmptyGuide(this);
+        list.append(exampleCard(this));
+        if (cards.length) list.append(presetCard(this));
+    } else if (!cards.length && !flows.length) appendText(list, 'p', t('recipeNoMatches'), 'anomalous-recipe-empty');
+    const setSignatures = cards.length ? fetchParameterSetSignatures() : null;
+    const amb = (recipe) => {
+        const card = createRecipeCard(this, recipe, services);
+        if (twins.has(recipe)) fillFromComfy(card, twins.get(recipe));
+        showParameterSetCount(this, card, recipe, setSignatures);
+        return card;
+    };
+    const shown = flows.slice(0, comfyShown(this));
+    const items = [ // newest first, whoever keeps them
+        ...cards.map(recipe => ({ at: Number(recipe.data?.timestamp) || 0, name: recipe.data?.name, draw: () => amb(recipe) })),
+        ...shown.map(flow => ({ at: flow.row.modified * 1000, name: flow.row.name, draw: () => comfyCard(this, flow, services) })),
+    ].sort((a, b) => b.at - a.at);
+    for (const { name, draw } of items) {
         try {
-            const card = createRecipeCard(this, recipe, services);
-            showParameterSetCount(this, card, recipe, setSignatures);
-            this.recipeListContainer.appendChild(card);
+            list.append(draw());
         } catch (cardError) {
-            console.error('Could not render Workflow Recipe card:', recipe?.filename, cardError);
-            const notice = appendText(this.recipeListContainer, 'p', `${recipe?.data?.name || t('recipeUntitled')} — ${t('recipeLoadError')}`, 'anomalous-recipe-empty');
+            console.error('Could not render a workflow card:', name, cardError);
+            const notice = appendText(list, 'p', `${name || t('recipeUntitled')} — ${t('recipeLoadError')}`, 'anomalous-recipe-empty');
             notice.setAttribute('role', 'alert');
         }
     }
-    if (others) this.recipeListContainer.append(others);
+    const more = moreComfy(this, flows);
+    if (more) list.append(more);
+    void lookUpComfyPictures(this, shown);
 }
 
 export async function showRecipes({ saves = false } = {}) {
@@ -379,11 +388,14 @@ export async function resolveCatalogRecipeReadiness(owner, recipes) {
 
 export async function refreshRecipes() {
     if (!this.recipeListContainer) return;
+    const asked = this.recipesAsked = (this.recipesAsked || 0) + 1;
+    this.comfyPictures?.asked.clear(); // others may have been made since
     void refreshComfyFlows(this, () => !this.recipeDetailView && this.recipeRecords && this.renderRecipeList(this.recipeRecords));
     try {
         const response = await fetch('/anomalous/recipes');
         if (!response.ok) throw new Error('recipe list request failed');
         const payload = await response.json();
+        if (asked !== this.recipesAsked) return; // asked again since: that answer is the newer one
         this.recipeRecords = payload.recipes || [];
         updateRecipeFilterControls(this);
     } catch (error) {

@@ -56,17 +56,18 @@ export function sayFailed(error) {
 export async function saveValuesBack(ctx, draft, data) {
     const found = changesIn(ctx, savedData(ctx, draft), data);
     const values = await draftFrom(data);
+    const fresh = ctx.loose;
     if (draft.saved) {
         await saveToPreset(draft.filename, values);
         dropEdits(ctx.filename, draft.filename);
         await ctx.parameterState.refresh?.(true);
         return showWorkbenchToast(t('saveBackDonePreset', { name: draft.name }));
     }
-    await saveToCard(ctx.filename, values);
+    await saveToCard(await ctx.cardFile(), values);
     dropEdits(ctx.filename, draft.filename);
     const left = presetsLeftOn(listedSets(ctx.recipe, ctx.parameterState.notebooks), found);
     await ctx.reopen('set');
-    const said = t('saveBackDone', { name: ctx.recipe.name });
+    const said = fresh ? t('comfyCardKept') : t('saveBackDone', { name: ctx.recipe.name });
     if (!left.length) return showWorkbenchToast(said, { label: t('saveBackSeeVersions'), run: () => ctx.showVersions() });
     return showWorkbenchToast(`${said} · ${t('saveBackPresetsLeft', { count: left.length })}`, { label: t('saveBackSwapThere'), run: async () => {
         try {
@@ -81,10 +82,11 @@ export async function saveValuesBack(ctx, draft, data) {
 
 /** Saves the values `data` as one preset more; its file. */
 export async function saveAnother(ctx, data) {
-    const { filename, name } = await savePreset(ctx.filename, ctx.recipe, await draftFrom(data));
+    const fresh = ctx.loose;
+    const { filename, name } = await savePreset(await ctx.cardFile(), ctx.recipe, await draftFrom(data));
     await ctx.parameterState.refresh?.(true);
     const made = ctx.parameterState.notebooks.find(set => set.filename === filename);
-    showWorkbenchToast(t('saveBackDoneMore', { name }), made && { label: t('recipeParameterRename'), run: () => void renameSet(ctx, made) });
+    showWorkbenchToast(t('saveBackDoneMore', { name }) + (fresh ? ` · ${t('comfyCardKept')}` : ''), made && { label: t('recipeParameterRename'), run: () => void renameSet(ctx, made) });
     return filename;
 }
 
@@ -153,7 +155,7 @@ export function createPageBar(ctx) {
         const { draft, found } = now;
         const going = tryOf(ctx.filename, draft.filename);
         const name = draft.saved ? draft.name : ctx.recipe.name;
-        const ask = keepQuestion(found, ctx.modelIndex, beside(draft));
+        const ask = ctx.loose ? '' : keepQuestion(found, ctx.modelIndex, beside(draft));
         return drawSaveBackBar(bar, {
             name, found, open, busy, ask,
             problem: going?.state === 'failed' ? going.why || t('pageTryFailed') : '',
@@ -162,7 +164,7 @@ export function createPageBar(ctx) {
             undo: change => put(editsAt(draft, found.places.get(change))),
             swapThere: change => put(editsAt(draft, sameModelElsewhere(wholeParams(draft.data.workflow), change), change.to)),
             actions: [
-                ...savingWays({ ask, preset: draft.saved, name, back: () => void saveBack(now), more: () => void saveMore(now) }),
+                ...savingWays({ ask, preset: draft.saved, name, fresh: ctx.loose, back: () => void saveBack(now), more: () => void saveMore(now) }),
                 tryAction(now, going),
                 { label: t('compareOpenPage'), title: t('compareOpenHint'), run: () => { ctx.reading.mode = 'params'; ctx.select('compare'); } },
                 { label: t('saveBackDrop'), title: t('saveBackDropPageHint'), run: () => drop(now) },

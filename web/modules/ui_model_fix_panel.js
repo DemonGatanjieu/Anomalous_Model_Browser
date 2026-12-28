@@ -74,10 +74,10 @@ function facts(parent, reference) {
 }
 
 /**
- * Opens the window for `reference`, a model card `filename` names that this computer lacks.
+ * Opens the window for `reference`, a model this computer lacks, of the card whose file `card()` gives once a fix is saved.
  * `onFixed(result)` runs after the card was saved with a file put in its place.
  */
-export function openModelFix({ filename, reference, onFixed }) {
+export function openModelFix({ card, reference, onFixed }) {
     const scope = createViewScope();
     const dialog = el(null, 'dialog', 'anomalous-mfix');
     dialog.setAttribute('aria-labelledby', 'anomalous-mfix-title');
@@ -105,7 +105,7 @@ export function openModelFix({ filename, reference, onFixed }) {
         said.textContent = t('mfixSaving');
         said.classList.remove('is-bad');
         try {
-            const result = await fixCard(filename, [{ from: reference.saved_value, to, folders: [folder] }]);
+            const result = await fixCard(await card(), [{ from: reference.saved_value, to, folders: [folder] }]);
             close();
             onFixed?.(result);
         } catch (error) {

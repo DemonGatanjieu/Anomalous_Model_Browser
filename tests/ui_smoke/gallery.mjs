@@ -5,7 +5,7 @@ import path from 'node:path';
 import { crc32 } from 'node:zlib';
 import { createHash } from 'node:crypto';
 
-function chunk(name, data) {
+export function chunk(name, data) {
     const text = Buffer.from('tEXt' + name + '\0' + data);
     const length = Buffer.alloc(4), crc = Buffer.alloc(4);
     length.writeUInt32BE(text.length - 4);

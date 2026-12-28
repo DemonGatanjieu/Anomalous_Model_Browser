@@ -1,48 +1,39 @@
-/* ComfyUI's own workflows under AMB's cards on the Workflows page (ui_comfy_workflows.js). */
+/* ComfyUI's own workflows among AMB's cards on the Workflows page, and the switch 全部 / AMB / ComfyUI (ui_comfy_cards.js). */
 .anomalous-wf-list.is-list > * { flex: none; } /* AMB's rows clip their content: they would shrink to fit instead of scrolling */
-.anomalous-comfy-flows { grid-column: 1 / -1; min-width: 0; padding-top: 10px; }
-.anomalous-comfy-flows > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-bottom: 10px; }
-.anomalous-comfy-flows h3 { margin: 0; color: var(--amb-text-main); font-size: 14px; font-weight: 600; }
-.anomalous-comfy-flows header small { margin-left: 4px; color: var(--amb-text-muted); font-size: 12px; }
-.anomalous-comfy-count { color: var(--amb-text-muted); font-size: 12px; }
-.anomalous-comfy-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 8px; }
-.anomalous-comfy-flow {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    padding-right: 10px;
-    border: 1px solid var(--amb-border);
-    border-radius: var(--amb-radius-panel);
-    background: var(--amb-bg-card);
+.anomalous-wf-places { display: inline-flex; flex: none; gap: 2px; padding: 2px; border-radius: var(--amb-radius-control); background: rgba(var(--amb-ink-rgb), 0.06); }
+.anomalous-wf-places[hidden] { display: none; }
+@container (max-width: 960px) { /* with the switch the row is full sooner (28-workflows.css) */
+    .anomalous-wf-bar { flex-wrap: wrap; }
+    .anomalous-wf-search { flex-basis: 100%; }
 }
-.anomalous-comfy-flow:hover { border-color: var(--amb-border-hover); background: var(--amb-bg-card-hover); }
-.anomalous-comfy-flow > .anomalous-asset-use { flex: none; }
-.anomalous-comfy-flow > .anomalous-asset-use:disabled { border-color: transparent; color: var(--amb-text-muted); cursor: default; }
-.anomalous-comfy-open {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    padding: 8px 0 8px 10px;
+.anomalous-wf-place {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
     border: 0;
-    border-radius: inherit;
+    border-radius: calc(var(--amb-radius-control) - 2px);
     background: none;
-    color: inherit;
+    color: var(--amb-text-muted);
     font: inherit;
-    text-align: left;
+    font-size: 13px;
+    line-height: 28px;
+    white-space: nowrap;
     cursor: pointer;
 }
-.anomalous-comfy-open:focus-visible { outline: 2px solid var(--amb-link); outline-offset: -2px; }
-.anomalous-comfy-sketch { flex: none; box-sizing: border-box; width: 84px; height: 52px; padding: 5px; border-radius: 6px; background: rgba(var(--amb-ink-rgb), 0.05); }
-.anomalous-comfy-sketch rect { fill: var(--amb-link); fill-opacity: 0.55; }
-.anomalous-comfy-words { display: grid; gap: 2px; min-width: 0; }
-.anomalous-comfy-words > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-comfy-words strong { color: var(--amb-text-main); font-size: 13.5px; font-weight: 600; }
-.anomalous-comfy-words small { color: var(--amb-text-muted); font-size: 12px; }
-.anomalous-comfy-words .anomalous-comfy-model { color: var(--amb-text-dim); font-size: 11.5px; }
-.anomalous-comfy-all {
+.anomalous-wf-place small { color: var(--amb-text-dim); font-size: 11.5px; }
+.anomalous-wf-place:hover { color: var(--amb-text-main); }
+.anomalous-wf-place[aria-pressed="true"] { background: var(--amb-bg-card-hover); color: var(--amb-text-main); font-weight: 600; }
+.anomalous-wf-place:focus-visible { outline: 2px solid var(--amb-link); outline-offset: -1px; }
+.anomalous-wf-card.is-comfy, .anomalous-wf-card.is-comfy:active { cursor: pointer; }
+.anomalous-wf-card.is-comfy .anomalous-wf-kind { color: #bfdbfe; }
+.anomalous-comfy-sketch { display: block; box-sizing: border-box; width: 100%; height: 100%; padding: 34px 22px 18px; }
+.anomalous-comfy-sketch rect { fill: var(--amb-link); fill-opacity: 0.5; }
+.anomalous-wf-list.is-list .anomalous-comfy-sketch { padding: 8px 10px; }
+.anomalous-wf-list.is-list .is-comfy .anomalous-wf-meta::before { content: "ComfyUI · "; color: var(--amb-link); }
+.anomalous-comfy-more {
+    grid-column: 1 / -1;
     padding: 10px;
     border: 1px dashed var(--amb-border-strong);
     border-radius: var(--amb-radius-panel);
@@ -52,4 +43,9 @@
     font-size: 13px;
     cursor: pointer;
 }
-.anomalous-comfy-all:hover { border-color: var(--amb-link); color: var(--amb-link); }
+.anomalous-comfy-more:hover { border-color: var(--amb-link); color: var(--amb-link); }
+/* A picture made the cover (ui_recipe_gallery.js), beside its ⇄; over the small ones there is no room beside it. */
+.anomalous-wfd-image-btn.is-cover:disabled { cursor: progress; }
+.anomalous-wfd-strip .anomalous-wfd-image-btn.is-cover { top: 4px; right: auto; bottom: auto; left: 4px; height: 20px; padding: 0 6px; font-size: 10.5px; white-space: nowrap; }
+.anomalous-wfd-kind[hidden] { display: none; }
+.anomalous-wfd-kind.is-place { background: color-mix(in srgb, var(--amb-link) 16%, transparent); color: var(--amb-link); }

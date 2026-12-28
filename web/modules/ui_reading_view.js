@@ -71,7 +71,7 @@ export function renderDetailTabs(main, ctx) {
     for (const [page, label] of [
         ['read', t('readingModeRead')], ['params', t('readingModeParams')],
         ['gallery', t('workflowAllPictures') + (gallery.status === 'ready' ? count(gallery.images) : '')],
-        ['versions', t('recipeDetailVersions') + count(history)], ['compare', t('compareOpenPage')],
+        ...(ctx.loose ? [] : [['versions', t('recipeDetailVersions') + count(history)]]), ['compare', t('compareOpenPage')],
     ]) {
         const item = button(modes, label, `anomalous-rv-mode${now === page ? ' is-active' : ''}`);
         item.setAttribute('role', 'tab');

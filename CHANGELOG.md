@@ -3,7 +3,8 @@
 ## Unreleased
 
 - **按 Tab，下一个节点自己接上**：画布上点一下最后那个节点，按 Tab，接下来该接的节点就半透明地画在画布上，样子和数值都跟放上后一样；再按 Tab 才放上，线也接好，接着按能一路接到存图。↑↓ 换一个，Esc 不要，Ctrl+Z 撤销。接什么看的是你自己存过的工作流和 ComfyUI 自带的模板，不联网、不用 AI。还能一下加上 LoRA、放大、照着照片的姿势或深度画，缺插件或模型时写明缺什么。打字的框里 Tab 不受影响，不想要可以在设置里关。
-- **ComfyUI 自己存的工作流，也在工作流页里了**：卡片下面多了一段「ComfyUI 里存的」，每个带一张节点小草图，写着用什么模型、几步、几个节点，名字乱也分得清。点一下打开原来那个文件，改完照常保存；「存进 AMB」复制一份成卡片。反过来，卡片的 ⋯ 里有「存一份到 ComfyUI」。两边各存各的，不会自动同步，也从不盖掉同名的。
+- **ComfyUI 自己存的工作流，也在工作流页里了**：和 AMB 的卡片排在一起，上面「全部 / AMB / ComfyUI」一按就分开。有出过的图就用图当封面，没有就画一张节点小草图，名字乱也分得清。点开直接看模型、参数、出图和缺什么，不用先存；「新画布打开」打开的就是原来那个文件，改完照常 Ctrl+S。等你加标签、存预设或换封面时，AMB 才另存一份自己的，并告诉你一声，ComfyUI 里的不动。反过来，卡片的 ⋯ 里有「存一份到 ComfyUI」。两边不会自动同步，也从不盖掉同名的。
+- **存好的工作流能换封面了**：点开工作流，鼠标停在它出的图上，按「设为封面」。
 - **工作流多了，列表视图不再挤扁**：一屏放不下时，每行照常高，往下滚。
 - **两处小毛病**：AMB 或 AI 放上「载入图片」后，等图出来节点会变大，被 ComfyUI 算成又一步，要按两次 Ctrl+Z 才退得回；现在一次就行。没装别家 LoRA 节点时，挑 LoRA 的窗口底下会多出一个「null」，去掉了。
 - **经验卡写得不对，自己就能改**：选中一张卡，点「改一改」，改完保存，AI 下次看就是新的；从对话里「看过的卡」点开也能改。AMB 自带的卡改过会写着「你改过」，「恢复原样」一键变回来，你改的那版在回收站。AMB 以后更新了卡只提醒你，不会盖掉你写的。
@@ -91,7 +92,8 @@
 - **说明变短了，细节另放一本手册**：README 现在只讲 AMB 是什么、怎么装、帮你做什么，图也全换成新界面。每个页面怎么用，写在[使用手册](docs/guides/handbook.md)里；接上的 AI 读的也是这本。
 
 - **Tab adds the next node, wired**: Click the last node on the canvas and press Tab: what usually comes next shows half clear, looking just as it will once it is there. Tab again puts it on with its wires, and pressing on takes you all the way to the saved picture. ↑↓ changes the choice, Esc leaves, Ctrl+Z undoes. What comes next is counted from the workflows you saved and ComfyUI's own templates; nothing goes online and no AI is used. It also adds a LoRA, an upscale, or a picture whose pose or depth to follow, and says which pack or model is missing. In text boxes Tab stays as it is, and it can be turned off in Settings.
-- **ComfyUI's own workflows are on the Workflows page**: Under the cards is a part "Saved in ComfyUI", each with a small sketch of its nodes and its model, steps and number of nodes, so that names like "Unsaved Workflow (3)" can be told apart. Press one to open that very file and save it as always; "Keep in AMB" makes a card of a copy. The other way, a card's ⋯ has "Copy to ComfyUI". Nothing is kept in step between the two, and a file of the same name is never written over.
+- **ComfyUI's own workflows are on the Workflows page**: They stand among AMB's cards, and "All / AMB / ComfyUI" above tells them apart. Each has the newest picture made with it, or a small sketch of its nodes, so that names like "Unsaved Workflow (3)" can be told apart. Press one to see its models, values, pictures and what is missing, with nothing to save first; "Open in New Canvas" opens that very file, and Ctrl+S saves it as always. Only when you add a tag, a preset or a cover does AMB keep a copy of its own, and it says so; ComfyUI's file stays as it is. The other way, a card's ⋯ has "Copy to ComfyUI". Nothing is kept in step between the two, and a file of the same name is never written over.
+- **A saved workflow's cover can be changed**: Open the workflow, point at one of its pictures and press "Set Cover".
 - **Many workflows as a list**: The rows no longer get squashed when there are more than fit.
 - **Two small faults**: When AMB or the AI put a Load Image node on, it grew once the picture came, ComfyUI took that for a step of its own, and it took two Ctrl+Z to undo; now one does. Without other LoRA packs installed, the LoRA window showed a stray "null" at its foot; it is gone.
 - **A card that is wrong can be put right by you**: choose it, press "Edit", save, and the AI gets the new text the next time it reads it. A card opened from "Cards read" in a conversation can be edited too. One of AMB's you changed says "Edited"; "Restore" brings AMB's text back, with yours in the Recycle Bin. When AMB updates a card you are told; what you wrote is never replaced by itself.

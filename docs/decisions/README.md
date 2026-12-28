@@ -602,5 +602,10 @@ A copy, never a link: keeping the two in step would need a rule for which one wi
 would lose work without having pressed anything. For the same reason a file of that name is never written over; the copy gets a
 number, unless the file there is the same throughout. A file opened from ComfyUI's list is saved by ComfyUI, where it was.
 
+One list for both, not two parts of a page: a ComfyUI file is looked at, compared and opened like a card, with nothing kept. A
+cover, a tag or a preset has no place in ComfyUI's file, so the first of them saved makes a card, and the page says so. Making a
+card for merely looking would fill AMB with copies nobody asked for; asking first would be a question about something that harms
+nothing. The two count as the same workflow only with the same name and the same values; one changed since stands beside the other.
+
 ComfyUI's files are read through a route of ours that only reads, and written through ComfyUI's own (`/userdata`), which refuses a
 name in use by itself. The sandbox does not write there: it could not take the file back when it is left.

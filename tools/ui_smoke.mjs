@@ -500,7 +500,7 @@ async function exercise(page, origin, plugin, state) {
     await step('canvas/tab', () => exerciseTab(page, { check }, plugin));
     await step('ai/pack-reader', () => exercisePackReader(page, { rail, check }, plugin, origin));
     await step('workflows/page', () => exerciseWorkflowPage(page, { shell, check })); // these three last: they leave canvases a reload would ask about
-    await step('workflows/comfy', () => exerciseComfyWorkflows(page, { rail, check }));
+    await step('workflows/comfy', () => exerciseComfyWorkflows(page, { rail, check }, plugin));
     await step('workflows/compare', () => exerciseWorkflowCompare(page, { shell, check }));
 }
 

@@ -32,9 +32,9 @@ export function keepQuestion({ changes }, index, made) {
     return swapped && made && indexedModel(index, swapped) ? t('saveBackKeepAsk', { name: valueLabel(index, swapped) }) : '';
 }
 
-/** The two ways to save, named as the answers when `ask` (keepQuestion) is asked. */
-export const savingWays = ({ ask, preset, name, back, more }) => [
-    { label: t(ask ? 'saveBackSwapOnly' : 'saveBack'), title: t(preset ? 'saveBackPresetHint' : 'saveBackHint', { name }), run: back, main: true },
+/** The two ways to save, named as the answers when `ask` (keepQuestion) is asked; `fresh`: into a card that is still to be made (comfy_card.js). */
+export const savingWays = ({ ask, preset, name, back, more, fresh = false }) => [
+    { label: t(fresh ? 'comfyFlowKeep' : ask ? 'saveBackSwapOnly' : 'saveBack'), title: t(fresh ? 'comfySaveHint' : preset ? 'saveBackPresetHint' : 'saveBackHint', { name }), run: back, main: true },
     { label: t(ask ? 'saveBackKeepBoth' : 'saveBackMore'), title: t('saveBackMoreHint'), run: more },
 ];
 

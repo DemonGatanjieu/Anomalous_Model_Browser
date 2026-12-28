@@ -9,6 +9,8 @@
  * workflow's models (recipe_identity.js, subgraphs opened) serves the bar, the reading view and the values;
  * a missing one with a file here found in its place (workflow_model_fix.js) or not opens ui_model_fix_panel.js,
  * and a fix saved there draws the details again from the saved card, where they were.
+ * ComfyUI's own workflows show here as well, read straight from their file (comfy_card.js): without versions, opened as
+ * that very file, and a card only once something is saved with it (cardFile).
  */
 
 import { app } from '../../../scripts/app.js';
@@ -18,18 +20,19 @@ import { flattenWorkflow } from './workflow_graph.js';
 import { findCandidates } from './workflow_model_fix.js';
 import { openModelFix } from './ui_model_fix_panel.js';
 import { cardSaved, markedWithCard } from './canvas_source.js';
-import { canvasHolds } from './save_back.js';
+import { canvasHolds, readPresets } from './save_back.js';
 import { appendRecipeToCanvas, applyRecipeParametersToCanvas } from './recipe_actions.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
 import { renderVersions, shownVersion } from './ui_recipe_versions.js';
 import { signatureOf } from './ui_preset_cards.js';
 import { modelIndex } from './model_names.js';
+import { comfyPath, pageToCard } from './comfy_card.js';
 import { renderRecipeGallery } from './ui_recipe_gallery.js';
 import { isAppended, recipeCanvasActionLabel, renderInlineTitle, renderReadiness } from './ui_recipe_info.js';
 import { listedSets } from './ui_recipe_sets.js';
 import { renderSetView } from './ui_recipe_set_view.js';
 import { renderFrame } from './ui_recipe_side.js';
-import { offerToComfy } from './ui_comfy_workflows.js';
+import { offerToComfy, openFromComfy } from './ui_comfy_workflows.js';
 import { exportRecipePackage } from './ui_recipe_package.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import { loadCurrentPreviews, openLocalModel } from './ui_recipe_models.js';
@@ -111,6 +114,7 @@ function workflowNodes(recipe) {
 /** Reads card `filename` again and shows its details as `returnState` says (the tab, the preset, 阅读 or 参数, where it was scrolled). */
 async function reopenDetail(owner, filename, returnState) {
     cardSaved();
+    void owner.refreshRecipes?.(); // the list says a card's values too
     const query = encodeURIComponent(filename);
     const [full, history] = await Promise.all([`/anomalous/recipe_full?filename=${query}`, `/anomalous/recipe_history?filename=${query}`]
         .map(url => fetch(url, { cache: 'no-store' }).then(response => response.json())));
@@ -159,9 +163,18 @@ async function fillPreset(notebook, filename) {
     }
 }
 
+/** Whose workflow the bar's page is, when it is a part of one, ComfyUI's, or a card just made of ComfyUI's. */
+function paintKind(kind, recipe, page) {
+    const [words, hint] = page.loose ? ['comfyPageKind', 'comfyPageKindHint'] : page.kept ? ['comfyFlowKept', 'comfyCardKept'] : recipe.workflow_scope === 'partial' ? ['recipeScopePill_partial', ''] : ['', ''];
+    kind.hidden = !words;
+    kind.classList.toggle('is-place', page.loose || page.kept);
+    kind.textContent = words && t(words);
+    kind.title = hint && t(hint);
+}
+
 /** The bar over the details: Back, the name, the models' state, Open (with the preset `shownPreset()`), ⋯ (edit, export). */
-/** `shown()`: { preset } or { version }, what the page shows ({ name, data }) instead of the workflow's own values, if anything. */
-function detailBar(owner, recipe, references, finish, shown) {
+/** `shown()`: { preset } or { version }, what the page shows ({ name, data }) instead of the workflow's own values, if anything. `page`: whose it is ({ filename, loose, kept, cardFile }). */
+function detailBar(owner, recipe, references, finish, shown, page) {
     const bar = document.createElement('div');
     bar.className = 'anomalous-wfd-bar';
     const back = button(bar, t('recipeDetailBack'), 'anomalous-wfd-back');
@@ -169,7 +182,7 @@ function detailBar(owner, recipe, references, finish, shown) {
     const title = document.createElement('div');
     title.className = 'anomalous-wfd-title';
     renderInlineTitle(title, owner, recipe);
-    if (recipe.workflow_scope === 'partial') appendText(title, 'span', t('recipeScopePill_partial'), 'anomalous-wfd-kind');
+    const kind = appendText(bar, 'span', '', 'anomalous-wfd-kind');
     const status = document.createElement('div');
     status.className = 'anomalous-wfd-bar-status';
     renderReadiness(status, recipe, references);
@@ -185,29 +198,42 @@ function detailBar(owner, recipe, references, finish, shown) {
     open.onclick = async () => {
         const { preset, version } = shown();
         open.disabled = true;
-        if (await applyRecipeToCanvas(owner, version ? { ...recipe, workflow: version.data.workflow } : recipe, owner.recipeDetailFilename)) {
-            if (preset) await fillPreset(preset, owner.recipeDetailFilename);
+        const opened = page.loose ? openFromComfy(owner, comfyPath(page.filename)) : applyRecipeToCanvas(owner, version ? { ...recipe, workflow: version.data.workflow } : recipe, page.filename);
+        if (await opened) {
+            if (preset) await fillPreset(preset, page.filename);
             finish('canvas');
         }
         open.disabled = false;
     };
     const more = button(bar, '⋯', 'anomalous-wf-icon-btn');
     more.title = t('notebookMore');
-    more.onclick = () => openPopupMenu(more, [
-        { label: t('recipeEdit'), run: () => finish('edit') },
-        { label: t('recipeExport'), run: () => exportRecipePackage({ filename: owner.recipeDetailFilename, data: recipe }) },
+    const withCard = async (then) => {
+        try {
+            await page.cardFile();
+            then?.();
+        } catch (error) {
+            console.error('Could not keep ComfyUI\'s workflow as a card:', error);
+            await anomalousAlert(t('recipeSaveError'));
+        }
+    };
+    const edit = { label: t('recipeEdit'), run: () => void withCard(() => finish('edit')) };
+    more.onclick = () => openPopupMenu(more, page.loose ? [edit, { label: t('comfyFlowKeep'), title: t('comfyFlowKeepTip'), run: () => void withCard() }] : [
+        edit,
+        { label: t('recipeExport'), run: () => exportRecipePackage({ filename: page.filename, data: recipe }) },
         ...(isAppended(recipe) ? [] : [{ label: t('comfyCopy'), title: t('comfyCopyTip'), run: () => void offerToComfy(owner, recipe.name, recipe.workflow) }]),
     ]);
     bar.insertBefore(title, open);
+    bar.insertBefore(kind, open);
     bar.insertBefore(status, open);
-    return { bar, status, nameOpen };
+    return { bar, status, nameOpen, nameKind: () => paintKind(kind, recipe, page) };
 }
 
+/** The details of `recipe`, card `filename`'s or ComfyUI's own (comfy_card.js readComfyPage); how they end: { mode, filename }. */
 export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     const returnState = owner.recipeReturnState || null;
     owner.recipeReturnState = null;
-    owner.recipeDetailPayload = { recipe, filename, history };
-    owner.recipeDetailFilename = filename;
+    const payload = owner.recipeDetailPayload = { recipe, filename, history };
+    owner.recipeDetailFilename = comfyPath(filename) ? null : filename;
     owner.recipeListContainer.style.display = 'none';
     const topbars = owner.recipeView ? Array.from(owner.recipeView.querySelectorAll('.anomalous-wf-bar')) : [];
     topbars.forEach(bar => { bar.style.display = 'none'; });
@@ -225,7 +251,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         if (settled) return;
         settled = true;
         view.remove();
-        page.gone();
+        saveBar.gone();
         owner.recipeDetailView = null;
         syncRecipeReferencesToCatalog(owner, filename, references);
         if (mode !== 'model') {
@@ -234,8 +260,11 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
             owner.renderRecipeList?.(owner.recipeRecords || []);
         }
         if (owner.recipeDetailFinish === finish) owner.recipeDetailFinish = null;
-        if (mode !== 'model') delete owner.recipeDetailPayload;
-        resolveAction({ mode });
+        if (mode !== 'model') {
+            delete owner.recipeDetailPayload;
+            owner.recipeDetailKept = null;
+        }
+        resolveAction({ mode, filename });
     };
     owner.recipeDetailFinish = finish;
 
@@ -253,8 +282,22 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         version: null,
     };
 
+    let making = null; // the card being made of ComfyUI's workflow: two things saved at once want one
+    const cardFile = owner.recipeDetailCard = async () => {
+        if (!ctx.loose) return filename;
+        making ||= pageToCard(filename, recipe, parameterGallery.images[0]).then((card) => {
+            payload.filename = filename = card;
+            if (owner.recipeDetailView === view) owner.recipeDetailFilename = owner.recipeDetailKept = card;
+            showWorkbenchToast(t('comfyCardKept'));
+            nameKind();
+            void owner.refreshRecipes?.();
+        }).finally(() => { making = null; });
+        await making;
+        return filename;
+    };
+    const page = { get filename() { return filename; }, get loose() { return ctx.loose; }, get kept() { return owner.recipeDetailKept === filename; }, cardFile };
     // a partial workflow is appended as it was saved: a preset's values fill a whole one
-    const { bar, status, nameOpen } = detailBar(owner, recipe, references, finish, () => (viewState.kind === 'versions' ? { version: ctx.shown } : { preset: recipe.workflow_scope === 'partial' ? null : ctx?.notebook }));
+    const { bar, status, nameOpen, nameKind } = detailBar(owner, recipe, references, finish, () => (viewState.kind === 'versions' ? { version: ctx.shown } : { preset: recipe.workflow_scope === 'partial' ? null : ctx?.notebook }), page);
     const body = document.createElement('div');
     body.className = 'anomalous-wfd-body';
     const main = document.createElement('div');
@@ -264,7 +307,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     const openModel = (reference) => openRecipeModel(owner, reference, finish);
     // a missing model: what was saved, a file here in its place; a fix saved draws the details again where they were
     const fixModel = (reference) => openModelFix({
-        filename, reference,
+        card: cardFile, reference,
         onFixed: (fixed) => {
             showWorkbenchToast(t(fixed?.presets ? 'mfixDonePresets' : 'mfixDone', { count: fixed?.presets || 0 }));
             ctx.reopen().catch(error => console.error('Could not reload the workflow after a model fix:', error));
@@ -290,7 +333,10 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     // allPictures: every picture of the values shown in the side column, not its first row (ui_recipe_side.js)
     const ctx = {
         allPictures: false, typing: false, redrawWaits: false,
-        owner, filename, recipe, parameterState, parameterGallery, gallery, history, references, openModel, fixModel, modelsOf,
+        owner, recipe, parameterState, parameterGallery, gallery, history, references, openModel, fixModel, modelsOf, cardFile,
+        get filename() { return filename; },
+        // ComfyUI's own workflow, not a card (yet)
+        get loose() { return Boolean(comfyPath(filename)); },
         get view() { return viewState; },
         // the preset chosen, or null for the workflow's own values; either with what was changed on the page over it
         get notebook() { return pageValues(ctx, parameterState.notebooks.find(item => item.filename === viewState.filename) || null); },
@@ -322,12 +368,12 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         reading: { ...createReading(recipe), ...(returnState?.readingMode ? { mode: returnState.readingMode } : {}) },
     };
     ctx.indexRead = modelIndex().then((index) => { ctx.modelIndex = index; }, error => console.warn('Could not read the model index:', error));
-    const page = createPageBar(ctx);
+    const saveBar = createPageBar(ctx);
     const render = () => {
         if (owner.recipeDetailView !== view) return;
         ctx.redrawWaits = ctx.typing;
         if (ctx.typing) return; // the box one types in would be gone
-        page.draw();
+        saveBar.draw();
         owner.recipeDetailActiveTab = viewState.kind;
         owner.recipeDetailSelectedSet = viewState.filename;
         main.replaceChildren();
@@ -352,7 +398,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         gallery.status = 'loading';
         render();
         try {
-            await loadPictures(`/anomalous/recipe_gallery?filename=${encodeURIComponent(filename)}`, gallery);
+            await loadPictures(`/anomalous/recipe_gallery?${ctx.loose ? `fingerprint=${recipe.node_signature}` : `filename=${encodeURIComponent(filename)}`}`, gallery);
         } catch (error) {
             console.error('Could not load recipe gallery:', error);
             gallery.status = 'error';
@@ -366,7 +412,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         const versioned = viewState.kind === 'versions' && ctx.shown;
         const preset = viewState.kind !== 'versions' && viewState.filename;
         Object.assign(parameterGallery, { status: 'loading', images: [], of: galleryOf() });
-        const url = versioned ? `/anomalous/parameter_gallery?fingerprint=${signatureOf(ctx.shown.data)}`
+        const url = versioned || ctx.loose ? `/anomalous/parameter_gallery?fingerprint=${signatureOf(versioned ? ctx.shown.data : recipe)}`
             : preset ? `/anomalous/parameter_gallery?filename=${encodeURIComponent(preset)}`
                 : `/anomalous/recipe_parameter_gallery?filename=${encodeURIComponent(filename)}`;
         try {
@@ -385,10 +431,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         parameterState.status = 'loading';
         render();
         try {
-            const response = await fetch(`/anomalous/parameters?recipe_filename=${encodeURIComponent(filename)}`, { cache: 'no-store' });
-            if (!response.ok) throw new Error('recipe parameter notebook request failed');
-            const payload = await response.json();
-            parameterState.notebooks = Array.isArray(payload.notebooks) ? payload.notebooks : [];
+            parameterState.notebooks = ctx.loose ? [] : await readPresets(filename);
             parameterState.status = 'ready';
         } catch (error) {
             console.error('Could not load recipe parameter notebooks:', error);
@@ -402,7 +445,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         void refreshParameterGallery();
     };
     const select = (kind, file) => {
-        const page = `${ctx.reading.mode} ${kind}`;
+        const now = `${ctx.reading.mode} ${kind}`;
         viewState.kind = kind;
         if (kind === 'set') viewState.filename = file || null;
         if (kind !== 'gallery' && parameterGallery.of !== galleryOf()) {
@@ -412,16 +455,17 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         if (kind === 'gallery') void refreshGallery();
         const at = main.scrollTop;
         render();
-        main.scrollTop = page === shownPage ? at : 0; // another page starts at its top; another preset stays where one reads
-        shownPage = page;
+        main.scrollTop = now === shownPage ? at : 0; // another page starts at its top; another preset stays where one reads
+        shownPage = now;
     };
     let shownPage = `${ctx.reading.mode} ${viewState.kind}`;
 
-    view.append(bar, body, page.bar);
+    view.append(bar, body, saveBar.bar);
+    nameKind();
     owner.recipeView.appendChild(view);
     render();
     void parameterState.refresh();
-    void checkStalePresets(filename, parameterState, render);
+    if (!ctx.loose) void checkStalePresets(filename, parameterState, render);
     void refreshGallery();
     void loadCurrentPreviews(owner, references)
         .then(() => Promise.all([findCandidates(references), ctx.indexRead]))

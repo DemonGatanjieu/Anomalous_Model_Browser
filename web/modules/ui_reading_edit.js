@@ -16,6 +16,7 @@ import { LIMITS, tidyReadingView } from './reading_view.js';
 import { addPart, applyDrop } from './reading_compose.js';
 import { shownFlow } from './ui_recipe_flow.js';
 import { anomalousAlert } from './ui_dialog.js';
+import { cardFile } from './ui_recipe_metadata.js';
 import { cancelDrag } from './ui_reading_drag.js';
 import { renderPaper } from './ui_reading_paper.js';
 import { renderTray } from './ui_reading_tray.js';
@@ -24,7 +25,7 @@ async function saveView(ctx, view) {
     const response = await fetch('/anomalous/recipe_reading_view', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: ctx.owner.recipeDetailFilename, reading_view: view }),
+        body: JSON.stringify({ filename: await cardFile(ctx.owner), reading_view: view }),
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || payload.status !== 'success') throw new Error(payload.message || `HTTP ${response.status}`);

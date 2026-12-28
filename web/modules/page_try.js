@@ -14,6 +14,11 @@ const watchers = pageWatchers();
 const keyOf = (card, preset) => `${card}#${preset || ''}`;
 
 export const tryOf = (card, preset) => tries.get(keyOf(card, preset)) || null;
+/** The run of page `from`, a ComfyUI workflow, goes with it to card `to` made of it (comfy_card.js). */
+export function moveTries(from, to) {
+    const run = tryOf(from, '');
+    if (run && tries.delete(keyOf(from, ''))) tries.set(keyOf(to, ''), run);
+}
 export const trying = run => ['sending', 'waiting', 'drawing'].includes(run?.state);
 /** `draw(key)` at every change of a run while `node` is on the page. */
 export const watchTries = (node, draw) => watchers.add(node, draw);

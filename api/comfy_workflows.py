@@ -2,7 +2,8 @@
 (web/modules/ui_comfy_workflows.js): name, folder, when it was saved, and what tells one from another when
 the names do not (the model, steps, LoRAs, how many nodes, a sketch of where they stand). Read only: opening
 one and putting a copy there go through ComfyUI's own page and routes (web/modules/comfy_workflows.js).
-The newest are looked into, each once until its file changes; the rest are listed by name."""
+The newest are looked into, each once until its file changes; the rest are listed by name. One file is read whole for its
+details page (web/modules/comfy_card.js), with the signatures its pictures are found by."""
 
 import asyncio
 import math
@@ -12,8 +13,10 @@ import threading
 from aiohttp import web
 
 from .next_nodes import read_workflow
+from .path_utils import resolve_within
 from .workflow_flow import read_flow
 from .workflow_route import widget_names
+from .workflow_schema import _parameter_signature, _workflow_node_signature
 
 MAX_LISTED = 2000
 MAX_READ = 300      # the newest, looked into
@@ -70,12 +73,16 @@ def sketch(nodes):
             "boxes": [[round((x - left) / unit, 1), round((y - top) / unit, 1), round(w / unit, 1), round(h / unit, 1)] for x, y, w, h in largest]}
 
 
+def _nodes(workflow):
+    return [node for node in workflow["nodes"] if isinstance(node, dict)] if isinstance(workflow, dict) and isinstance(workflow.get("nodes"), list) else []
+
+
 def facts(workflow, names=widget_names):
     """What a saved workflow is made of, or {} for a file that is none."""
-    nodes = [node for node in workflow["nodes"] if isinstance(node, dict)] if isinstance(workflow, dict) and isinstance(workflow.get("nodes"), list) else []
+    nodes = _nodes(workflow)
     if not nodes:
         return {}
-    found = {"nodes": len(nodes), "sketch": sketch(nodes)}
+    found = {"nodes": len(nodes), "sketch": sketch(nodes), "signature": _parameter_signature(workflow)["value"]}
     try:
         flow = read_flow(workflow, names)
     except Exception as error:  # noqa: BLE001 - one odd file must not empty the list
@@ -110,6 +117,35 @@ def listing(folder, names=widget_names):
     return {"total": len(rows), "workflows": rows}
 
 
+def page(folder, path):
+    """The workflow at `path` of `folder` for its details page, or None when the file is none or too large. ValueError: not
+    a path listing() gives; FileNotFoundError: gone."""
+    parts = path.split("/")
+    if not path.lower().endswith(".json") or any(part.startswith(".") for part in parts):
+        raise ValueError("Not a workflow of the list")
+    full = resolve_within(folder, *parts)
+    when = os.stat(full).st_mtime_ns
+    workflow = read_workflow(full, lambda data: data if _nodes(data) else None)
+    return workflow and {"workflow": workflow, "timestamp": when // 10**6, "parameter_signature": _parameter_signature(workflow),
+                         "node_signature": _workflow_node_signature(workflow)["value"]}
+
+
+async def api_comfy_workflow(request):
+    """GET /anomalous/comfy_workflow?path=folder/name.json: page() of who is asking."""
+    try:
+        folder = _folder(request)
+        if not folder:
+            raise FileNotFoundError
+        data = await asyncio.to_thread(page, folder, request.query.get("path", ""))
+    except ValueError:
+        return web.json_response({"status": "error", "message": "Invalid path"}, status=400)
+    except OSError:
+        return web.json_response({"status": "error", "message": "Workflow not found"}, status=404)
+    if not data:
+        return web.json_response({"status": "error", "message": "Not a workflow, or too large"}, status=422)
+    return web.json_response({"status": "success", "data": data})
+
+
 async def api_comfy_workflows(request):
     """GET /anomalous/comfy_workflows: listing() of who is asking."""
     return web.json_response(await asyncio.to_thread(listing, _folder(request)))
@@ -117,3 +153,4 @@ async def api_comfy_workflows(request):
 
 def register_routes(app):
     app.router.add_get("/anomalous/comfy_workflows", api_comfy_workflows)
+    app.router.add_get("/anomalous/comfy_workflow", api_comfy_workflow)
