@@ -29,6 +29,7 @@ import { isAppended, recipeCanvasActionLabel, renderInlineTitle, renderReadiness
 import { listedSets } from './ui_recipe_sets.js';
 import { renderSetView } from './ui_recipe_set_view.js';
 import { renderFrame } from './ui_recipe_side.js';
+import { offerToComfy } from './ui_comfy_workflows.js';
 import { exportRecipePackage } from './ui_recipe_package.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import { loadCurrentPreviews, openLocalModel } from './ui_recipe_models.js';
@@ -195,6 +196,7 @@ function detailBar(owner, recipe, references, finish, shown) {
     more.onclick = () => openPopupMenu(more, [
         { label: t('recipeEdit'), run: () => finish('edit') },
         { label: t('recipeExport'), run: () => exportRecipePackage({ filename: owner.recipeDetailFilename, data: recipe }) },
+        ...(isAppended(recipe) ? [] : [{ label: t('comfyCopy'), title: t('comfyCopyTip'), run: () => void offerToComfy(owner, recipe.name, recipe.workflow) }]),
     ]);
     bar.insertBefore(title, open);
     bar.insertBefore(status, open);

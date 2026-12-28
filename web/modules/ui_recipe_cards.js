@@ -19,6 +19,7 @@ import { assetCardFoot } from "./asset_card_foot.js";
 import { handWorkflowToAi } from "./ui_ai_handoff.js";
 import { paintModelName } from "./ui_model_name_switch.js";
 import { modelFileStem } from "./model_picker.js";
+import { offerToComfy } from "./ui_comfy_workflows.js";
 
 
 async function runRecipeCardAction(actionButton, action, errorKey) {
@@ -127,6 +128,8 @@ function cardFoot(owner, recipe, services, isPartial) {
             { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handWorkflowToAi(name) },
             { label: t('recipeEdit'), run: () => runRecipeCardAction(more, () => services.editRecipe(owner, recipe.filename), 'recipeUpdateError') },
             { label: t('recipeExport'), run: () => exportRecipePackage(recipe) },
+            ...(isPartial ? [] : [{ label: t('comfyCopy'), title: t('comfyCopyTip'), run: () => runRecipeCardAction(more,
+                async () => offerToComfy(owner, name, (await services.fetchRecipeData(recipe.filename)).workflow), 'comfyCopyError') }]),
             { label: t('recipeDelete'), danger: true, run: () => runRecipeCardAction(more, () => deleteRecipe(owner, recipe), 'recipeDeleteError') },
         ],
     });

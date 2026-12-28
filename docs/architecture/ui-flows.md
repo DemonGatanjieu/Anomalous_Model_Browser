@@ -487,6 +487,16 @@ The shield opens Content ratings on the current page’s scope. Settings and Gal
 
 为什么：以前要先拖到画布、打开 AMB、点保存、再填窗口，四步才存下一个，收别人的工作流时很烦（AD-030）。
 
+## 工作流页的「ComfyUI 里存的」（`ui_comfy_workflows.js`、`comfy_workflows.js`）
+
+AMB 的卡片下面有一段「ComfyUI 里存的」：ComfyUI 自己左边工作流列表里的那些，后面写着有几个，旁边一句「点一下打开原来那个文件，改完照常在 ComfyUI 里保存」。一行一个，没有封面，左边是节点在画布上怎么摆的小草图，右边写名字、文件夹、步数、LoRA、节点数、日期和模型，名字是 `Unsaved Workflow (3)` 也分得清。按时间排，先给 9 个，再按「全部 {count} 个」全摊开。上面的搜索也搜它们（名字、文件夹、模型）；选了标签或只看功能模块时不出现，那是 AMB 自己的东西。ComfyUI 里一个都没存就没有这一段。
+
+- 点一行：在 ComfyUI 自己的标签页里打开那个文件，AMB 收起；已经开着就只切过去。Ctrl+S 存回的还是它。
+- 「存进 AMB」：复制一份成 AMB 的卡片，ComfyUI 里的那份不动；存过的按钮变成「已存进 AMB」。
+- 反过来，AMB 卡片的 ⋯ 和详情页的 ⋯ 里有「存一份到 ComfyUI」（完整工作流才有）。存完说「ComfyUI 的工作流列表里有了：{name}」。同名的从不盖掉，另存成“名字 (2)”；里面一模一样的不再存，说「ComfyUI 里已经有一模一样的：{name}」。开着沙盒时不存，说清为什么。
+
+为什么：两边各存各的，用户要记住哪个存在哪边。只互相复制、不自动同步，理由见 AD-051。
+
 ## 工作流页的「示例与模板」（`ui_recipe_examples.js`、`ui_official_templates.js`、`ui_official_template_detail.js`）
 
 工作流页第一张卡片是「示例与模板」，放最后的话，卡片一多就找不到了。点开是一个宽窗口，顶上两个标签：「AMB 精选示例」和「ComfyUI 官方模板」，下次打开停在上次用的那个。

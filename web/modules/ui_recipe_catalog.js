@@ -1,8 +1,9 @@
-/** The Workflows page (Workflow Recipe catalog): its bar (search, filter, view, Model Check), the list, loading. Cards: ui_recipe_cards.js. */
+/** The Workflows page (Workflow Recipe catalog): its bar (search, filter, view, Model Check), the list, loading. Cards: ui_recipe_cards.js; ComfyUI's own workflows under them: ui_comfy_workflows.js. */
 
 import { translate as t } from './locales.js';
 import { appendText } from './ui_recipe_detail_dom.js';
 import { exampleCard, presetCard } from './ui_recipe_examples.js';
+import { comfySection, refreshComfyFlows } from './ui_comfy_workflows.js';
 import { createRecipeCard } from './ui_recipe_cards.js';
 import { canvasSource } from './canvas_source.js';
 import { openPopupMenu } from './ui_popup_menu.js';
@@ -231,17 +232,14 @@ export function renderRecipeList(recipes, services) {
     });
 
     if (this.recipeFilterSummary) this.recipeFilterSummary.textContent = `${filtered.length}/${records.length}`;
-    if (!records.length) {
-        if (this.recipeSearchQuery || (this.recipeSelectedTags && this.recipeSelectedTags.size > 0) || (this.recipeScopeFilter && this.recipeScopeFilter !== 'all')) {
-            appendText(this.recipeListContainer, 'p', t('recipeNoMatches'), 'anomalous-recipe-empty');
-        } else {
+    const others = comfySection(this); // ComfyUI's own workflows
+    if (!filtered.length) {
+        if (others) this.recipeListContainer.append(others);
+        else if (filtering) appendText(this.recipeListContainer, 'p', t('recipeNoMatches'), 'anomalous-recipe-empty');
+        if (!filtering) {
             renderRecipeEmptyGuide(this);
             this.recipeListContainer.append(exampleCard(this));
         }
-        return;
-    }
-    if (!filtered.length) {
-        appendText(this.recipeListContainer, 'p', t('recipeNoMatches'), 'anomalous-recipe-empty');
         return;
     }
     if (!filtering) this.recipeListContainer.append(exampleCard(this), presetCard(this));
@@ -257,6 +255,7 @@ export function renderRecipeList(recipes, services) {
             notice.setAttribute('role', 'alert');
         }
     }
+    if (others) this.recipeListContainer.append(others);
 }
 
 export async function showRecipes({ saves = false } = {}) {
@@ -380,6 +379,7 @@ export async function resolveCatalogRecipeReadiness(owner, recipes) {
 
 export async function refreshRecipes() {
     if (!this.recipeListContainer) return;
+    void refreshComfyFlows(this, () => !this.recipeDetailView && this.recipeRecords && this.renderRecipeList(this.recipeRecords));
     try {
         const response = await fetch('/anomalous/recipes');
         if (!response.ok) throw new Error('recipe list request failed');

@@ -591,3 +591,16 @@ The view stays while the user goes through the list; each choice having its own 
 Looking at the rest of the canvas to weigh the count was tried on 656 templates and left out: three points in a hundred better for
 the first three, no better for the first. One plain rule stands instead: nodes for a video, a sound or a 3D model come last unless
 the canvas has one. The pieces are three; more come only when people miss them.
+
+## AD-051 — AMB and ComfyUI give each other copies of workflows; nothing is kept in step
+
+ComfyUI keeps workflows as plain files in its own list; an AMB card is more than that (a cover, presets, versions, its pictures).
+People have both and have to remember which one is where. So the Workflows page shows ComfyUI's list as well, opens a file from it
+as ComfyUI would, and either side can have a copy of what the other keeps.
+
+A copy, never a link: keeping the two in step would need a rule for which one wins when both changed, and whatever it chose, someone
+would lose work without having pressed anything. For the same reason a file of that name is never written over; the copy gets a
+number, unless the file there is the same throughout. A file opened from ComfyUI's list is saved by ComfyUI, where it was.
+
+ComfyUI's files are read through a route of ours that only reads, and written through ComfyUI's own (`/userdata`), which refuses a
+name in use by itself. The sandbox does not write there: it could not take the file back when it is left.

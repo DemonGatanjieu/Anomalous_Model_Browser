@@ -1,0 +1,108 @@
+"""The workflows ComfyUI keeps itself, as the Workflows page lists them (api/comfy_workflows.py): made here in a
+temporary folder. No ComfyUI, no page."""
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+PLUGIN = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
+
+from api import comfy_workflows  # noqa: E402
+
+NAMES = {"KSampler": ["seed", "control_after_generate", "steps", "cfg", "sampler_name", "scheduler", "denoise"],
+         "CheckpointLoaderSimple": ["ckpt_name"], "LoraLoader": ["lora_name", "strength_model", "strength_clip"], "SaveImage": ["filename_prefix"]}
+
+
+def node(number, kind, values, inputs=(), outputs=(), pos=(0, 0), size=(200, 100)):
+    return {"id": number, "type": kind, "widgets_values": values, "mode": 0, "pos": pos, "size": size,
+            "inputs": [{"name": name, "type": of, "link": link} for name, of, link in inputs], "outputs": [{"name": of, "type": of, "links": links} for of, links in outputs]}
+
+
+def picture(steps=28):
+    return {"nodes": [
+        node(1, "CheckpointLoaderSimple", ["Anima\\one.safetensors"], (), [("MODEL", [1]), ("CLIP", []), ("VAE", [4])], [0, 0], [200, 100]),
+        node(2, "LoraLoader", ["style.safetensors", 0.8, 0.8], [("model", "MODEL", 1)], [("MODEL", [2])], [300, 0], [200, 100]),
+        node(3, "KSampler", [1, "fixed", steps, 5, "euler", "normal", 1], [("model", "MODEL", 2)], [("LATENT", [3])], {"0": 600, "1": 0}, {"0": 200, "1": 400}),
+        node(4, "VAEDecode", [], [("samples", "LATENT", 3), ("vae", "VAE", 4)], [("IMAGE", [5])], [900, 0], [100, 50]),
+        node(5, "SaveImage", ["x"], [("images", "IMAGE", 5)], (), [1100, 0], [100, 50]),
+    ], "links": [[1, 1, 0, 2, 0, "MODEL"], [2, 2, 0, 3, 0, "MODEL"], [3, 3, 0, 4, 0, "LATENT"], [4, 1, 2, 4, 1, "VAE"], [5, 4, 0, 5, 0, "IMAGE"]]}
+
+
+class ComfyWorkflows(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.folder = self.temp.name
+        comfy_workflows._seen.clear()
+
+    def put(self, path, content, when):
+        full = os.path.join(self.folder, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as target:
+            target.write(content if isinstance(content, str) else json.dumps(content))
+        os.utime(full, (when, when))
+        return full
+
+    def rows(self):
+        return comfy_workflows.listing(self.folder, lambda kind: NAMES.get(kind, []))["workflows"]
+
+    def test_newest_first_with_what_tells_them_apart(self):
+        self.put("old.json", picture(12), 1000)
+        self.put("人像/两遍.json", picture(), 2000)
+        first, second = self.rows()
+        self.assertEqual((first["path"], first["name"], first["folder"], first["modified"]), ("人像/两遍.json", "两遍", "人像", 2000))
+        self.assertEqual((first["nodes"], first["media"], first["model"], first["steps"], first["loras"]), (5, "picture", "Anima\\one.safetensors", 28, 1))
+        self.assertEqual((second["name"], second["folder"], second["steps"]), ("old", "", 12))
+
+    def test_sketch_stands_as_the_canvas_does(self):
+        self.put("one.json", picture(), 1000)
+        drawn = self.rows()[0]["sketch"]
+        self.assertEqual(drawn["size"], [100.0, 33.3], "1200 by 400, by its longer side")
+        self.assertEqual(drawn["boxes"][0], [50.0, 0.0, 16.7, 33.3], "the largest first; a pos and size saved as an object count too")
+        self.assertEqual(len(drawn["boxes"]), 5)
+        self.assertIsNone(comfy_workflows.sketch([{"pos": ["a", 0], "size": [1, 1]}, {"pos": [0, float("nan")], "size": [1, 1]}, {}]))
+
+    def test_what_is_no_workflow_of_the_user_is_left_out(self):
+        for path in (".index.json", ".hidden/x.json", "subgraphs/part.json", "notes.txt"):
+            self.put(path, picture(), 1000)
+        self.put("mine/subgraphs/kept.json", picture(), 1000)
+        self.assertEqual([row["path"] for row in self.rows()], ["mine/subgraphs/kept.json"])
+
+    def test_a_file_that_cannot_be_read_does_not_empty_the_list(self):
+        self.put("broken.json", '{"nodes": [', 3000)
+        self.put("deep.json", "[" * 200000, 2500)
+        self.put("list.json", [1, 2], 2000)
+        self.put("odd.json", {"nodes": [{"id": 1, "type": "KSampler", "inputs": 5, "pos": "x"}], "links": 7}, 1500)
+        self.put("good.json", picture(), 1000)
+        rows = self.rows()
+        self.assertEqual([row["name"] for row in rows], ["broken", "deep", "list", "odd", "good"])
+        self.assertEqual(["nodes" in row for row in rows], [False, False, False, True, True])
+
+    def test_read_once_until_the_file_changes(self):
+        self.put("one.json", picture(), 1000)
+        self.rows()
+        with mock.patch.object(comfy_workflows, "read_workflow", side_effect=AssertionError("read again")):
+            self.assertEqual(self.rows()[0]["steps"], 28)
+        self.put("one.json", picture(30), 2000)
+        self.assertEqual(self.rows()[0]["steps"], 30)
+        os.remove(os.path.join(self.folder, "one.json"))
+        self.assertEqual((self.rows(), comfy_workflows._seen), ([], {}), "a file gone is forgotten")
+
+    def test_only_the_newest_are_looked_into(self):
+        for number in range(5):
+            self.put(f"{number}.json", picture(), 1000 + number)
+        with mock.patch.object(comfy_workflows, "MAX_READ", 2):
+            self.assertEqual([("nodes" in row, row["name"]) for row in self.rows()], [(True, "4"), (True, "3"), (False, "2"), (False, "1"), (False, "0")])
+
+    def test_nothing_kept_yet(self):
+        for folder in (None, os.path.join(self.folder, "none")):
+            self.assertEqual(comfy_workflows.listing(folder), {"total": 0, "workflows": []})
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "none")), "looking makes no folder")
+
+
+if __name__ == "__main__":
+    unittest.main()

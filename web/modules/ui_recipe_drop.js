@@ -10,13 +10,13 @@
  */
 
 import { translate as t } from './locales.js';
-import { captureRecipeDraft } from './recipe_parser.js';
+import { captureRecipeDraft, withoutSaves } from './recipe_parser.js';
 import { readDetached } from './detached_graph.js';
 import { persistRecipe, pictureCover } from './recipe_save.js';
 import { importRecipePackageFile } from './ui_recipe_package.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import {
-    buildDropSummary, classifyDroppedWorkflowFile, deriveDroppedRecipeName, parseDroppedWorkflowJson, stripSavesKey,
+    buildDropSummary, classifyDroppedWorkflowFile, deriveDroppedRecipeName, parseDroppedWorkflowJson,
 } from './workflow_file_import.js';
 
 const MAX_BYTES = 64 * 1024 * 1024; // api/workflow_import.py MAX_WORKFLOW_IMAGE_BYTES
@@ -33,7 +33,7 @@ async function pictureWorkflow(file) {
 
 /** The draft persistRecipe keeps: settings read from a detached copy, the workflow itself as the file has it. */
 function draftOf(workflow) {
-    const kept = stripSavesKey(workflow);
+    const kept = withoutSaves(workflow); // nor the card it was once opened from
     let draft;
     try {
         draft = readDetached(kept, captureRecipeDraft);
@@ -68,6 +68,14 @@ async function keepFile(owner, file, given = '') {
 export async function keepPictureWorkflow(url, filename, name) {
     const blob = await (await fetch(url)).blob();
     return keepFile(null, new File([blob], filename, { type: blob.type }), name);
+}
+
+/** Keeps the workflow file `text`, one of ComfyUI's own list (ui_comfy_workflows.js), as a card called `name`, and says so; whether it was kept. */
+export async function keepWorkflowText(owner, text, name) {
+    const summary = buildDropSummary([await keepFile(owner, new File([text], `${name}.json`, { type: 'application/json' }), name)]);
+    if (summary.saved.length) await owner.refreshRecipes();
+    tell(summary);
+    return summary.saved.length > 0;
 }
 
 function tell({ saved, skipped }) {

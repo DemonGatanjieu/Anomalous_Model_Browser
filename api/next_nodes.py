@@ -85,12 +85,13 @@ def settings(data):
     return found
 
 
-def _read(path, take):
+def read_workflow(path, take):
+    """take() of the workflow file at `path`, or None when it is too large or none."""
     try:
         with open(path, "rb") as source:
             raw = source.read(MAX_FILE + 1)
         return take(json.loads(raw)) if len(raw) <= MAX_FILE else None
-    except (OSError, ValueError, AttributeError, TypeError):
+    except (OSError, ValueError, AttributeError, TypeError, RecursionError):
         return None  # a file that is no workflow teaches nothing
 
 
@@ -118,7 +119,7 @@ def official():
             blueprints = os.path.join(folder_paths.base_path, "blueprints")
             if os.path.isdir(blueprints):
                 files += [os.path.join(blueprints, name) for name in sorted(os.listdir(blueprints)) if name.endswith(".json")]
-            _official = Counts(found for found in (_read(path, wires) for path in files) if found)
+            _official = Counts(found for found in (read_workflow(path, wires) for path in files) if found)
         return _official
 
 
@@ -144,7 +145,7 @@ def own():
         files = _own_files()
         for when, size, path in files:
             if _own.get(path, (None,))[0] != (when, size):
-                _own[path] = ((when, size), *(_read(path, lambda data: (wires(data), settings(data))) or (frozenset(), {})))
+                _own[path] = ((when, size), *(read_workflow(path, lambda data: (wires(data), settings(data))) or (frozenset(), {})))
         kept = {path: _own[path] for _when, _size, path in files}
         _own.clear()
         _own.update(kept)

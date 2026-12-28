@@ -85,7 +85,7 @@ class NextNodes(unittest.TestCase):
         self.save(self.comfy, "odd.json", {"nodes": [None, {"id": 1}], "links": [[1], None, [1, 1, 0, 9, 0, "IMAGE"]]})
         self.save(self.comfy, "a.json", workflow("VAEDecode.IMAGE>SaveImage.images"))
         self.assertEqual(self.following("VAEDecode", "IMAGE"), [("SaveImage", 1)])
-        with mock.patch.object(next_nodes, "_read", side_effect=AssertionError("read again")):
+        with mock.patch.object(next_nodes, "read_workflow", side_effect=AssertionError("read again")):
             self.assertEqual(self.following("VAEDecode", "IMAGE"), [("SaveImage", 1)])
         self.save(self.comfy, "a.json", workflow("VAEDecode.IMAGE>PreviewImage.images", "KSampler.LATENT>VAEDecode.samples"))
         os.utime(Path(self.comfy, "a.json"), ns=(1, 1))
