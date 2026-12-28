@@ -193,7 +193,7 @@ function detailBar(owner, recipe, references, finish, shown, page) {
         const name = one?.name || t('recipeParameterUntitled');
         if (one?.draft && !one.saved) return void (open.textContent = `▶ ${recipeCanvasActionLabel(recipe)}`);
         const whole = !isAppended(recipe);
-        open.textContent = `▶ ${one && whole ? t('workflowOpenPreset', { name }) : recipeCanvasActionLabel(recipe) + (one ? ` · ${name}` : '')}`;
+        open.textContent = `▶ ${version && whole ? t('versionOpen') : one && whole ? t('workflowOpenPreset', { name }) : recipeCanvasActionLabel(recipe) + (one ? ` · ${name}` : '')}`;
     };
     open.onclick = async () => {
         const { preset, version } = shown();

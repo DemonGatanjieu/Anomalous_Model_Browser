@@ -7,6 +7,7 @@
 - **存好的工作流能换封面了**：点开工作流，鼠标停在它出的图上，按「设为封面」。
 - **工作流缺哪个模型，一眼看得出**：打开工作流的「参数」，缺的模型排在最前面，黄框加一块「缺」，标题上直接写它的名字；点顶上那句「缺 1 个模型」就跳过去。本机有同一个文件的，按一下「换上它」就换好。以前换扩散模型（diffusion_models 里的）会报错存不进去，也修好了。
 - **小图上的遮挡不再糊一脸字**：很小的封面被遮住时，只留一只小眼睛，不再往里塞「敏感 / 改分级」。
+- **版本页的话说清楚了**：点开旧版时，顶上写「你点开的旧版：缺 1 个模型」，不再标红，免得以为刚换好的又缺了；旧版的卡写明「旧版」，按钮叫「打开这个旧版」。旧版只差一个已经不在的模型文件时，不再摆一个没用的「换回这一版」。
 - **工作流多了，列表视图不再挤扁**：一屏放不下时，每行照常高，往下滚。
 - **两处小毛病**：AMB 或 AI 放上「载入图片」后，等图出来节点会变大，被 ComfyUI 算成又一步，要按两次 Ctrl+Z 才退得回；现在一次就行。没装别家 LoRA 节点时，挑 LoRA 的窗口底下会多出一个「null」，去掉了。
 - **经验卡写得不对，自己就能改**：选中一张卡，点「改一改」，改完保存，AI 下次看就是新的；从对话里「看过的卡」点开也能改。AMB 自带的卡改过会写着「你改过」，「恢复原样」一键变回来，你改的那版在回收站。AMB 以后更新了卡只提醒你，不会盖掉你写的。
@@ -98,6 +99,7 @@
 - **A saved workflow's cover can be changed**: Open the workflow, point at one of its pictures and press "Set Cover".
 - **Which model a workflow lacks is plain to see**: On a workflow's Values page the missing models come first, in a yellow frame marked "Missing", and the title names them; press "1 model missing" at the top to go there. Where this computer has the very same file, "Use it" puts it in with one press. Putting in a diffusion model used to end in an error; that is fixed.
 - **No more words squeezed onto small covered pictures**: A tiny cover keeps only a small eye, without the "Sensitive / Change Rating" box.
+- **The versions page says plainly which version it means**: With an older version open, the top reads "The older version you opened: 1 model missing", no longer in red; older cards say "Older" and the button is "Open this older version". Where an older version differs only by a model file that is gone, there is no pointless button to put it back.
 - **Many workflows as a list**: The rows no longer get squashed when there are more than fit.
 - **Two small faults**: When AMB or the AI put a Load Image node on, it grew once the picture came, ComfyUI took that for a step of its own, and it took two Ctrl+Z to undo; now one does. Without other LoRA packs installed, the LoRA window showed a stray "null" at its foot; it is gone.
 - **A card that is wrong can be put right by you**: choose it, press "Edit", save, and the AI gets the new text the next time it reads it. A card opened from "Cards read" in a conversation can be edited too. One of AMB's you changed says "Edited"; "Restore" brings AMB's text back, with yours in the Recycle Bin. When AMB updates a card you are told; what you wrote is never replaced by itself.

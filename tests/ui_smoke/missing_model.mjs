@@ -59,5 +59,15 @@ export async function exerciseMissingModel(page, { openPage, check, toast, back 
         return [data.workflow.nodes[2].widgets_values[0], await (await (await import('/scripts/api.js')).api.getUserData(at)).text()];
     }, file);
     assert.deepEqual(now, ['gamma.safetensors', text], 'in the card; ComfyUI\'s file is as it was');
+
+    // the version before the fix: said to be the older one, and nothing to put back when only its file is gone
+    await detail.locator('.anomalous-rv-mode').filter({ hasText: '版本' }).click();
+    const older = detail.locator('.anomalous-ver-card').nth(1);
+    await older.filter({ hasText: '修模型之前的样子' }).locator('.anomalous-ver-pick:not(:disabled)').click();
+    await older.filter({ hasText: '和现在一样，只是那时的模型文件已经不在了，留着现在的就好。' }).waitFor();
+    assert.equal(await older.locator('.anomalous-ver-button').count(), 0);
+    await detail.locator('.anomalous-wfd-status.is-old').filter({ hasText: '你点开的旧版：缺 2 个模型' }).waitFor();
+    await detail.locator('.anomalous-wfd-primary').filter({ hasText: '打开这个旧版' }).waitFor();
+    await check('.anomalous-recipe-detail-view');
     await back();
 }

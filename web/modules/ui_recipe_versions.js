@@ -104,7 +104,7 @@ async function repeatsBar(section, ctx) {
 function madeBy(parent, ctx, state) {
     const { before, data } = state;
     const say = key => appendText(parent, 'p', t(key), 'anomalous-ver-words');
-    if (!before) return say(state.version ? 'versionFirst' : 'versionNone');
+    if (!before) return say(!state.version ? 'versionNone' : state.reason?.kind === 'model_fix' ? 'versionBeforeFix' : 'versionFirst');
     if (!ctx.versions.ready) return say('versionReading');
     if (!data) return say('versionUnreadable');
     if (!before.data) return say('versionBeforeUnreadable');
@@ -121,21 +121,21 @@ export function withoutPictures(ctx) {
     return Boolean(ctx.versions?.ready && ctx.pictures && !ctx.pictures.waiting) && signatures.every(signature => ctx.pictures.asked.has(signature));
 }
 
-/** Under the chosen version: what putting it back changes now, what it would then lack, and the button. */
+/** Under the chosen version: what putting it back changes now, what it would then lack, and the button; no button where all it would bring back is a file that is gone. */
 function putBack(parent, ctx, state) {
     const box = appendText(parent, 'div', '', 'anomalous-ver-back');
     const changes = changesOf(ctx, ctx.recipe, state.data);
     const { onlyPlace, moved, missing } = backNotes(changes, ctx.modelsOf(state.data), ctx.references);
-    const useless = onlyPlace && moved.length > 0;
-    appendText(box, 'p', t(onlyPlace ? 'versionBackPlace' : changes.length ? 'versionBackChanges' : 'versionBackSame') + (useless ? t('versionBackPlaceGone') : ''), 'anomalous-ver-words');
+    if (onlyPlace && moved.length) return void appendText(box, 'p', t('versionBackPlaceGone'), 'anomalous-ver-words');
+    appendText(box, 'p', t(onlyPlace ? 'versionBackPlace' : changes.length ? 'versionBackChanges' : 'versionBackSame'), 'anomalous-ver-words');
     if (changes.length && !onlyPlace) appendChanges(appendText(box, 'div', '', 'anomalous-wfd-changes'), changes);
     const warn = (key, files) => {
         const names = files.map(shortName).join(t('listSeparator'));
         appendText(box, 'p', t(key, { count: files.length, names }), 'anomalous-ver-words is-warning').title = files.join('\n');
     };
-    if (moved.length && !onlyPlace) warn('versionBackMoved', moved);
+    if (moved.length) warn('versionBackMoved', moved);
     if (missing.length) warn('versionBackLacks', missing);
-    button(box, `↶ ${t('versionRestore')}`, `anomalous-ver-button${useless ? '' : ' is-main'}`).onclick = () => restore(ctx, state);
+    button(box, `↶ ${t('versionRestore')}`, 'anomalous-ver-button is-main').onclick = () => restore(ctx, state);
 }
 
 const CAUSES = { model_fix: 'versionCauseFix', restore: 'versionCauseRestore' };
@@ -154,7 +154,7 @@ function versionCard(list, ctx, state, picture, bare) {
     } else if (cover && ctx.versions.ready) cover.textContent = t('versionNoCover');
     const body = appendText(card, 'div', '', 'anomalous-ver-body');
     const head = appendText(body, 'div', '', 'anomalous-ver-head');
-    const pick = button(head, state.version ? whenText(state.time) : t('versionNow'), 'anomalous-ver-pick'); // lies over the whole card
+    const pick = button(head, state.version ? t('versionOld', { time: whenText(state.time) }) : t('versionNow'), 'anomalous-ver-pick'); // lies over the whole card
     pick.title = dateText(state.time);
     pick.setAttribute('aria-pressed', String(chosen));
     pick.disabled = Boolean(state.version) && !state.data;
@@ -171,7 +171,7 @@ function versionCard(list, ctx, state, picture, bare) {
 /** The version shown on the page as { name, data }, or null for the workflow now. */
 export function shownVersion(ctx) {
     const state = ctx.view.version && versionStates(ctx.recipe, ctx.history, ctx.versions?.data).find(item => item.version === ctx.view.version);
-    return state?.data ? { name: whenText(state.time), data: state.data } : null;
+    return state?.data ? { name: t('versionOld', { time: whenText(state.time) }), data: state.data } : null;
 }
 
 /** Draws the versions of the shown workflow into `content`. */

@@ -211,15 +211,14 @@ export async function exerciseWorkflowPage(page, { shell, check }) {
     const card = loc('.anomalous-ver-card');
     await card.nth(0).filter({ hasText: '步数' }).waitFor();
     assert.match(await card.nth(0).innerText(), /现在[\s\S]*步数\s*30\s*18[\s\S]*lake[\s\S]*river[\s\S]*加了\s*\S/, 'what was changed then, in words');
-    assert.match(await card.nth(1).innerText(), /最早留下的一版/);
+    assert.match(await card.nth(1).innerText(), /^旧版 · [\s\S]*改之前的样子/);
     assert.equal(await loc('.anomalous-ver-button').count(), 0, 'nothing to put back while the present one is shown');
     await card.nth(1).locator('.anomalous-ver-pick').click();
     assert.match(await card.nth(1).innerText(), /换回这一版，会变这些：[\s\S]*步数\s*18\s*30[\s\S]*去掉了/);
     assert.deepEqual([await loc('.anomalous-wfd-side').count(), await loc('.anomalous-ver-cover').count()], [0, 0], 'no empty frames where nothing made a picture');
-    await loc('.anomalous-wfd-status-text').filter({ hasText: '这一版：' }).waitFor();
+    await loc('.anomalous-wfd-status-text').filter({ hasText: '你点开的旧版：' }).waitFor();
     await check('.anomalous-recipe-detail-view');
-    const when = await card.nth(1).locator('.anomalous-ver-pick').innerText();
-    await openButton.filter({ hasText: when }).click();
+    await openButton.filter({ hasText: '打开这个旧版' }).click();
     await loc('#anomalous-modal').waitFor({ state: 'hidden' });
     assert.deepEqual(await onCanvas(page), [832, 1216, 30], 'an old version opens as it was');
 
@@ -230,6 +229,6 @@ export async function exerciseWorkflowPage(page, { shell, check }) {
     await loc('.anomalous-ver-button.is-main').click();
     await loc('.anomalous-dialog-overlay .anomalous-btn-primary').click();
     await card.nth(0).filter({ hasText: /换回了以前的一版[\s\S]*步数/ }).waitFor();
-    await card.nth(2).filter({ hasText: '最早留下的一版' }).waitFor();
+    await card.nth(2).filter({ hasText: '改之前的样子' }).waitFor();
     assert.match(await card.nth(0).innerText(), /步数\s*18\s*30/, 'put back, and the one before it kept');
 }

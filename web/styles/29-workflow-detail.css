@@ -93,6 +93,9 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
 .anomalous-wfd-status.is-checking .anomalous-wfd-status-dot { background: var(--amb-text-muted); }
 .anomalous-wfd-status.is-missing .anomalous-wfd-status-dot { background: var(--amb-danger); }
 .anomalous-wfd-status.is-missing { color: var(--amb-danger-text); }
+/* An older version looked at: what it lacks is no alarm, the workflow now is as it was. */
+.anomalous-wfd-status.is-old { color: var(--amb-text-muted); }
+.anomalous-wfd-status.is-old.is-missing .anomalous-wfd-status-dot { background: var(--amb-warn); }
 
 .anomalous-wfd-primary {
     flex: 0 0 auto;
