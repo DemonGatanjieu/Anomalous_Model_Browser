@@ -1,5 +1,6 @@
-"""What a character's card holds several of, outfits, poses and styles, and the models that go with one of them
-(web/modules/cast_cards.js keeps them). A file can be changed by hand: what is none of them is passed over."""
+"""What a character's card holds several of, outfits, poses and styles, the models that go with one of them, and what the
+user wrote down: who it is, a note on a model (web/modules/cast_cards.js keeps them). A file can be changed by hand: what is
+none of them is passed over."""
 
 ITEMS = ("outfits", "poses", "styles")
 
@@ -17,6 +18,30 @@ def item_models(data):
             loras = item.get("loras") if isinstance(item.get("loras"), list) else []
             found += [(item.get("mainModel"), "checkpoints"), *((lora, "loras") for lora in loras)]
     return [(record, folder) for record, folder in found if isinstance(record, dict) and isinstance(record.get("filename"), str) and record["filename"]]
+
+
+def said(value):
+    return value.strip() if isinstance(value, str) else ""
+
+
+def bio_of(data):
+    """Who card `data` is of, in the user's words; a card of before has them in its combo's note."""
+    return said(data["bio"] if isinstance(data.get("bio"), str) else data.get("note"))
+
+
+def model_notes(holder):
+    """The user's notes on the models of a card, or of one item of it: {file name: note}."""
+    loras = holder.get("loras") if isinstance(holder.get("loras"), list) else []
+    records = [record for record in (holder.get("mainModel"), *loras) if isinstance(record, dict)]
+    return {record["filename"]: said(record["note"]) for record in records if said(record.get("note")) and isinstance(record.get("filename"), str)}
+
+
+def control_of(pose):
+    """What of the control library a pose is bound to: {"id", "kind", "name"}, None for nothing."""
+    ref = pose.get("control_ref")
+    if not isinstance(ref, dict) or not said(ref.get("id")) or ref.get("kind") not in ("pose", "depth", "draft"):
+        return None
+    return {"id": ref["id"], "kind": ref["kind"], "name": said(ref.get("name"))}
 
 
 def model_ref(record, folder):

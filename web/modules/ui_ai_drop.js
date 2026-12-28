@@ -13,13 +13,14 @@ import { el } from './ui_dom.js';
 export const PICTURE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
 const TYPES = /^image\/(png|jpeg|webp|gif)$/;
 
-async function upload(file) {
+/** Keeps picture `file` in the output folder's ai_inbox and returns it as a message names one. */
+export async function uploadPicture(file) {
     const response = await fetch(`/anomalous/ai_pictures/upload?${new URLSearchParams({ name: file.name || '' })}`, {
         method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file,
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-    return data;
+    return pictureItem({ type: 'image', folder: 'output', filename: data.filename, subfolder: data.subfolder }, true);
 }
 
 /** A hidden file picker: `choose()` opens it, the files go to `take(files)`. */
@@ -71,8 +72,7 @@ export function takePictures(box, field, { add, room, say, others = null, dropTe
         box.classList.add('is-uploading');
         try {
             for (const file of pictures.slice(0, Math.max(0, room()))) {
-                const kept = await upload(file);
-                add(pictureItem({ type: 'image', folder: 'output', filename: kept.filename, subfolder: kept.subfolder }, true));
+                add(await uploadPicture(file));
             }
         } catch (error) {
             say(error.message);

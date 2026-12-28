@@ -242,11 +242,11 @@ def _pose_picture(structure):
 def _card(note):
     data = note["data"]
     structure = data.get("structure")
-    info = {key: data[key] for key in ("kind", "timestamp", "tags", "source_image", "cover_pic", "cover_image", "cover_data") if data.get(key)}
+    info = {key: data[key] for key in ("kind", "timestamp", "tags", "source_image", "cover_pic", "cover_image", "cover_data", "ecosystem") if data.get(key)}
     info.update({kind: len(items) for kind in card_items.ITEMS if (items := card_items.items_of(data, kind))})
     info["about"] = data["about"] if data.get("about") in ABOUTS else ""
-    if isinstance(data.get("note"), str) and data["note"].strip():
-        info["note"] = data["note"].strip().splitlines()[0][:NOTE_SHOWN]
+    if note_line := card_items.bio_of(data):
+        info["note"] = note_line.splitlines()[0][:NOTE_SHOWN]
     def model_label(model):
         if not isinstance(model, dict):
             return str(model or "")

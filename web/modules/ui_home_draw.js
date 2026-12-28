@@ -12,7 +12,7 @@ import { readStarters } from './ai_start_scenes.js';
 import { outputUrl, picturePreview, pictureShown } from './ai_task_view.js';
 import { draw, drawAgain, drawBox, drawing, drawnPictures, drawRun, drawWith, readWays, stopDrawing, watchDrawing, wayNow } from './draw_here.js';
 import { kindWords, translate as t } from './locales_control.js';
-import { familyLabel, kindOf, listPoses } from './pose_library.js';
+import { kindOf } from './pose_library.js';
 import { handPicturesToAi, startTask } from './ui_ai_handoff.js';
 import { icon } from './ui_ai_icons.js';
 import { openPictures } from './ui_ai_images.js';
@@ -21,11 +21,9 @@ import { coverOf } from './ui_control_tabs.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { button, el } from './ui_dom.js';
 import { draftName, draftPicture, pickDraft } from './ui_draft_pick.js';
-import { paintWay, runLine, wayMenu } from './ui_draw_parts.js';
-import { createViewScope } from './ui_lifecycle.js';
+import { lackButton, paintWay, runLine, wayMenu } from './ui_draw_parts.js';
 import { pickModelFiles } from './ui_model_import.js';
 import { posePicture } from './ui_pose_drawing.js';
-import { poseModels } from './ui_pose_models.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { keepPictureWorkflow } from './ui_recipe_drop.js';
 
@@ -87,14 +85,6 @@ export function homeDraw(owner) {
         return startTask(owner, { title: words || say('drawDraftTask'), note, switches: { canvas: 'new' } });
     }
 
-    /** Where to get the control model the pose or depth map lacks. */
-    async function getControl(family) {
-        const kind = kindOf(drawBox.draft?.id), models = poseModels(owner, createViewScope(), () => kind, kindWords(() => kind));
-        const { control } = await listPoses(undefined, kind);
-        models.update(control);
-        models.show(family);
-    }
-
     /** What to follow: a tile to put a draft in, or what is in, with an × to take it out. A pose is changed for another in the library. */
     function drawSlot() {
         const { draft } = drawBox;
@@ -140,7 +130,7 @@ export function homeDraw(owner) {
             if (!ways.any) parts.push(button('anomalous-draw-small', t('homeImportModels'), () => pickModelFiles(owner)));
         } else {
             parts.push(...runLine(run));
-            if (run?.state === 'failed' && run.lack && drawBox.draft?.use) parts.push(button('anomalous-draw-small', t('poseModuleGet'), () => getControl(familyLabel(run.lack))));
+            if (run?.state === 'failed' && run.lack && drawBox.draft?.use) parts.push(lackButton(owner, kindOf(drawBox.draft.id), run.lack));
         }
         say.setAttribute('aria-live', drawing() ? 'off' : 'polite'); // not every percent read out
         say.classList.toggle('is-bad', run?.state === 'failed');

@@ -1,107 +1,172 @@
 /**
- * What a card is known by (特征, ui_cast_sheet.js): its own words, one by one, in the user's language where their meaning is
- * known; × takes one out, 「＋ 特征」 opens a line to write more in, with what else its picture's prompt said to add by a press.
+ * The core prompt of an opened card (ui_cast_sheet.js): the words that go into every picture of it. One text in the card, shown
+ * two ways: word by word, × takes one out, a line adds more with what else its picture's prompt said to add by a press; or as
+ * it is written, to change like any text. Their meaning in the user's language beside them when asked for. With no words yet
+ * the card says so, with an AI to look at the picture for them.
  */
 
-import { addTraits, dropTrait, leftOver, traitsOf } from './cast_cards.js';
+import { addTraits, dropTrait, leftOver, places, traitsOf } from './cast_cards.js';
+import { piecesOf } from './combo_cards.js';
 import { translate as t } from './locales.js';
 import { fetchGlosses, glossOf, pageGlossLang } from './prompt_gloss.js';
 import { promptTagsOf } from './prompt_tags.js';
+import { castPart, growing, writtenIn } from './ui_cast_tiles.js';
 import { button, el, namedButton } from './ui_dom.js';
 import { loadPromptPrefs } from './ui_prompt_view.js';
 
 const OFFERED = 14;
 const SENTENCE = 46; // characters from which a word is shown as a line of its own
 
-/** The traits of card `data`; `changed()` once one came or went; `signal` ends with the page. */
-export function castTraits(data, { changed, signal }) {
-    const root = el('section', 'amb-cast-traits');
-    const wanted = loadPromptPrefs().glossLang;
-    const lang = wanted || pageGlossLang();
-    const meaning = trait => (lang && glossOf(trait, lang)) || '';
-    let writing = false, drawing = false;
+const modes = new Map(); // a card's file → 'pieces' or 'text', once the user chose
+let meant = null; // whether meanings are shown, on every card
+
+/**
+ * The core prompt of `data`, the card in `file`. `changed(typing)`: after every change; `extract()`: asks an AI to look at the
+ * picture; `signal` ends with the page. { element, draw() }.
+ */
+export function castCore(data, { file, changed, extract, signal }) {
+    const wanted = loadPromptPrefs().glossLang, lang = wanted || pageGlossLang();
+    meant ??= Boolean(wanted);
+    const meaning = piece => (meant && lang && glossOf(piece, lang)) || '';
+    const mode = () => modes.get(file) || (places(data).some(place => piecesOf(place.get()).sentences) ? 'text' : 'pieces');
+
+    const switches = el('div', 'amb-cast-switch');
+    switches.setAttribute('role', 'group');
+    switches.setAttribute('aria-label', t('castCoreAs'));
+    switches.append(...['pieces', 'text'].map((as) => {
+        const node = button('', t(`castCoreAs_${as}`), () => {
+            modes.set(file, as);
+            draw();
+        });
+        node.dataset.as = as;
+        return node;
+    }));
+    const gloss = button('amb-cast-tool', '', () => {
+        meant = !meant;
+        void means();
+    }, t('aiTagsMeaningHint'));
+    gloss.hidden = !lang;
+    const ask = button('amb-cast-tool is-ai', `✦ ${t('castExtract')}`, extract, t('castExtractHint'));
+    const element = castPart(t(`castCore_${data.about}`), t(`castCoreSub_${data.about}`), switches, gloss, ask);
+    const body = el('div', 'amb-cast-core');
+    element.append(body);
+
+    const none = el('div', 'amb-cast-guide');
+    const copy = el('div', 'amb-cast-guide-copy');
+    copy.append(el('strong', '', t('castCoreNone')), el('span', '', t('castCoreNoneHint')));
+    none.append(copy, button('amb-cast-tool is-ai is-large', `✦ ${t('castExtract')}`, extract));
+
+    // ---- word by word ----
+    const line = el('div', 'amb-cast-trait-line');
+    const field = writtenIn(el('input', 'amb-cast-trait-field'));
+    Object.assign(field, { type: 'text', placeholder: t('castTraitHint') });
+    field.setAttribute('aria-label', t('castTraitAdd'));
+    const add = () => {
+        const text = field.value.trim();
+        field.value = '';
+        if (text) change(() => addTraits(data, promptTagsOf(text).join(', ')));
+    };
+    field.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.isComposing) add();
+        if (event.key === 'Escape' && field.value) {
+            event.stopPropagation();
+            field.value = '';
+        }
+    });
+    field.onblur = add;
+    line.append(field);
+    const offered = el('div', 'amb-cast-offered');
+
+    function pill(trait) {
+        const said = meaning(trait);
+        const node = el('span', `amb-cast-trait${trait.length > SENTENCE ? ' is-sentence' : ''}`);
+        if (said) node.title = trait;
+        node.append(el('span', '', said || trait), namedButton('amb-cast-out', '×', () => change(() => dropTrait(data, trait)), t('castTraitOut')));
+        return node;
+    }
+    function drawPieces(traits) {
+        for (const node of [...line.children]) if (node !== field) node.remove(); // the field stays: it may be written in
+        field.before(...traits.map(pill));
+        drawOffered();
+    }
+    function drawOffered() {
+        const more = traitsOf(data).length && document.activeElement !== field ? [] : leftOver(data).slice(0, OFFERED);
+        offered.replaceChildren(...(more.length ? [el('span', '', t('castTraitOffered')), ...more.map((piece) => {
+            const node = button('amb-cast-offer', `＋ ${meaning(piece) || piece}`, () => change(() => addTraits(data, piece)), piece);
+            node.onpointerdown = event => event.preventDefault(); // the line stays open for the next
+            return node;
+        })] : []));
+    }
+    field.addEventListener('focus', drawOffered);
+    field.addEventListener('blur', () => { if (!signal.aborted) drawOffered(); });
+
+    // ---- as it is written ----
+    /** A text a place; of a node group's boxes, the ones with words in them. */
+    function texts() {
+        const all = places(data), written = all.filter(place => place.get().trim());
+        return (written.length ? written : all.slice(-1)).map((place) => {
+            const said = el('p', 'amb-cast-core-meaning');
+            const tell = () => {
+                const { pieces } = piecesOf(place.get());
+                said.textContent = pieces.some(meaning) ? pieces.map(piece => meaning(piece) || piece).join(t('listSeparator')) : '';
+            };
+            const words = growing('amb-cast-core-text', { value: place.get(), label: t(`castCore_${data.about}`), hint: t('castCoreTextHint'), typed: (text) => {
+                place.set(text);
+                changed(true);
+                drawHead();
+            } });
+            words.onchange = () => void means();
+            tell();
+            const box = el('div', 'amb-cast-core-place');
+            box.append(words, said);
+            box.tell = tell;
+            return box;
+        });
+    }
 
     function change(work) {
         work();
         changed();
-        draw();
+        drawHead();
+        drawPieces(traitsOf(data));
+        void means();
     }
 
-    function word(trait) {
-        const said = meaning(trait);
-        const node = el('span', `amb-cast-trait${trait.length > SENTENCE ? ' is-sentence' : ''}`);
-        if (said) node.title = trait;
-        node.append(el('span', '', said || trait), namedButton('amb-cast-trait-out', '×', () => change(() => dropTrait(data, trait)), t('castTraitOut')));
-        return node;
-    }
-
-    function writer() {
-        const field = el('input', 'amb-cast-trait-field');
-        field.type = 'text';
-        field.placeholder = t('castTraitHint');
-        field.setAttribute('aria-label', t('castTraitAdd'));
-        const add = () => {
-            const text = field.value.trim();
-            if (text) change(() => addTraits(data, promptTagsOf(text).join(', ')));
-        };
-        field.onkeydown = (event) => {
-            event.stopPropagation(); // the page's number keys, and its Esc
-            if (event.key === 'Enter' && !event.isComposing) add();
-            if (event.key === 'Escape') {
-                field.value = '';
-                field.blur();
-            }
-        };
-        field.onblur = () => {
-            if (drawing) return; // the line is only drawn anew
-            writing = false;
-            if (field.value.trim()) add();
-            else draw();
-        };
-        return field;
+    /** What goes with there being words or none: the guide, or the button in the head. */
+    function drawHead() {
+        const some = traitsOf(data).length > 0, as = mode();
+        none.hidden = some;
+        ask.hidden = !some;
+        for (const node of switches.children) node.setAttribute('aria-pressed', String(node.dataset.as === as));
+        gloss.setAttribute('aria-pressed', String(meant));
+        gloss.textContent = `译 ${t('castMeaning')}`;
     }
 
     function draw() {
-        drawing = true;
-        const traits = traitsOf(data);
-        const line = el('div', 'amb-cast-trait-line');
-        line.append(...traits.map(word));
-        const field = writing ? writer() : null;
-        line.append(field || button('amb-cast-add', `＋ ${t('castTrait')}`, () => {
-            writing = true;
-            draw();
-        }));
-        if (lang && !writing && traits.some(trait => glossOf(trait, lang) === undefined)) line.append(asking(traits));
-        root.replaceChildren(line);
-        drawing = false;
-        const offered = writing ? leftOver(data).slice(0, OFFERED) : [];
-        if (offered.length) {
-            const more = el('div', 'amb-cast-offered');
-            more.append(el('span', '', t('castTraitOffered')), ...offered.map((piece) => {
-                const node = button('amb-cast-offer', `＋ ${meaning(piece) || piece}`, () => change(() => addTraits(data, piece)), piece);
-                node.onpointerdown = event => event.preventDefault(); // the line stays open for the next
-                return node;
-            }));
-            root.append(more);
-        }
-        field?.focus();
+        drawHead();
+        if (mode() === 'text') return void body.replaceChildren(none, ...texts());
+        body.replaceChildren(none, line, offered);
+        drawPieces(traitsOf(data));
     }
 
-    /** Meanings come from the translation service, so only when asked for, or when the user has them shown on every prompt. */
-    function asking(traits) {
-        const ask = button('amb-cast-link', t('aiTagsMeaning'), async () => {
-            ask.disabled = true;
-            ask.textContent = t('aiTagsMeaningLoading');
-            const ok = await fetchGlosses(traits, lang, signal);
-            if (signal.aborted || !root.isConnected) return;
-            if (ok && !writing) return draw();
-            ask.disabled = false;
-            ask.textContent = t('aiTagsMeaningFailed');
-        }, t('aiTagsMeaningHint'));
-        return ask;
+    /** Meanings come from the translation service, so only while the user has them shown. */
+    async function means() {
+        const traits = traitsOf(data);
+        const show = () => {
+            drawHead();
+            if (mode() === 'pieces') drawPieces(traitsOf(data));
+            else for (const box of body.querySelectorAll('.amb-cast-core-place')) box.tell();
+        };
+        show();
+        if (!meant || !lang || traits.every(trait => glossOf(trait, lang) !== undefined)) return;
+        gloss.textContent = t('aiTagsMeaningLoading');
+        const ok = await fetchGlosses(traits, lang, signal);
+        if (signal.aborted) return;
+        show();
+        if (!ok) gloss.textContent = t('aiTagsMeaningFailed');
     }
 
     draw();
-    if (wanted) queueMicrotask(() => root.querySelector('.amb-cast-link')?.click());
-    return root;
+    if (meant) void means();
+    return { element, draw };
 }

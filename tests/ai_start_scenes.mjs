@@ -165,6 +165,9 @@ for (const id of ['', 'run', 'error', 'again']) {
 }
 assert.deepEqual(scenes.startTaskOf('', 'words').about, [], 'an unsaved canvas has no file to name');
 assert.equal(scenes.startTaskOf('plan', 'words').note, t('aiStartPlanNote'));
+const long = 'draw her by the sea, '.repeat(9);
+assert.equal(scenes.startTaskOf('', long).note, long, 'a name holds 80 characters: longer words reach the AI whole, as its first message');
+assert.equal(scenes.startTaskOf('', 'draw her').note, '');
 const changed = scenes.startTaskOf('picture', 'make it night', { refs: [picture, other] });
 assert.deepEqual(changed.about, [{ type: 'image', image: 'output/a.png', label: 'a.png' }]);
 assert.deepEqual(changed.refs, [other], 'the picture to change is handed over once');

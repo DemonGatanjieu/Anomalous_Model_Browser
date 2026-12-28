@@ -1,11 +1,13 @@
 /**
  * What the cards of the Characters page (设定集) hold beside a combo's words and models: a character's `outfits`, `poses` and
- * `styles`, each [{ id, name, words, pic, loras?, negative? }], the `refs` anyone's card has to look at, and `said`, the prompt
- * of the picture it was made from. A card's own words are its traits, shown one by one; one added goes behind them, one taken
- * out leaves the rest as written. Also what a piece of a prompt is about, which is how a picture becomes a card. No DOM.
+ * `styles`, each [{ id, name, words, pic, loras?, mainModel?, negative?, note?, control_ref? }], the `refs` anyone's card has to
+ * look at, `bio`, who it is of in the user's words, `ecosystem`, the base model it is for when the user said so, a `note` on each
+ * model, and `said`, the prompt of the picture it was made from. All of these may be missing: a card of before is one without
+ * them. A card's own words are its traits, shown one by one; one added goes behind them, one taken out leaves the rest as
+ * written. Also what a piece of a prompt is about, which is how a picture becomes a card. No DOM.
  */
 
-import { PARTS, piecesOf, wordSlots } from './combo_cards.js';
+import { MAIN_FOLDERS, PARTS, piecesOf, wordSlots } from './combo_cards.js';
 import { STRUCTURED } from './combo_slots.js';
 import { isQualityTag, joinWords } from './prompt_composition.js';
 import { tagWeight } from './prompt_tags.js';
@@ -16,13 +18,53 @@ export const isCast = data => PARTS.includes(data?.about);
 
 export const itemsOf = (data, kind) => (Array.isArray(data?.[kind]) ? data[kind].filter(item => item?.id && item.name) : []);
 
-/** What an outfit or a pose puts into the prompt: the words it was given, else its name. */
-export const itemWords = item => (item ? String(item.words || '').trim() || item.name : '');
+/** What an outfit or a pose puts into the prompt: the words it was given, else its name; what a skeleton shows needs no name in it. */
+export const itemWords = item => (item ? String(item.words || '').trim() || (controlOf(item) ? '' : item.name) : '');
 
 export const newItem = item => ({ id: Math.random().toString(36).slice(2, 10), ...item });
 
+const textOf = value => (typeof value === 'string' ? value : '');
+
+export const BIO_CHARS = 2000;
+/** Who card `data` is of, in the user's words; a card of before has them in its combo's note. */
+export const bioOf = data => (typeof data?.bio === 'string' ? data.bio : textOf(data?.note));
+export function setBio(data, text) { data.bio = text; }
+
+export const NOTE_CHARS = 300;
+/** What the user wrote down about a model, or about a style of a character. */
+export const noteOf = thing => textOf(thing?.note);
+/** `text` as the note of `thing`; an empty one leaves no trace in the file. */
+export function setNote(thing, text) {
+    if (text.trim()) thing.note = text;
+    else delete thing.note;
+}
+
+const CONTROLS = ['pose', 'depth', 'draft'];
+/** What of the control library a pose is bound to, { id, kind: 'pose' | 'depth' | 'draft', name }; null for none. */
+export function controlOf(pose) {
+    const { id, kind, name } = pose?.control_ref || {};
+    return typeof id === 'string' && id && CONTROLS.includes(kind) ? { id, kind, name: textOf(name) } : null;
+}
+export function setControl(pose, control) {
+    if (control) pose.control_ref = { id: control.id, kind: control.kind, name: control.name || '' };
+    else delete pose.control_ref;
+}
+
+/** The base model the user said card `data` is for, '' while it goes by its models. */
+export const chosenFamily = data => textOf(data?.ecosystem).trim();
+export function chooseFamily(data, family) {
+    if (family) data.ecosystem = family;
+    else delete data.ecosystem;
+}
+/** The base model `refs` ([[folder, path]]) are of: the main model's, else the one all the others agree on; '' when that is not known. */
+export function familyOfRefs(refs, familyOf) {
+    const families = of => refs.filter(([folder]) => MAIN_FOLDERS.includes(folder) === of).map(ref => familyOf(...ref)).filter(Boolean);
+    const [main] = families(true), others = new Set(families(false));
+    return main || (others.size === 1 ? [...others][0] : '');
+}
+
 /** Where a card's own words are: its prompt; in a node group the boxes of its positive prompt, and beside them what was added here. */
-function places(data) {
+export function places(data) {
     if (data.kind !== STRUCTURED) return [{ get: () => String(data.promptEn || ''), set: (text) => { data.promptEn = text; } }];
     const values = data.values || {};
     return [...wordSlots(data.structure, values).map(slot => ({ get: () => String(values[slot.id] || ''), set: (text) => { values[slot.id] = text; } })),

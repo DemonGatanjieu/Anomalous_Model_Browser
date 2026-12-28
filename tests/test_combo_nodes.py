@@ -63,6 +63,21 @@ class ComboNodesTests(unittest.TestCase):
         self.assertEqual((view["card_of"], view["note"]), ("scene", "At night."))
         self.assertNotIn("card_of", combo_view({"name": "a", "data": {"promptEn": "street"}})[0])
 
+    def test_an_ai_reads_what_the_user_wrote_down(self):
+        ref = {"id": "sit_01", "kind": "pose", "name": "sitting"}
+        data = {"about": "character", "bio": "Shy.", "note": "older", "ecosystem": "MOSS", "promptEn": "1girl",
+                "loras": [{"filename": "girl.safetensors", "strength": 0.8, "note": " not over 0.85 "}, {"filename": "b.safetensors", "note": 3}],
+                "poses": [{"id": "1", "name": "sit", "control_ref": ref}, {"id": "2", "name": "run", "control_ref": {"id": 1}}],
+                "styles": [{"id": "3", "name": "oil", "note": "low cfg", "loras": [{"filename": "oil.safetensors", "note": "0.5"}]}]}
+        view, _ = combo_view({"name": "a", "data": data})
+        self.assertEqual((view["note"], view["made_for"], view["model_notes"]), ("Shy.", "MOSS", {"girl.safetensors": "not over 0.85"}))
+        self.assertEqual([pose.get("control") for pose in view["poses"]], [ref, None])
+        self.assertEqual((view["looks"][0]["note"], view["looks"][0]["model_notes"]), ("low cfg", {"oil.safetensors": "0.5"}))
+        card = _card({"name": "a", "filename": "a.json", "data": data})["card"]
+        self.assertEqual((card["note"], card["ecosystem"], card["lora_count"]), ("Shy.", "MOSS", 2))
+        broken = {"about": "character", "bio": ["x"], "ecosystem": 4, "loras": "x", "poses": [{"name": "a", "control_ref": "x"}]}
+        self.assertEqual({"note", "made_for", "model_notes"} & set(combo_view({"name": "a", "data": {**broken, "loras": []}})[0]), set())
+
     def test_the_models_of_an_outfit_and_a_style_count_as_the_cards(self):
         coat = {"type": "loras", "subfolder": "wear", "filename": "coat.safetensors"}
         data = {"about": "character", "promptEn": "1girl", "loras": [], "outfits": [{"id": "1", "name": "coat", "loras": [coat, "x", {}]}, "x"],

@@ -1,15 +1,18 @@
 /**
- * The models that go with a card of the Characters page, or with one outfit, pose or style of a character: a line each with
- * cover, name, how strong a LoRA goes in and the words it knows, and one quiet button to add more. A card's own are folded
- * away behind how many there are: its page is about who it is of.
+ * The models that go with a card of the Characters page, or with one outfit, pose or style of a character: a small card each with
+ * cover, name, base model, how strong a LoRA goes in, the words it knows, and what the user noted on it, always in sight.
+ * A node group's are nodes: those are shown as they are and changed in its editor.
  */
 
-import { MAIN_FOLDERS, piecesOf } from './combo_cards.js';
+import { NOTE_CHARS, noteOf, setNote } from './cast_cards.js';
+import { MAIN_FOLDERS, modelRefs, partsOf, piecesOf } from './combo_cards.js';
 import { translate as t } from './locales.js';
+import { entryFamily } from './model_bases.js';
 import { modelIndex, modelInFolder, modelName } from './model_names.js';
 import { UNLABELED_BASE_MODEL } from './notebook_canvas.js';
 import { packsOf, readModels } from './prompt_model_packs.js';
 import { tagWeight } from './prompt_tags.js';
+import { castTag, noteStrip, writtenIn } from './ui_cast_tiles.js';
 import { keptModel, strengthFields } from './ui_combo_card.js';
 import { pickComboModel } from './ui_combo_dialog.js';
 import { fillCover, ingredientName, modelPath, samePath, shortType } from './ui_combo_recipe.js';
@@ -17,20 +20,56 @@ import { button, el, namedButton } from './ui_dom.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
-const PACKS_SHOWN = 2; // sets of words offered for one model
+const PACKS_SHOWN = 3; // sets of words offered for one model
 const same = (one, two) => one?.type === two?.type && samePath(modelPath(one), modelPath(two));
+
+/** The card of the model at `path` in `folder`: `facts` under its name, `rest` below. What AMB knows of it is filled in once read. */
+function modelCard({ folder, path, meta, cover = '', facts, rest = [], out = null }) {
+    const node = el('div', 'amb-cast-model');
+    const picture = el('div', 'amb-cast-model-cover');
+    fillCover(picture, cover, shortType(folder));
+    const tag = castTag('');
+    tag.hidden = true;
+    const missing = el('span', 'amb-combo-item-missing', t('readingModelMissing'));
+    missing.hidden = true;
+    modelIndex().then((index) => {
+        const entry = modelInFolder(index, path, folder), family = entryFamily(entry);
+        missing.hidden = Boolean(entry);
+        tag.textContent = family;
+        tag.hidden = !family;
+        if (!cover && entry?.preview_url) fillCover(picture, entry.preview_url, shortType(folder));
+    }, () => { /* the list could not be read: nothing is said of it */ });
+    const name = el('div', 'amb-cast-model-head');
+    name.append(ingredientName(path, folder, meta, 'amb-cast-model-name'), tag, ...(out ? [namedButton('amb-cast-out', '×', out, t('castModelsOut'))] : []));
+    const line = el('div', 'amb-cast-model-facts');
+    line.append(...facts);
+    const copy = el('div', 'amb-cast-model-copy');
+    copy.append(name, line, missing);
+    const top = el('div', 'amb-cast-model-top');
+    top.append(picture, copy);
+    node.append(top, ...rest);
+    return { node, copy };
+}
+
+/** The models of `data` as they are, for a node group. */
+export function fixedModels(data) {
+    const root = el('div', 'amb-cast-models');
+    const { main, loras } = partsOf(data), [mainRef] = main ? modelRefs(data) : [];
+    root.append(...(mainRef ? [modelCard({ folder: mainRef[0], path: mainRef[1], facts: [t('mainModel')] }).node] : []),
+        ...loras.map(lora => modelCard({ folder: 'loras', path: lora.path, facts: [`${t('comboFixedStrength')} ${lora.strength ?? 1}`, castTag('LoRA')] }).node));
+    return root;
+}
 
 /**
  * The models of `holder` ({ loras, mainModel }), changed in place. `main`: one that draws can be among them; `base()`: the base
  * model the picker begins with; `changed(typing)`: after every change; `words`: { text(), add(text) }, where the words a model
- * knows go; `folded`: shown as a count until it is pressed, a model taken out can be put back. Returns { element, look(): reads
- * anew which words are in already, take(loras): puts these in }.
+ * knows go; `none`: said while there are none. Returns { element, add: the button for one more, draw(), look(): reads anew which
+ * words are in already, take(loras): puts these in }.
  */
-export function castModels(holder, { main = false, base = () => '', changed = () => {}, words, folded = false }) {
+export function castModels(holder, { main = false, base = () => '', changed = () => {}, words, none = '' }) {
     const root = el('div', 'amb-cast-models');
-    let open = !folded;
     let offers = []; // [{ node, model }], the place of each model's words
-    let known = new Map(); // a model's path → its sets of words, once read
+    const known = new Map(); // a model's path → its sets of words, once read
     const loras = () => holder.loras || [];
     const all = () => [...(main && holder.mainModel ? [holder.mainModel] : []), ...loras()];
     const startBase = () => String(holder.mainModel?.metadata?.baseModel || base() || '').replace(UNLABELED_BASE_MODEL, '');
@@ -64,32 +103,30 @@ export function castModels(holder, { main = false, base = () => '', changed = ()
     }
 
     function takeOut(model) {
-        const main = holder.mainModel, had = loras();
+        const mainBefore = holder.mainModel, had = loras();
         change(() => {
             if (model === holder.mainModel) setMain(null);
             else holder.loras = loras().filter(lora => lora !== model);
         });
-        if (folded) showWorkbenchToast(t('comboLoraOut', { name: modelName(model.metadata, model.filename) }), { label: t('activityUndo'), run: () => change(() => {
-            if (model === main) setMain(main);
+        showWorkbenchToast(t('comboLoraOut', { name: modelName(model.metadata, model.filename) }), { label: t('activityUndo'), run: () => change(() => {
+            if (model === mainBefore) setMain(mainBefore);
             else holder.loras = had;
         }) });
     }
 
-    function line(model) {
-        const node = el('div', 'amb-cast-model');
-        const cover = el('div', 'amb-cast-model-cover');
-        fillCover(cover, model.preview_url, shortType(model.type));
-        const facts = el('span', 'amb-cast-model-facts');
-        if (model === holder.mainModel) facts.append(t('mainModel'));
-        else facts.append(...strengthFields(model, () => changed(true)));
-        const missing = el('span', 'amb-combo-item-missing', t('readingModelMissing'));
-        missing.hidden = true;
-        modelIndex().then((index) => { missing.hidden = Boolean(modelInFolder(index, modelPath(model), model.type)); }, () => {});
-        const copy = el('div', 'amb-cast-model-copy');
+    function card(model) {
+        const draws = model === holder.mainModel;
         const offer = el('div', 'amb-cast-offered');
+        const facts = draws ? [t('mainModel')] : [...strengthFields(model, () => changed(true)), castTag('LoRA')];
+        const { node, copy } = modelCard({ folder: model.type, path: modelPath(model), meta: model.metadata, cover: model.preview_url, facts, out: () => takeOut(model), rest: [noteStrip({
+            value: noteOf(model), most: NOTE_CHARS, label: t('castNoteLabel'), hint: t(draws ? 'castNoteHintMain' : 'castNoteHint'), typed: (text) => {
+                setNote(model, text);
+                changed(true);
+            },
+        })] });
+        node.querySelectorAll('.amb-cast-model-facts input').forEach(writtenIn);
         offers.push({ node: offer, model });
-        copy.append(ingredientName(modelPath(model), model.type, model.metadata, 'amb-cast-model-name'), facts, missing, offer);
-        node.append(cover, copy, namedButton('amb-cast-trait-out', '×', () => takeOut(model), t('castModelsOut')));
+        copy.append(offer);
         return node;
     }
 
@@ -100,10 +137,10 @@ export function castModels(holder, { main = false, base = () => '', changed = ()
         for (const { node, model } of offers) {
             const sets = (known.get(modelPath(model)) || []).filter(set => (set.loose ? !set.words.some(inside) : !set.words.every(inside)));
             const choices = sets.flatMap(set => (set.loose ? set.words : [set.words.filter(word => !inside(word)).join(', ')])).slice(0, PACKS_SHOWN);
-            node.replaceChildren(...(choices.length ? [el('span', '', t('castModelsWords')), ...choices.map(text => button('amb-cast-offer', `＋ ${text}`, () => {
+            node.replaceChildren(...choices.map(text => button('amb-cast-offer', `＋ ${text}`, () => {
                 words.add(text);
                 look();
-            }))] : []));
+            }, t('castModelsWords'))));
         }
     }
 
@@ -116,24 +153,16 @@ export function castModels(holder, { main = false, base = () => '', changed = ()
         look();
     }
 
+    const add = button('amb-cast-tool', `＋ ${t(main ? 'castModelsAdd' : 'castModelsAddLora')}`, () => {
+        if (!main) return pickLoras();
+        openPopupMenu(add, [{ label: t('castModelsLora'), title: t('castModelsLoraHint'), run: pickLoras }, { label: t(holder.mainModel ? 'castModelsMainChange' : 'castModelsMainPick'), title: t('castModelsMainHint'), run: () => void pickMain() }]);
+    }, t('castModelsHint'));
+
     function draw() {
         offers = [];
-        const count = all().length;
-        root.classList.toggle('is-open', open && count > 0);
-        if (!open && count) {
-            return root.replaceChildren(button('amb-cast-add is-there', t('castModelsCount', { count }), () => {
-                open = true;
-                draw();
-            }, t('castModelsHint')));
-        }
-        const more = button('amb-cast-add', `＋ ${t(main ? 'castModelsAdd' : 'castModelsAddLora')}`, () => {
-            open = true;
-            if (!main) return pickLoras();
-            openPopupMenu(more, [{ label: t('castModelsLora'), title: t('castModelsLoraHint'), run: pickLoras }, { label: t(holder.mainModel ? 'castModelsMainChange' : 'castModelsMainPick'), title: t('castModelsMainHint'), run: () => void pickMain() }]);
-        }, t('castModelsHint'));
-        root.replaceChildren(...all().map(line), more);
+        root.replaceChildren(...all().map(card), ...(none && !all().length ? [el('p', 'amb-cast-quiet', none)] : []));
         void readWords();
     }
     draw();
-    return { element: root, look, take: more => change(() => { holder.loras = [...loras(), ...more]; }) };
+    return { element: root, add, draw, look, take: more => change(() => { holder.loras = [...loras(), ...more]; }) };
 }

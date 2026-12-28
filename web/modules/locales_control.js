@@ -4,6 +4,8 @@ import { i18n, resolveLocale, translate } from './locales.js';
 export { translate } from './locales.js';
 
 Object.assign(i18n.zh, {
+    controlPickTitle: '挑一个照着画', controlPickSearch: '搜名字…', controlPickLibrary: '打开素材库', controlPickMore: '还有 {count} 个，搜名字能找到',
+    controlPickNone: '这里还没有。打开素材库就能导入或自己做一个。',
     controlTabs: '素材种类', controlTab_pose: '姿势', controlTab_depth: '深度',
     extractButton_pose: '从照片提取姿势', extractButton_depth: '从图片提取深度', extractButtonHint_pose: '选一张照片或图片，读出里面的人是什么姿势。也可以把图直接拖进来或粘贴',
     extractButtonHint_depth: '选一张照片或图片，读出它的远近层次。也可以把图直接拖进来或粘贴',
@@ -106,6 +108,8 @@ Object.assign(i18n.zh, {
     stageNote: '还在试验阶段，当辅助用。免费，选装，要和 ComfyUI 装在同一台电脑上。需要 Python 3.10 和 Blender 5.1 以上，没有 Blender 时约下载 400 MB。目前只在 Windows 上测试过。',
     stagePage: '在 GitHub 上看说明',
 });Object.assign(i18n.en, {
+    controlPickTitle: 'Pick one to follow', controlPickSearch: 'Search names…', controlPickLibrary: 'Open the library', controlPickMore: '{count} more; search for a name to find them',
+    controlPickNone: 'Nothing here yet. Open the library to import one or make your own.',
     controlTabs: 'Kind of control', controlTab_pose: 'Poses', controlTab_depth: 'Depth',
     extractButton_pose: 'Pose from a photo', extractButton_depth: 'Depth from a picture', extractButtonHint_pose: 'Choose a photo or picture and read the pose of the people in it. You can also drop or paste one',
     extractButtonHint_depth: 'Choose a photo or picture and read its near and far. You can also drop or paste one',

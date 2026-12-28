@@ -84,14 +84,16 @@ export async function startTask(owner, task, leave = null) {
  * Puts something in the box a task starts from and opens it: `wish`, a ready sentence (the user's own words stay
  * over it); `start`, the way to start it goes with (ai_start_scenes.js); `things`, each a chip in the box: {name, about
  * (as a task names it), ref (as a message does), say (words added to the sentence)}; `pictures`, as the box keeps them;
- * `ask`, a question about the canvas in front, put in when the box shows. `leave()` closes what it was handed from.
+ * `card`, the text that goes along whole for a card of the Characters page, {name, text}, with its own pictures only; `ask`, a question about the canvas in front, put in when the box
+ * shows. `leave()` closes what it was handed from.
  */
-async function handOver({ wish = '', start = '', things = [], pictures = [], ask = '' }, leave = null) {
+async function handOver({ wish = '', start = '', things = [], pictures = [], card = null, ask = '' }, leave = null) {
     leave?.();
     if (things.length || pictures.length) {
-        const others = startDraft.pictures.filter(kept => !pictures.some(item => item.id === kept.id));
+        const others = card ? [] : startDraft.pictures.filter(kept => !pictures.some(item => item.id === kept.id));
         startDraft.pictures.splice(0, Infinity, ...[...pictures, ...others].slice(0, MAX_PICTURES));
         startDraft.things.splice(0, Infinity, ...things);
+        startDraft.notes.splice(0, Infinity, ...(card ? [{ ...card, kind: 'text', card: true }] : []), ...startDraft.notes.filter(note => !note.card)); // the user's own stay
         Object.assign(startDraft, { start, handed: true });
     }
     if (wish) fillDraft(startDraft, wish);
@@ -132,6 +134,12 @@ export function handWorkflowToAi(name) {
 /** A combo (its card on the Combos page). */
 export function handComboToAi({ name }) {
     return handOver({ start: 'say', wish: t('aiHandComboWish', { name }), things: [{ name, about: { type: 'combo', name, label: name }, ref: { kind: 'combos', id: name, label: name } }] });
+}
+
+/** A card of the Characters page: `text` goes along whole, the card in words or what to look for in `pictures`; `wish`: the sentence to begin with. */
+export function handCastToAi({ name, wish, text, pictures = [] }) {
+    return handOver({ start: 'say', wish, pictures, card: { name: t('castAiNote', { name }), text },
+        things: [{ name, about: { type: 'combo', name, label: name }, ref: { kind: 'combos', id: name, label: name } }] });
 }
 
 /** The canvas (the box beside it already asks about it), or `node` on it: the pictures it shows, else the node. */

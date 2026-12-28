@@ -623,6 +623,10 @@ over or will hardly work is said before drawing and never a reason to refuse; a 
 
 ## AD-053 — A character is someone to look at and draw, not a set of parts
 
+Superseded by AD-054 on the same day, before any release, in what the opened card shows first: models, notes and the core prompt are in
+sight now, not folded. What stays: Combos and Characters are two pages over one file; a picture and a name make a card; AMB sorts the
+prompt and only offers what it is unsure of; a LoRA goes with the outfit it was made for; a card keeps copies of its pictures.
+
 Two needs had grown on one card. Combos save effort: a few nodes, or a model with its LoRAs, put on a canvas in one go. A character, a
 style or a scene is something one makes and returns to. With both on one card, opening a character showed a prompt, a main model and
 strengths first, which reads like a workflow. They are two pages now: Combos as it was, and Characters (设定集), where nothing speaks of
@@ -641,3 +645,22 @@ Reference pictures are for the user's eyes, and the page says so beside them. Fe
 picture that seems to steer the drawing and does not is worse than none.
 
 A card keeps its own copies of its pictures. People clear their gallery, and a character without a face is lost.
+
+## AD-054 — Everything on a character's card is in sight, in the order one thinks of it
+
+The maintainer's decision, from a prototype drawn for it. What is on a card is what the user gathered: who the character is, words that work, which LoRA
+breaks above which strength. Folded behind "2 models" it was forgotten, and three rows of empty boxes said nothing. So the opened
+card shows all of it, in this order: who it is (`bio`), the words that always go along, the models with the user's own notes, and one stage for what
+changes from picture to picture, one kind at a time (outfits, poses, styles, scenes). A part with nothing in it is a line of text with a
+way to begin, never an empty frame. The left side keeps the picture and what is put together in sight.
+
+Rules that hold it together:
+
+- The new fields are additions to the combo's file: `bio` (a card without one shows its `note`), `note` on a model or a style, `control_ref` on a pose,
+  `ecosystem` on the card. Nothing else is rewritten, and no strength, word or number changes by reading or by a note (AD-021).
+- The base model on a card is a reminder. It never changes what draws; "all of one base model" is said only when every LoRA is known to be.
+- A pose is bound to a skeleton, a depth map or a draft of the library by its id and drawn from the library as it is then. A
+  skeleton shows the pose, so the pose's name stays out of the prompt unless words are written.
+- An AI gets the card in words the user can read first. What it answers is offered on the card and goes in with a press, only where
+  the card has nothing like it, and comes out again with another. No tool of the AI's writes to a card by itself.
+- The page stays where it is, the second tab of Workflows; the rail does not change (AD-048).

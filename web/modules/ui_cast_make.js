@@ -5,7 +5,7 @@
  * LoRAs of its own, a style also the model that draws (ui_cast_models.js).
  */
 
-import { itemWords, newItem } from './cast_cards.js';
+import { controlOf, newItem } from './cast_cards.js';
 import { cardData, keepPicture, lorasOf, readPicture } from './cast_from_picture.js';
 import { PARTS } from './combo_cards.js';
 import { saveNewCombo } from './image_keep.js';
@@ -32,7 +32,7 @@ const shownAs = ({ pic, image, data }) => (pic ? keptPictureUrl(pic) : image ? t
  * was picked and may say what was read out of it; `words`: the field for what goes into the prompt, by its value; `extra`: elements
  * before the name, `after(field)`: those behind the words; `save({ name, words, picture })` keeps it all; `remove`: what the button at the left does.
  */
-function openWindow({ title, go, hint, name = '', words = null, wordsLabel = '', picture = null, first = false, lead = '', extra = [], after = () => [], seen, save, remove = null }) {
+function openWindow({ title, go, hint, name = '', words = null, wordsLabel = '', wordsHint = '', picture = null, first = false, lead = '', extra = [], after = () => [], seen, save, remove = null }) {
     const body = el('div', 'amb-cast-make');
     let shown = picture;
     const frame = button('amb-cast-make-picture', '', () => pick(), t('castMakePicture'));
@@ -65,7 +65,7 @@ function openWindow({ title, go, hint, name = '', words = null, wordsLabel = '',
         if (shown) stillIn(frame, shownAs(shown));
         else frame.replaceChildren(icon('image', 26), el('span', '', t('castMakePicture')));
         done.disabled = !called.value.trim();
-        if (field) field.placeholder = called.value.trim() ? t('castWordsName', { name: called.value.trim() }) : t('castWordsHint');
+        if (field) field.placeholder = wordsHint || (called.value.trim() ? t('castWordsName', { name: called.value.trim() }) : t('castWordsHint'));
     };
     function pick() {
         pickCover({ title: t('castMakePicture'), async take(picked) {
@@ -159,11 +159,11 @@ export function makeItem({ kind, item = null, picture = null, base, made, remove
     let found = null, models = null;
     openWindow({
         title: t(item ? 'castItemChange' : `castItemNew_${kind}`), go: t(item ? 'castItemSave' : 'castItemGo'), hint: t(`castItemHint_${kind}`), name: item?.name || '',
-        words: item?.words || '', wordsLabel: t('castWords'), picture: picture || (item?.pic ? { pic: item.pic } : null),
+        words: item?.words || '', wordsLabel: t('castWords'), wordsHint: controlOf(item) ? t('castWordsControl') : '', picture: picture || (item?.pic ? { pic: item.pic } : null),
         after(field) {
             models = castModels(holder, { main: kind === 'styles', base, words: { text: () => field.value, add: (text) => { field.value = joinWords([field.value, text]); } } });
             field.oninput = models.look;
-            return [models.element];
+            return [models.element, models.add];
         },
         async seen(given, say, field) {
             const mine = found = given.image ? readPicture(given.image) : null;
@@ -182,6 +182,3 @@ export function makeItem({ kind, item = null, picture = null, base, made, remove
         remove: removed,
     });
 }
-
-/** What an item without a picture shows: what it puts into the prompt. */
-export const wordsShown = item => itemWords(item).slice(0, 60);

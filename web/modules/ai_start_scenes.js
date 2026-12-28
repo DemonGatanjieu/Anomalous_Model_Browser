@@ -145,13 +145,15 @@ export function rememberStart(id) {
     try { localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...recentStarts().filter(other => other !== id)].slice(0, RECENT))); } catch { /* this visit only */ }
 }
 
+const NAME_CHARS = 80; // of a task's name (api/ai_tasks.py MAX_TITLE)
+
 /**
  * What a task started from the user's words is made of: {title, about, switches, note, refs}. With no way to
  * start, or one about the canvas, it works on the canvas open now (`tab`); the others on a new tab, that canvas
  * untouched. In privacy mode its name is a plain "Private task", the words go as its first message (parts
  * marked to hide sealed there) and a picture goes with them, not by name. `things`: what was handed over with
  * them (ui_ai_handoff.js handOver) or picked for them (ui_copilot_home_things.js): what the task is about where it says
- * so, else (or with a note of the user's) named in its first message.
+ * so, else (or with a note of the user's) named in its first message. Words longer than a name go whole as that message too.
  */
 export function startTaskOf(id, words, { secret = false, refs = [], things = [], tab = { path: '', name: '' } } = {}) {
     const text = `${words}${things.map(thing => thing.say || '').join('')}`;
@@ -170,7 +172,8 @@ export function startTaskOf(id, words, { secret = false, refs = [], things = [],
         about = [...about, { type: 'image', image: first.id, label: first.label }]; // with its settings
         brought = refs.filter(ref => ref !== first);
     }
-    return { title: text, about, switches, note: extra, refs: [...thingRefs(things.filter(thing => !thing.about || thing.ref?.note)), ...brought] };
+    const whole = text.length > NAME_CHARS ? text : '';
+    return { title: text, about, switches, note: [whole, extra].filter(Boolean).join('\n'), refs: [...thingRefs(things.filter(thing => !thing.about || thing.ref?.note)), ...brought] };
 }
 
 /** What was handed over, as a message names it ("@", api/ai_message_refs.py). */

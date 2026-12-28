@@ -13,6 +13,9 @@ export function baseFamily(model) {
     return /^(unknown|other)?$/i.test(base) ? '' : baseFolder(base);
 }
 
+/** The family of one of modelIndex's entries (model_names.js), '' when it is not known. */
+export const entryFamily = entry => baseFamily({ metadata: { baseModel: entry?.base, base_guess: entry?.base_guess } });
+
 /** [[family, count]] of `models`, most first, the unknown ones last. */
 export function countBases(models) {
     const counts = new Map();

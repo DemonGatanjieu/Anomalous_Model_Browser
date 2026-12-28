@@ -5,9 +5,13 @@
 
 import { drawAsWritten, drawing } from './draw_here.js';
 import { translate as t } from './locales.js';
+import { kindWords } from './locales_control.js';
+import { familyLabel, listPoses } from './pose_library.js';
 import { icon } from './ui_ai_icons.js';
 import { modelThumb, openModelPicker } from './ui_ai_model_pick.js';
 import { button, el } from './ui_dom.js';
+import { createViewScope } from './ui_lifecycle.js';
+import { poseModels } from './ui_pose_models.js';
 import { openWorkflowPicker } from './ui_workflow_pick.js';
 
 /** The menu of what can draw, from button `from`: a model, a workflow of the user's, the canvas; `pick(way)` hears the choice. */
@@ -41,6 +45,13 @@ function plainWhy(why) {
     if (/out of memory|OutOfMemory|allocat/i.test(why)) return t('drawNoMemory');
     return why;
 }
+
+/** The button to where the control model is that a run of a pose or a depth map (`kind`) lacked for base family `family`. */
+export const lackButton = (owner, kind, family) => button('anomalous-draw-small', t('poseModuleGet'), async () => {
+    const models = poseModels(owner, createViewScope(), () => kind, kindWords(() => kind));
+    models.update((await listPoses(undefined, kind)).control);
+    models.show(familyLabel(family));
+});
 
 /** What there is to say of `run`, as elements; none when it went well. */
 export function runLine(run) {

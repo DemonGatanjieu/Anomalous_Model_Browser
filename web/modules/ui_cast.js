@@ -1,16 +1,16 @@
 /**
- * The Characters page (设定集, the second tab of Workflows): characters, styles and scenes as pictures with a name, nothing of
- * models or prompts on them. A press opens one (ui_cast_sheet.js), to look at and to draw; the last tile makes a new one from a
- * picture and a name (ui_cast_make.js). They are combos the user made a card of (`about` in their file), so everything a combo
- * does stays behind ⋯: on the canvas, its editor with words and models, back among the combos, deleted.
+ * The Characters page (设定集, the second tab of Workflows): characters, styles and scenes as cards, a picture with a name, who it is
+ * in a line or two, the base model it is for and what it has. A press opens one (ui_cast_sheet.js), to look at and to draw; the last
+ * tile makes a new one from a picture and a name (ui_cast_make.js). They are combos the user made a card of (`about` in their
+ * file), so what a combo does stays behind ⋯: on the canvas, its editor, a copy as a file, back among the combos, deleted.
  */
 
-import { app } from '../../../scripts/app.js';
-import { isCast } from './cast_cards.js';
+import { familyOfRefs, isCast } from './cast_cards.js';
 import { PARTS } from './combo_cards.js';
 import { fileCombo, getCombo, readCombos } from './image_keep.js';
 import { translate as t } from './locales.js';
-import { modelIndex } from './model_names.js';
+import { entryFamily } from './model_bases.js';
+import { modelIndex, modelInFolder } from './model_names.js';
 import { placeCombo } from './notebook_canvas.js';
 import { handComboToAi } from './ui_ai_handoff.js';
 import { icon } from './ui_ai_icons.js';
@@ -23,8 +23,6 @@ import { button, el, namedButton } from './ui_dom.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { finishComboSave, openWorkspace } from './ui_notebooks.js';
 import { openPopupMenu } from './ui_popup_menu.js';
-
-const SEARCH_FROM = 13; // cards from which the page has a search line
 
 const kindNow = owner => (PARTS.includes(owner.castKind) ? owner.castKind : PARTS[0]);
 
@@ -55,10 +53,11 @@ function castCard(owner, { filename, name, card }, index, again) {
     node.dataset.file = filename;
     const open = namedButton('amb-cast-card-open', '', () => void owner.showCast({ file: filename }), name);
     open.append(comboCover(card, { index, words: name }));
-    const has = ['outfits', 'poses'].filter(kind => card[kind]).map(kind => t(`castCount_${kind}`, { count: card[kind] })).join(' · ');
-    const line = card.note || has;
+    const base = card.ecosystem || (index ? familyOfRefs(card.model_refs || [], (folder, path) => entryFamily(modelInFolder(index, path, folder))) : '');
+    if (base) open.append(el('span', 'amb-cast-card-base', base));
+    const has = [...['outfits', 'poses', 'styles'].map(kind => [`castCount_${kind}`, card[kind]]), ['castCount_loras', card.lora_count]].filter(([, count]) => count).map(([key, count]) => t(key, { count })).join(' · ');
     const copy = el('div', 'amb-cast-card-copy');
-    copy.append(el('strong', '', name), ...(line ? [el('span', '', line)] : []));
+    copy.append(el('strong', '', name), ...(card.note ? [el('span', '', card.note)] : []), ...(has ? [el('small', '', has)] : []));
     const more = namedButton('amb-cast-card-more', '⋯', () => openPopupMenu(more, [
         { label: t('coverChange'), run: async () => { const note = await whole(filename); if (note) pickComboCover(note, picturesWith(note.data), again); } },
         { label: t('comboUse'), title: t('comboUseHint'), run: async () => { const note = await whole(filename); if (note) await placeCombo(owner, note.data); } },
@@ -112,8 +111,8 @@ async function renderList(owner, host, scope) {
     const draw = () => {
         const kind = kindNow(owner), all = of(kind);
         for (const chip of kinds.children) chip.setAttribute('aria-pressed', String(chip.dataset.kind === kind));
-        search.hidden = all.length < SEARCH_FROM;
-        const query = search.hidden ? '' : search.value.trim().toLowerCase();
+        search.hidden = !cards.length;
+        const query = search.value.trim().toLowerCase();
         const shown = all.filter(({ name, card }) => `${name} ${card.note || ''} ${card.prompt || ''}`.toLowerCase().includes(query));
         if (!all.length) {
             const none = el('div', 'amb-cast-none');
@@ -130,7 +129,16 @@ async function renderList(owner, host, scope) {
     draw();
 }
 
-/** Fills the page's bar over the opened card `note`: back, and ⋯ with what is not for looking at them. */
+/** Saves card `note` as a file of the user's, everything in it but the pictures it only names. */
+function exportCard({ name, data }) {
+    const link = el('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify({ name, ...data }, null, 2)], { type: 'application/json' }));
+    link.download = `${name.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 60) || 'card'}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+}
+
+/** Fills the page's bar over the opened card `note`: back, its two tabs, to an AI, and ⋯ with the rest. */
 function sheetHead(owner, note, sheet, inside) {
     const head = el('div', 'amb-cast-head');
     const back = button('anomalous-wfd-back anomalous-nb-back', t('castBack'), async () => {
@@ -139,12 +147,10 @@ function sheetHead(owner, note, sheet, inside) {
         back.disabled = false;
         if (kept && back.getClientRects().length) void owner.showCast();
     });
-    const canvasNow = app.graph;
     const more = namedButton('anomalous-wf-icon-btn', '⋯', () => openPopupMenu(more, [
         { label: t('castInside'), title: t('castInsideHint'), run: inside },
-        { label: t('comboUse'), title: t('deckPlaceHint'), run: () => { if (app.graph === canvasNow) void sheet().place(); } },
-        { label: t('coverChange'), run: () => sheet().pickCover() },
-        { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handComboToAi(note) },
+        { label: t('coverChange'), run: () => sheet.pickCover() },
+        { label: t('castExport'), title: t('castExportHint'), run: () => exportCard(note) },
         ...filing(note.filename, note.data.about, (about) => {
             note.data.about = about;
             if (PARTS.includes(about)) owner.castKind = about;
@@ -156,7 +162,9 @@ function sheetHead(owner, note, sheet, inside) {
         } },
     ]), t('notebookMore'));
     more.setAttribute('aria-haspopup', 'menu');
-    head.append(back, more);
+    const ends = el('div', 'amb-cast-head-ends');
+    ends.append(button('amb-cast-tool is-ai is-large', `✦ ${t('aiHand')}`, () => sheet.toAi(), t('castWithAiHint')), more);
+    head.append(back, sheet.tabs, ends);
     return head;
 }
 
@@ -174,8 +182,7 @@ export async function showCast({ file = '' } = {}) {
     this.currentNotebook = note;
     this.castKind = note.data.about;
     const view = el('div', 'amb-cast-view');
-    let sheet = null;
     const inside = async () => { if (await finishComboSave(this, note)) void this.openCombo(note, { cast: true }); };
-    this.castSheet.replaceChildren(sheetHead(this, note, () => sheet, inside), view);
-    sheet = renderCastSheet(this, view, note, { index, scope, inside });
+    this.castSheet.replaceChildren(view);
+    this.castSheet.prepend(sheetHead(this, note, renderCastSheet(this, view, note, { index, scope, inside }), inside));
 }

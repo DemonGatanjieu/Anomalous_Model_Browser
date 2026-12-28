@@ -1,0 +1,158 @@
+/**
+ * The stage of an opened card (ui_cast_sheet.js): outfits, poses, styles and scenes, one kind in sight at a time, a tile each;
+ * a press takes one or lets it go. Under them what is chosen: its picture, its words to change where they stand, what of the
+ * control library a pose is bound to, and the notes on its models. A style and a scene ask here whom to draw.
+ */
+
+import { NOTE_CHARS, controlOf, itemWords, noteOf, setControl, setNote, traitsOf } from './cast_cards.js';
+import { modelRefs } from './combo_cards.js';
+import { translate as t } from './locales.js';
+import { modelName } from './model_names.js';
+import { controlPicture, pickControl } from './ui_control_pick.js';
+import { castPart, castTabs, castTag, castTile, growing, noteStrip, plusTile, stillIn } from './ui_cast_tiles.js';
+import { keptPictureUrl, paintComboCover } from './ui_combo_cover.js';
+import { button, el, namedButton } from './ui_dom.js';
+import { openPopupMenu } from './ui_popup_menu.js';
+
+const WORDS_CHARS = 2000;
+
+const shown = new Map(); // a card's file → the row in sight
+
+/** What a tile shows of an item without a picture: what it puts into the prompt. */
+const wordsShown = item => (itemWords(item) || item.name).slice(0, 60);
+
+/** The picture of `entry` (cast_choice.js) in `box`. */
+function paintEntry(box, { name, item, card }, index) {
+    if (card) return void paintComboCover(box, card, { index, words: name });
+    const control = controlOf(item);
+    if (item.pic) stillIn(box, keptPictureUrl(item.pic), wordsShown(item));
+    else if (control) controlPicture(box, control, wordsShown(item));
+    else box.append(el('span', 'amb-cast-tile-words', wordsShown(item)));
+}
+
+/**
+ * The stage of card `note`. `choice`: castChoice's; `index`: modelIndex's; `family(refs)`: the base model of [[folder, path]]; `mine()`: the
+ * one the card is drawn with, '' when not known. `on`: { chosen(row), kept(), typed(), add(kind, entry), change(kind, item, row),
+ * newCard(part), open(file) }. { element, draw(), show(row) }.
+ */
+export function castStage(owner, note, { choice, index, family, mine, on }) {
+    const { data, filename } = note;
+    const { about } = data;
+    const word = row => t(row === 'character' ? `castWho_${about}` : `castTab_${row}`);
+    const element = castPart(t(`castStage_${about}`), t('castStageSub'), castTag(t('castStageHint')));
+    const tabs = castTabs({ label: t(`castStage_${about}`), tabs: choice.rows.map(id => ({ id, label: word(id) })), pick: show, className: 'is-stage' });
+    const grid = el('div', 'amb-cast-tiles');
+    const under = el('div', 'amb-cast-chosen');
+    element.append(tabs.element, grid, under);
+    const row = () => (choice.rows.includes(shown.get(filename)) ? shown.get(filename) : choice.rows[0]);
+
+    function show(id) {
+        shown.set(filename, id);
+        draw();
+    }
+
+    /** What goes with an entry, on its tile: a control, LoRAs, the base model it is of, in amber when the card is of another. */
+    function badge({ item, card }) {
+        const refs = card ? card.model_refs || [] : modelRefs({ loras: item.loras, mainModel: item.mainModel });
+        const control = controlOf(item), count = refs.filter(([folder]) => folder === 'loras').length;
+        const base = card?.ecosystem || family(refs), warn = Boolean(base && mine() && base !== mine());
+        const says = [control && t(`castControl_${control.kind}`), item && count > 0 && (control ? `${count} LoRA` : t('castBadgeLora', { count })), (card || warn || item.mainModel) && base,
+            (noteOf(item) || item?.loras?.some(noteOf)) && t('castBadgeNote')].filter(Boolean);
+        return { text: says.join(' · ') || (item ? t('castBadgeWords') : ''), warn };
+    }
+
+    function drawTiles() {
+        const id = row();
+        const tiles = choice.entries(id).map((entry) => {
+            const picked = choice.chosen(id)?.value === entry.value;
+            return castTile({ name: entry.name, title: (entry.item ? itemWords(entry.item) : entry.card.note) || entry.name, picked, badge: badge(entry), paint: box => paintEntry(box, entry, index),
+                press: () => {
+                    choice.toggle(id, entry.value);
+                    on.chosen(id);
+                    under.scrollIntoView({ block: 'nearest' }); // what it is, in sight at once
+                } });
+        });
+        const label = t(`castPlus_${id}`);
+        const plus = id === 'poses' ? plusTile(label, node => openPopupMenu(node, [
+            { label: t('castPoseControl'), title: t('castPoseControlHint'), run: () => pickControl(owner, control => on.add('poses', { control })) },
+            { label: t('castPoseWords'), title: t('castPoseWordsHint'), run: () => on.add('poses') },
+        ])) : plusTile(label, () => (id === 'outfits' ? on.add(id) : on.newCard(id)));
+        const at = [...grid.querySelectorAll('button')].indexOf(document.activeElement); // the one pressed keeps the keyboard
+        grid.replaceChildren(...tiles, plus);
+        if (at >= 0) grid.querySelectorAll('button')[at]?.focus({ preventScroll: true });
+    }
+
+    /** What a pose follows of the control library, with another in its place or none. */
+    function controlLine(item) {
+        const control = controlOf(item);
+        const bind = () => pickControl(owner, (picked) => {
+            setControl(item, picked);
+            on.kept();
+            draw();
+        });
+        if (!control) return [button('amb-cast-tool', `＋ ${t('castPoseBind')}`, bind, t('castPoseControlHint'))];
+        const tag = castTag(t('castPoseBound', { kind: t(`castControl_${control.kind}`), name: control.name || control.id }), 'accent');
+        tag.append(namedButton('amb-cast-out', '×', () => {
+            setControl(item, null);
+            on.kept();
+            draw();
+        }, t('castPoseUnbind')));
+        return [tag, button('amb-cast-link', t('castPoseOther'), bind)];
+    }
+
+    function ofItem({ name, kind, item }, id) {
+        const words = growing('amb-cast-chosen-words', { value: item.words || '', label: t('castWords'), hint: controlOf(item) ? t('castWordsControl') : t('castWordsName', { name }), most: WORDS_CHARS, typed: (text) => {
+            item.words = text;
+            on.typed();
+        } });
+        words.onchange = drawTiles; // a tile without a picture shows its words
+        const models = [...(item.mainModel ? [[item.mainModel, t('mainModel')]] : []), ...(item.loras || []).map(lora => [lora, lora.strength ?? 1])];
+        const strips = models.map(([model, said]) => noteStrip({ lead: `${modelName(model.metadata, model.filename)} (${said})`, value: noteOf(model), most: NOTE_CHARS, label: t('castNoteLabel'), hint: t('castNoteHint'), typed: (text) => {
+            setNote(model, text);
+            on.typed();
+        } }));
+        if (kind === 'styles') strips.push(noteStrip({ value: noteOf(item), most: NOTE_CHARS, label: t('castNoteLabel'), hint: t('castNoteHintStyle'), typed: (text) => {
+            setNote(item, text);
+            on.typed();
+        } }));
+        const line = el('div', 'amb-cast-chosen-line');
+        line.append(...(kind === 'poses' ? controlLine(item) : []));
+        return { ways: [button('amb-cast-link', t('castItemChange'), () => on.change(kind, item, id))], rest: [words, ...(line.childElementCount ? [line] : []), ...strips] };
+    }
+
+    function ofCard({ value, card }) {
+        const held = choice.whole.get(value)?.data;
+        const said = held ? traitsOf(held).join(', ') : card.prompt || '';
+        return { ways: [button('amb-cast-link', t('castOpenCard'), () => on.open(value))], rest: [...(said ? [el('p', 'amb-cast-chosen-said', said)] : []), ...(card.note ? [noteStrip({ value: card.note })] : [])] };
+    }
+
+    function drawChosen() {
+        const id = row(), entry = choice.chosen(id);
+        under.hidden = !entry;
+        if (!entry) return;
+        const picture = el('div', 'amb-cast-chosen-picture');
+        const control = controlOf(entry.item);
+        if (control) controlPicture(picture, control);
+        else paintEntry(picture, entry, index);
+        const { ways, rest } = entry.item ? ofItem(entry, id) : ofCard(entry);
+        const head = el('div', 'amb-cast-chosen-head');
+        const does = el('span', 'amb-cast-chosen-ways');
+        does.append(...ways, button('amb-cast-link', t('castLetGo'), () => {
+            choice.choose(id, '');
+            on.chosen(id);
+        }));
+        head.append(el('strong', '', t('castChosen', { name: entry.name })), does);
+        const copy = el('div', 'amb-cast-chosen-copy');
+        copy.append(head, ...rest);
+        under.replaceChildren(picture, copy);
+    }
+
+    function draw() {
+        tabs.show(row());
+        for (const id of choice.rows) tabs.count(id, choice.entries(id).length);
+        drawTiles();
+        drawChosen();
+    }
+
+    return { element, draw, show };
+}

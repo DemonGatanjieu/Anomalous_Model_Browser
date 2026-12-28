@@ -47,12 +47,18 @@
 - `asset_card_foot.js`: the foot every saved-asset card shares (Workflows and Combos): one quiet canvas button,
   always in the same place, and ⋯ (hand to AI, edit, export, delete); neither lets its press open the details.
 - `ui_cast.js` is the Characters page (设定集): characters, styles and scenes as cards (combos with `about` in their file), a new one,
-  ⋯ on each, and an opened card with its bar. `ui_cast_sheet.js` is the opened card: picture, references, name, rows to choose from,
-  what was drawn; `ui_cast_traits.js` its traits, `ui_cast_models.js` the models that go with it, or in that window with one outfit, pose or style, `ui_cast_tiles.js` the rows and tiles, `ui_cast_draw.js` the bar that draws what is
-  chosen through `draw_here.js` (`wayOn`: with the cards' main model) or places it through `placeCombo`; `ui_cast_make.js` the one window
-  that makes a card, an outfit, a pose or a style. Without DOM: `cast_cards.js` says what such a card holds beside a combo's words and
-  models and which part of a prompt is about what; `cast_from_picture.js` makes a card's data out of a picture and keeps copies of
-  pictures (`tests/cast_cards.mjs`). Styles `101-cast.css`; walk `tests/ui_smoke/cast_page.mjs`.
+  ⋯ on each, a card as a file, and an opened card with its bar and two tabs. `ui_cast_sheet.js` puts the opened card together, saves it
+  and says to each part what changed; it owns the name, the base model it is for and the words about it. Its parts: `ui_cast_portrait.js` the left side (picture, what is
+  chosen, a few references, the light behind the page), `ui_cast_traits.js` the core prompt by word or as text, `ui_cast_models.js` the models with
+  strengths and the user's notes, also in the window of one outfit, pose or style, `ui_cast_stage.js` the stage (a kind at a time, a tile
+  each, what is chosen under them), `ui_cast_board.js` the other tab (references, drawn pictures), `ui_cast_draw.js` the bar that draws what is
+  chosen through `draw_here.js` (`wayOn`: with the cards' main model; `control_draft.js`: after a pose's skeleton) or places it through
+  `placeCombo`, `ui_cast_ai.js` the card handed to the user's AI and its answer offered back, `ui_cast_tiles.js` what they are built of (cards, tabs,
+  tiles, notes, tags); `ui_cast_make.js` the one window that makes a card, an outfit, a pose or a style. Without DOM: `cast_cards.js` says
+  what such a card holds beside a combo's words and models (`bio`, a model's `note`, a pose's `control_ref`, `ecosystem`; a card without
+  them reads as before) and which part of a prompt is about what; `cast_choice.js` is what is chosen, as long as the page lasts, and what it adds
+  up to; `cast_brief.js` the card in words for an AI, and an AI's lines read and put on it; `cast_from_picture.js` makes a card's data out of a picture and
+  keeps copies of pictures (`tests/cast_cards.mjs`). Styles `101-cast.css`; walk `tests/ui_smoke/cast_page.mjs`.
 - `ui_combos.js` renders the Combos page's list (搭配, formerly Prompt Notes), all but those cards: search, New and a card per combo with
   one picture and the shared foot (Put on canvas; ⋯ to Characters, cover, hand to AI, delete, asked once); a card opens the combo's editor,
   and dragged onto the canvas (`material_drag.js`) becomes a new group of nodes where it is dropped. Combos keep the notes' files.
@@ -458,7 +464,8 @@
   `styles/86-control-library.css`. Drafts: `draft_svg.js` draws an SVG always through an `<img>` (for the server, which
   asks over the bridge as `draw_svg`, with a box for each named part; and for an imported file, laid on white);
   `ui_draft_use.js` is the button on the drafts tab: which ways the canvas's model has, the small choice between them, and
-  placing the group. `ui_draft_pick.js` is the window that takes a draft where one goes in, Home's box. `draftOnto` in `pose_library.js` wires one
+  placing the group. `ui_draft_pick.js` is the window that takes a draft where one goes in, Home's box. `ui_control_pick.js` is the one that takes any kind of control for
+  a pose of a character, which only remembers its id; `control_draft.js` reads it anew when it is drawn and says how a pose is rendered (`poseUse`, also the library's own). `draftOnto` in `pose_library.js` wires one
   into a graph off the canvas, where the picture begins (`firstSampler`, `canvas_roles.js`), through the same `groupOnto`
   (`mcp_canvas_edit.js`) the canvas uses; `controlOnto` beside it does so for a pose or a depth map, into the picture of its kind in
   use there, else wired with the control model chosen for the base. A draft is neither edited nor sized in the library. `ui_draft_empty.js` is the tab before its first draft: what a

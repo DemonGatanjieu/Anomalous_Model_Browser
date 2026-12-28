@@ -3,7 +3,7 @@
 import os
 import re
 
-from .card_items import item_models, items_of
+from .card_items import bio_of, control_of, item_models, items_of, model_notes, said
 
 
 def _excerpt(text, limit):
@@ -50,7 +50,7 @@ SHEET = {"outfits": "outfits", "poses": "poses", "looks": "styles"}
 def _search_text(note):
     data = note["data"]
     # All node model slot paths (including their basenames) are already in values.
-    fields = [note["name"], data.get("note"), data.get("promptEn"), data.get("traits"), *(data.get("values") or {}).values(),
+    fields = [note["name"], data.get("bio"), data.get("note"), data.get("promptEn"), data.get("traits"), *(data.get("values") or {}).values(),
               *(item.get(key) for kind in SHEET.values() for item in items_of(data, kind) for key in ("name", "words")), *(_model_name(model) for model, _ in item_models(data))]
     if data.get("kind") != "nodes":
         fields.extend([_model_name(data.get("mainModel")), *map(_model_name, data.get("loras") or [])])
@@ -79,13 +79,18 @@ class ComboIndex:
 
 
 def _filed(data):
-    """What the user made it a card of (a character, a style, a scene) and wrote down about it; a character's outfits, poses and
-    styles, each a name, the words that go into the prompt for it and the models that go with it."""
+    """What the user made it a card of (a character, a style, a scene) and wrote down about it and its models; a character's
+    outfits, poses and styles, each a name, the words that go into the prompt for it, the models that go with it, what the user
+    noted about them, and the skeleton, depth map or draft of the control library a pose is bound to."""
     about = data.get("about")
-    sheet = {word: [{"name": item.get("name") or "", "words": _excerpt(item.get("words") or ("" if kind == "styles" else item.get("name")), 200),
-                     **({"models": models} if (models := [_model_name(model) for model, _ in item_models({kind: [item]})]) else {})}
+    notes = model_notes(data)
+    sheet = {word: [{"name": item.get("name") or "", "words": _excerpt(item.get("words") or ("" if kind == "styles" or control_of(item) else item.get("name")), 200),
+                     **({"models": models} if (models := [_model_name(model) for model, _ in item_models({kind: [item]})]) else {}),
+                     **({"model_notes": noted} if (noted := model_notes(item)) else {}), **({"note": told} if (told := said(item.get("note"))) else {}),
+                     **({"control": control} if (control := control_of(item)) else {})}
                     for item in items_of(data, kind)[:SHEET_SHOWN]] for word, kind in SHEET.items()} if about == "character" else {}
-    return {**({"card_of": about} if about in ("character", "style", "scene") else {}), **({"note": _excerpt(data["note"], 400)} if data.get("note") else {}),
+    return {**({"card_of": about} if about in ("character", "style", "scene") else {}), **({"note": _excerpt(bio_of(data), 1200)} if bio_of(data) else {}),
+            **({"made_for": said(data["ecosystem"])} if said(data.get("ecosystem")) else {}), **({"model_notes": notes} if notes else {}),
             **({"traits": _excerpt(data["traits"], 400)} if data.get("traits") else {}), **{word: items for word, items in sheet.items() if items}}
 
 

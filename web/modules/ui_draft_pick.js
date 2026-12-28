@@ -12,6 +12,7 @@ import { aiWindow } from './ui_ai_connect.js';
 import { icon } from './ui_ai_icons.js';
 import { coverOf } from './ui_control_tabs.js';
 import { button, el } from './ui_dom.js';
+import { listedPose, posePicture } from './ui_pose_drawing.js';
 import { askDraft, draftEmpty } from './ui_draft_empty.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { poseImport } from './ui_pose_import.js';
@@ -20,6 +21,18 @@ const t = kindWords(() => 'draft');
 
 export const draftName = item => item.title?.[resolveLocale()] || item.title?.en || item.title?.zh || '';
 export const draftPicture = item => previewUrl(item.id, ...thumbSize(item.aspect)) + (item.revision ? `&rev=${item.revision}` : '');
+
+/** One of the control library as a card to press, a skeleton drawn, the others as a picture. */
+export function controlCard(item, take) {
+    const card = button('anomalous-draft-pick-card', '', take);
+    const frame = el('span', 'anomalous-draft-pick-frame');
+    frame.classList.toggle('is-veiled', coverOf(item) === 'blur');
+    if (item.figure) frame.append(posePicture(listedPose(item), { close: true }));
+    else frame.append(Object.assign(el('img'), { alt: '', loading: 'lazy', decoding: 'async', src: draftPicture(item) }));
+    card.append(frame, el('span', 'anomalous-draft-pick-name', draftName(item)));
+    card.title = draftName(item);
+    return card;
+}
 
 /** `onPick(draft)` with the one taken ({id, title, aspect, …}); `onPose()`: a pose instead, from the library; `leave()`: what
  * stands over an AI's task closes. */
@@ -59,17 +72,7 @@ export function pickDraft(owner, { onPick, onPose, leave }) {
         const shown = items.filter(item => coverOf(item) !== 'hide');
         for (const node of more.children) node.hidden = !items.length && node.dataset.start !== 'pose'; // the start below has the others
         if (!items.length) return grid.replaceChildren(draftEmpty({ owner, leave: away, onImport: () => importer.open(), onScene: () => void load(), then: t('draftPickThen') }));
-        grid.replaceChildren(...shown.map((item) => {
-            const card = button('anomalous-draft-pick-card', '', () => take(item));
-            const frame = el('span', 'anomalous-draft-pick-frame');
-            frame.classList.toggle('is-veiled', coverOf(item) === 'blur');
-            const img = el('img');
-            Object.assign(img, { alt: '', loading: 'lazy', decoding: 'async', src: draftPicture(item) });
-            frame.append(img);
-            card.append(frame, el('span', 'anomalous-draft-pick-name', draftName(item)));
-            card.title = draftName(item);
-            return card;
-        }));
+        grid.replaceChildren(...shown.map(item => controlCard(item, () => take(item))));
     }
     void load();
     return close;

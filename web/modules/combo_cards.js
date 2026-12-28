@@ -70,6 +70,12 @@ export function partsOf(data = {}) {
     };
 }
 
+/** The models combo `data` brings, [[folder, path]], its main one first. */
+export function modelRefs(data) {
+    const { main, loras } = partsOf(data);
+    return [...(main ? [[main.type, pathOf(main)]] : []), ...loras.map(lora => ['loras', lora.path])];
+}
+
 /** The words of `cards` ([{ about, data }], at most one of a kind) in the order they go in: who it is, `extra` (a text or several), where, how it is drawn. */
 export function wordsOf(cards, extra = '') {
     const words = kind => cards.filter(card => card.about === kind).map(({ data }) => partsOf(data).words);
@@ -104,8 +110,7 @@ export function clashes(cards, family, { find, familyOf }) {
     const told = [];
     for (const { name, data } of cards) {
         const { main, loras, more } = partsOf(data);
-        const models = [...(main ? [[main.type, pathOf(main)]] : []), ...loras.map(lora => ['loras', lora.path])];
-        const count = models.filter(([folder, path]) => !find(folder, path)).length;
+        const count = modelRefs(data).filter(([folder, path]) => !find(folder, path)).length;
         const other = entry => (entry && family && ![family, ''].includes(familyOf(entry)) ? familyOf(entry) : '');
         const lora = loras.map(({ path }) => other(find('loras', path))).find(Boolean);
         const tried = main && other(find(main.type, pathOf(main)));

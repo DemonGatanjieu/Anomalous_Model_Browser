@@ -1,21 +1,26 @@
 /**
- * The bar at the foot of an opened card (ui_cast_sheet.js): what is chosen, a few words more, and one button that draws it
- * (draw_here.js). Under it, quietly, what it is drawn with (the cards' own main model by itself) and what may not go well: a LoRA of
- * another base, words tried on another, a model that is not here. What is chosen can go on the canvas instead, as one wired group.
+ * The bar at the foot of an opened card (ui_cast_sheet.js): what is put together, a few words more, and one button that draws it
+ * (draw_here.js), a pose with the skeleton, depth map or draft it is bound to. Beside it what it is drawn with (the cards' own main
+ * model by itself) and whether all of it is of one base model: a LoRA of another, words tried on another, a model that is not
+ * here are said and stop nothing. It can go on the canvas instead, as one wired group, or to the user's AI.
  */
 
 import { openActionMenu } from './action_menu.js';
-import { clashes, modelAt, partsOf, putTogether, wordsOf } from './combo_cards.js';
+import { chosenFamily } from './cast_cards.js';
+import { clashes, modelAt, modelRefs, partsOf, putTogether, wordsOf } from './combo_cards.js';
 import { STRUCTURED } from './combo_slots.js';
 import { draw, drawRun, drawing, readWays, stopDrawing, watchDrawing, wayNow, wayOn } from './draw_here.js';
 import { translate as t } from './locales.js';
-import { baseFamily } from './model_bases.js';
+import { entryFamily } from './model_bases.js';
 import { indexedModel, modelInFolder, nameForValue } from './model_names.js';
 import { placeCombo } from './notebook_canvas.js';
+import { controlDraft } from './control_draft.js';
 import { icon } from './ui_ai_icons.js';
+import { castTag, writtenIn } from './ui_cast_tiles.js';
 import { modelPath, samePath } from './ui_combo_recipe.js';
 import { button, el } from './ui_dom.js';
-import { paintWay, runLine, wayMenu } from './ui_draw_parts.js';
+import { lackButton, paintWay, runLine, wayMenu } from './ui_draw_parts.js';
+import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { readRecipes } from './ui_workflow_pick.js';
 
 const NAME_FITS = 10; // characters of a name the button still says
@@ -24,30 +29,29 @@ const typed = new Map(); // a card's file → the user's own words beside it, as
 const chosen = new Map(); // a card's file → { main, way }: what to draw with, while the main model of what is chosen is `main`
 let mine = null; // the last run started here: { file, run }
 
-const familyOf = entry => baseFamily({ metadata: { baseModel: entry?.base, base_guess: entry?.base_guess } });
-
 /**
- * The bar for the card in `file`; `called()`: the name its button says, '' for none. `now()`: what is chosen, { cards: [{ name, about, data }], extra: words that go in
- * after the character's, names }; `index`: modelIndex's; `drawn(pictures)` hears the new ones. { element, paint(), place() }.
+ * The bar for card `note`; `now()`: what is chosen (cast_choice.js); `index`: modelIndex's; `drawn(pictures)` hears the new ones, `toAi()`
+ * takes it to an AI. { element, paint(), place(), words(): the user's own, family(): the base model that draws }.
  */
-export function castDraw(owner, { index, file, called, now, drawn }) {
+export function castDraw(owner, note, { index, now, drawn, toAi }) {
+    const { filename: file, data: card } = note;
     let ways = null;
     let recipes = new Map();
     const root = el('section', 'amb-cast-draw');
+    const track = el('div', 'amb-cast-draw-track');
     const what = el('div', 'amb-cast-draw-what');
-    const field = el('input', 'amb-cast-draw-words');
+    what.setAttribute('role', 'group');
+    what.setAttribute('aria-label', t('castPutTitle'));
+    const field = writtenIn(el('input', 'amb-cast-draw-words'));
     field.type = 'text';
     field.value = typed.get(file) || '';
     field.placeholder = t('castExtra');
     field.setAttribute('aria-label', field.placeholder);
     field.oninput = () => typed.set(file, field.value);
-    field.onkeydown = (event) => {
-        if (event.key !== 'Escape') event.stopPropagation(); // the page's number keys
-        if (event.key === 'Enter' && !event.isComposing && !go.disabled && !drawing()) go.click();
-    };
+    field.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.isComposing && !go.disabled && !drawing()) go.click(); });
     const go = button('anomalous-draw-go', '', () => (drawing() ? stopDrawing() : void drawIt()));
     const line = el('div', 'amb-cast-draw-line');
-    line.append(what, field, go);
+    line.append(what, field);
     const way = button('anomalous-draw-way', '', () => openActionMenu(way, wayMenu(ways, wayHere(), way, (picked) => {
         chosen.set(file, { main: mainPath(), way: picked });
         paint();
@@ -55,9 +59,11 @@ export function castDraw(owner, { index, file, called, now, drawn }) {
     const notes = el('div', 'amb-cast-draw-notes');
     const say = el('div', 'anomalous-draw-say');
     say.setAttribute('role', 'status');
+    const does = el('div', 'amb-cast-draw-does');
+    does.append(button('anomalous-draw-small', t('comboUse'), () => void place(), t('deckPlaceHint')), button('anomalous-draw-small is-ai', `✦ ${t('castWithAi')}`, toAi, t('castWithAiHint')), go);
     const under = el('div', 'amb-cast-draw-under');
-    under.append(way, notes, say);
-    root.append(line, under);
+    under.append(way, notes, does);
+    root.append(track, line, say, under);
 
     const extra = () => [...now().extra, field.value.trim()].filter(Boolean);
     const together = () => putTogether(now().cards, extra());
@@ -78,19 +84,33 @@ export function castDraw(owner, { index, file, called, now, drawn }) {
     }
 
     async function drawIt() {
-        const { cards } = now();
+        const { cards, control } = now();
         const words = wordsOf(cards, extra()), with_ = wayHere();
-        if (!with_) return;
+        if (!with_ || go.disabled) return;
         if (!words.length) return void field.focus();
         const data = together();
-        const going = draw({ words, negative: data.promptNegative, loras: partsOf(data).loras, way: with_ });
-        mine = { file, run: drawRun() };
+        let draft = null;
+        if (control) {
+            go.disabled = true;
+            try {
+                draft = await controlDraft(control);
+            } catch (error) {
+                console.error('[AMB] Could not read the control library:', error);
+                paintRun();
+                return void showWorkbenchToast(t('castControlFailed'));
+            }
+            if (drawing() || !root.isConnected) return;
+        }
+        const going = draw({ words, negative: data.promptNegative, loras: partsOf(data).loras, draft, way: with_ });
+        mine = { file, run: drawRun(), control };
+        paintRun();
         await going;
     }
 
     /** Puts what is chosen on the canvas; the card alone goes down as it was kept, whatever nodes it has. */
     function place() {
-        const { cards } = now(), [only] = cards;
+        const { cards, control } = now(), [only] = cards;
+        if (control) showWorkbenchToast(t('castPlaceNoControl'));
         const parts = partsOf(only.data);
         const alone = cards.length === 1 && !extra().length && !only.data.traits;
         if (alone && (only.data.kind === STRUCTURED || parts.main || !parts.loras.length)) return placeCombo(owner, only.data);
@@ -100,18 +120,23 @@ export function castDraw(owner, { index, file, called, now, drawn }) {
     }
 
     function paint() {
-        const { cards, names } = now();
-        what.textContent = names.join(' · ');
-        what.hidden = !names.length;
+        const { cards, chips } = now();
+        what.replaceChildren(...chips.flatMap(({ name, control }, at) => [...(at ? [el('span', 'amb-cast-draw-plus', '+')] : []),
+            castTag(control ? `${name} [${t(`castControl_${control.kind}`)}]` : name)]));
         const with_ = wayHere();
         way.hidden = !ways || !(ways.models.length || ways.workflows.length || ways.canvas);
         if (with_) paintWay(way, with_);
         else way.replaceChildren(icon('box', 18), el('span', 'anomalous-draw-with', t('deckPickWay')));
-        const main = mainPath(), family = familyOf(drawnOn(with_));
-        const told = clashes(cards, family, { find: (folder, path) => modelInFolder(index, path, folder), familyOf });
-        const lines = index ? told.map(({ kind, ...said }) => t(`deckClash_${kind}`, { ...said, main: family })) : [];
+        const main = mainPath(), family = entryFamily(drawnOn(with_)), find = (folder, path) => modelInFolder(index, path, folder);
+        const told = index ? clashes(cards, family, { find, familyOf: entryFamily }) : [];
+        const lines = told.map(({ kind, ...said }) => t(`deckClash_${kind}`, { ...said, main: family }));
+        const said = chosenFamily(card);
+        if (said && family && said !== family) lines.push(t('castEcoOther', { family: said, main: family }));
         if (ways && !with_) lines.push(main ? t('deckNoWay', { model: nameForValue(index, main) || main.split('/').pop() }) : t(ways.any ? 'drawNoFit' : 'drawNoModels'));
-        notes.replaceChildren(...lines.map(text => el('p', '', text)));
+        // One base model for all: said only where every LoRA is known to be of the one that draws.
+        const loras = cards.flatMap(({ data }) => modelRefs(data)).filter(([folder]) => folder === 'loras');
+        const one = !lines.length && family && loras.length && loras.every(ref => entryFamily(find(...ref)) === family);
+        notes.replaceChildren(...lines.map(text => castTag(`⚠ ${text}`, 'warn')), ...(one ? [castTag(`✓ ${t('castEcoSame', { family })}`, 'ok')] : []));
         paintRun();
     }
 
@@ -122,13 +147,15 @@ export function castDraw(owner, { index, file, called, now, drawn }) {
             run.told = true;
             if (run.pictures.length) drawn(run.pictures);
         }
-        say.replaceChildren(...runLine(run), ...(run?.sent ? [el('span', 'anomalous-draw-sent', t('drawSent', { words: run.sent }))] : []));
+        const told = runLine(run), share = told.filter(node => node.classList.contains('anomalous-draw-track'));
+        track.replaceChildren(...share);
+        say.replaceChildren(...told.filter(node => !share.includes(node)), ...(run?.state === 'failed' && run.lack && mine.control ? [lackButton(owner, mine.control.kind, run.lack)] : []),
+            ...(run?.sent ? [el('span', 'anomalous-draw-sent', t('drawSent', { words: run.sent }))] : []));
         say.hidden = !say.childElementCount;
         say.classList.toggle('is-bad', run?.state === 'failed');
         say.setAttribute('aria-live', drawing() ? 'off' : 'polite');
-        const name = called();
-        const label = drawing() ? t('drawStop') : name && name.length <= NAME_FITS ? t('castDraw', { name }) : t('deckDraw');
-        go.replaceChildren(icon(drawing() ? 'stop' : 'pencil', 16), el('span', '', label));
+        const name = card.about === 'character' && note.name.length <= NAME_FITS ? note.name : '';
+        go.replaceChildren(icon(drawing() ? 'stop' : 'play', 15), el('span', '', drawing() ? t('drawStop') : name ? t('castDraw', { name }) : t('castDrawOne')));
         go.classList.toggle('is-stop', drawing());
         go.disabled = !drawing() && !wayHere();
     }
@@ -139,5 +166,5 @@ export function castDraw(owner, { index, file, called, now, drawn }) {
         [ways, recipes] = read;
         if (root.isConnected) paint();
     }, error => console.error('[AMB] Could not read what can draw:', error));
-    return { element: root, paint, place };
+    return { element: root, paint, place, words: () => field.value.trim(), family: () => entryFamily(drawnOn(wayHere())) };
 }

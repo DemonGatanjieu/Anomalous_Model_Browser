@@ -4,6 +4,7 @@
  * it. Every change saves itself.
  */
 
+import { BIO_CHARS, bioOf, isCast, setBio } from './cast_cards.js';
 import { translate as t } from './locales.js';
 import { modelIndex } from './model_names.js';
 import { pictureTile } from './ui_ai_gallery_pick.js';
@@ -11,8 +12,6 @@ import { openPictures } from './ui_ai_images.js';
 import { keptPictureUrl, outputPictureOf, paintComboCover, picturesWith, pickComboCover } from './ui_combo_cover.js';
 import { button, el } from './ui_dom.js';
 import { scheduleComboSave } from './ui_notebooks.js';
-
-const NOTE_CHARS = 2000;
 
 /** The left side for `note`: its cover and the pictures made with it. `scope`: the editor's. */
 export function createComboSide(owner, note, scope) {
@@ -57,13 +56,14 @@ export function createComboNote(owner, note) {
     const { data } = note;
     const words = el('textarea', 'anomalous-nb-textarea amb-combo-note');
     words.rows = 2;
-    words.maxLength = NOTE_CHARS;
-    words.value = data.note || '';
+    words.maxLength = BIO_CHARS;
+    words.value = bioOf(data);
     words.placeholder = t('deckNoteHint');
     words.setAttribute('aria-label', t('deckNote'));
     words.onkeydown = (event) => { if (event.key !== 'Escape') event.stopPropagation(); };
     words.oninput = () => {
-        data.note = words.value;
+        if (isCast(data) || 'bio' in data) setBio(data, words.value); // a card of the Characters page: the same words as there
+        else data.note = words.value;
         scheduleComboSave(owner, note);
     };
     return words;

@@ -1,38 +1,83 @@
 /**
- * The small pictures of an opened card (ui_cast_sheet.js): a row of tiles under its name, each a picture with a name, one of
- * a row chosen; the last of a row adds one. A long row shows its first ones and opens to all.
+ * What an opened card of the Characters page is built of (ui_cast_sheet.js): a card with its title and tools, a line of tabs
+ * walked with the arrow keys, a tile, a field that grows with its words, a note on warm paper, a small tag.
  */
 
-import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
-import { button, el, namedButton } from './ui_dom.js';
+import { el, namedButton } from './ui_dom.js';
 
-const SHOWN = 7;
+/** A card of the page: `title`, a quiet `sub` beside it, `tools` at the end of the line; what it holds is appended to it. */
+export function castPart(title, sub = '', ...tools) {
+    const part = el('section', 'amb-cast-part');
+    const head = el('div', 'amb-cast-part-head');
+    const heading = el('h3', 'amb-cast-part-title', title);
+    if (sub) heading.append(el('small', '', sub));
+    const ends = el('div', 'amb-cast-part-tools');
+    ends.append(...tools);
+    head.append(heading, ends);
+    part.append(head);
+    return part;
+}
 
-/**
- * A tile. `paint(box)` draws its picture; `name`: under it; `picked`: true or false where one of the row is chosen; `press`: on
- * the picture; `edit: { label, icon, run }`: the small button in its corner.
- */
-export function castTile({ paint, name = '', title = '', picked, press, edit = null }) {
+/** A line of tabs, [{ id, label }]: { element, show(id), count(id, number) }; `pick(id)` hears a press. */
+export function castTabs({ label, tabs, pick, className = '' }) {
+    const element = el('div', `amb-cast-tabs ${className}`.trim());
+    element.setAttribute('role', 'tablist');
+    element.setAttribute('aria-label', label);
+    const nodes = new Map(tabs.map(({ id, label: words }) => {
+        const node = namedButton('amb-cast-tab', '', () => pick(id), words);
+        node.removeAttribute('title');
+        node.setAttribute('role', 'tab');
+        node.dataset.tab = id;
+        node.append(el('span', '', words), el('span', 'amb-cast-tab-count'));
+        return [id, node];
+    }));
+    element.append(...nodes.values());
+    element.onkeydown = (event) => {
+        const ids = [...nodes.keys()], at = ids.indexOf(event.target.closest?.('[role="tab"]')?.dataset.tab);
+        const to = { ArrowLeft: (at - 1 + ids.length) % ids.length, ArrowRight: (at + 1) % ids.length, Home: 0, End: ids.length - 1 }[event.key];
+        if (at < 0 || to === undefined) return;
+        event.preventDefault();
+        event.stopPropagation(); // the page's own arrow keys
+        pick(ids[to]);
+        nodes.get(ids[to]).focus();
+    };
+    return {
+        element,
+        show(id) {
+            for (const [key, node] of nodes) {
+                node.setAttribute('aria-selected', String(key === id));
+                node.tabIndex = key === id ? 0 : -1;
+            }
+        },
+        count(id, number) { nodes.get(id).lastChild.textContent = number || ''; },
+    };
+}
+
+/** A tile. `paint(box)` draws its picture; `name`: under it; `badge: { text, warn }`: on it; `picked`: true or false where one of a line is chosen; `press`: on the picture. */
+export function castTile({ paint, name = '', title = '', picked, press, badge = null }) {
     const tile = el('div', `amb-cast-tile${picked ? ' is-picked' : ''}`);
     const picture = namedButton('amb-cast-tile-picture', '', press, title || name);
+    const frame = el('span', 'amb-cast-tile-frame');
     if (picked !== undefined) picture.setAttribute('aria-pressed', String(picked));
-    paint(picture);
+    paint(frame);
+    picture.append(frame);
+    if (picked) {
+        const check = el('span', 'amb-cast-tile-check');
+        check.append(icon('check', 12));
+        picture.append(check);
+    }
+    if (badge?.text) picture.append(el('span', `amb-cast-tile-badge${badge.warn ? ' is-warn' : ''}`, badge.text));
     tile.append(picture);
     if (name) tile.append(el('span', 'amb-cast-tile-name', name));
-    if (edit) {
-        const corner = namedButton('amb-cast-tile-edit', '', edit.run, edit.label);
-        corner.append(icon(edit.icon, 13));
-        tile.append(corner);
-    }
     return tile;
 }
 
 export function plusTile(label, press) {
     const tile = el('div', 'amb-cast-tile is-plus');
-    const plus = namedButton('amb-cast-tile-picture', '', press, label);
-    plus.append(icon('plus', 20));
-    tile.append(plus, el('span', 'amb-cast-tile-name', label));
+    const plus = namedButton('amb-cast-tile-picture', '', () => press(plus), label);
+    plus.append(icon('plus', 20), el('span', '', label));
+    tile.append(plus);
     return tile;
 }
 
@@ -47,23 +92,26 @@ export function stillIn(box, url, words = '') {
     box.replaceChildren(img);
 }
 
-/** A row of `tiles` under `label`, with `last` at its end. `open`: a Set of the rows the user opened to all, by `label`. */
-export function castRow({ label, note = '', tiles, last = null, open }) {
-    const row = el('section', 'amb-cast-row');
-    const head = el('h3', 'amb-cast-row-name', label);
-    if (note) head.append(el('small', '', note));
-    const line = el('div', 'amb-cast-tiles');
-    const picked = tiles.findIndex(tile => tile.classList.contains('is-picked'));
-    const all = open.has(label) || tiles.length <= SHOWN || picked >= SHOWN;
-    line.append(...(all ? tiles : tiles.slice(0, SHOWN)));
-    if (last) line.append(last);
-    row.append(head, line);
-    if (!all) {
-        head.append(button('amb-cast-link', t('castAll', { count: tiles.length }), () => {
-            open.add(label);
-            line.prepend(...tiles);
-            head.querySelector('.amb-cast-link').remove();
-        }));
-    }
-    return row;
+/** The page's number keys stay out of what is written in `field`; Esc still reaches it. */
+export function writtenIn(field) {
+    field.addEventListener('keydown', (event) => { if (event.key !== 'Escape') event.stopPropagation(); });
+    return field;
 }
+
+/** A field of `value` as tall as its words; `typed(text)` hears every change. */
+export function growing(className, { value, label, hint = '', most = 6000, typed }) {
+    const field = writtenIn(el('textarea', className)); /* scroll-clip: none */
+    Object.assign(field, { rows: 1, value, placeholder: hint, maxLength: most });
+    field.setAttribute('aria-label', label);
+    field.oninput = () => typed(field.value);
+    return field;
+}
+
+/** A line on warm paper, what the user wrote down about a model or a style: `lead` before it; read-only without `typed`. */
+export function noteStrip({ value, label = '', hint = '', most, lead = '', typed = null }) {
+    const strip = el(typed ? 'label' : 'div', 'amb-cast-note');
+    strip.append(icon('pencil', 13), ...(lead ? [el('strong', '', lead)] : []), typed ? growing('amb-cast-note-words', { value, label, hint, most, typed }) : el('span', '', value));
+    return strip;
+}
+
+export const castTag = (text, tone = '') => el('span', `amb-cast-tag${tone ? ` is-${tone}` : ''}`, text);
