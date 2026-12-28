@@ -16,7 +16,7 @@ import folder_paths
 from . import recipe_schema as _recipe_schema_module
 from .recipe_constants import *
 from .recipe_images import (
-    _attach_preview_snapshots, _bounded_gallery_value, _decode_embedded_json,
+    _attach_preview_snapshots, _bounded_gallery_value, _data_url_picture, _decode_embedded_json,
     _embedded_parameter_signature, _embedded_workflow_node_signature,
     _embedded_workflow_payload, _gallery_parameter_diff, _output_source_path,
     _parameter_gallery_images, _recipe_assets_dir, _recipe_gallery_images,
@@ -40,7 +40,7 @@ from .recipe_store import (
 )
 from .trash import trash_failure
 from .local_guard import may_change
-from . import preset_model_sync
+from . import comfy_workflows, preset_model_sync
 from .preset_values import follow_card
 from .utils import require_filename, resolve_within
 from .workflow_schema import (
@@ -84,7 +84,7 @@ def _enrich_recipe(*args, **kwargs):
 async def api_get_recipes(request):
     recipes_dir = get_recipes_dir()
     recipes = await asyncio.to_thread(_list_recipes, recipes_dir)
-    return web.json_response({"recipes": recipes})
+    return web.json_response({"recipes": await asyncio.to_thread(comfy_workflows.note_copies, comfy_workflows.folder_of(request), recipes_dir, recipes)})
 
 
 _image_keep_lock = threading.Lock()
@@ -303,18 +303,19 @@ async def api_get_recipe_gallery_compare(request):
 
 
 async def api_set_recipe_gallery_cover(request):
-    """Promote one verified output image to a portable recipe cover asset."""
+    """{filename, source_image: a picture of output, or image: one of the user's own as a data URL}: a portable copy becomes the cover."""
     try:
         payload = await request.json()
         filename = require_filename(payload.get("filename", ""))
         if not filename.endswith(".json"):
             raise ValueError("Invalid filename")
         source_image = _normalise_source_image(payload.get("source_image"))
+        picture = source_image or _data_url_picture(payload.get("image"))
         recipes_dir = get_recipes_dir()
         existing = await asyncio.to_thread(_read_recipe, resolve_within(recipes_dir, filename))
         if not isinstance(existing, dict) or not isinstance(existing.get("workflow"), dict):
             raise ValueError("Invalid recipe")
-        cover = await asyncio.to_thread(_store_recipe_gallery_cover, recipes_dir, filename, source_image)
+        cover = await asyncio.to_thread(_store_recipe_gallery_cover, recipes_dir, filename, picture)
     except (AttributeError, ValueError, json.JSONDecodeError):
         return web.json_response({"status": "error", "message": "Invalid recipe cover"}, status=400)
     except FileNotFoundError:

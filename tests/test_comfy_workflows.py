@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -11,7 +12,8 @@ from unittest import mock
 PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
 
-from api import comfy_workflows  # noqa: E402
+from api import comfy_workflows, recipe_store  # noqa: E402
+from api.recipe_constants import MAX_HISTORY_VERSIONS  # noqa: E402
 
 NAMES = {"KSampler": ["seed", "control_after_generate", "steps", "cfg", "sampler_name", "scheduler", "denoise"],
          "CheckpointLoaderSimple": ["ckpt_name"], "LoraLoader": ["lora_name", "strength_model", "strength_clip"], "SaveImage": ["filename_prefix"]}
@@ -124,6 +126,44 @@ class ComfyWorkflows(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             comfy_workflows.page(self.folder, "mine/gone.json")
         self.assertEqual([comfy_workflows.page(self.folder, name) for name in ("list.json", "broken.json")], [None, None])
+
+    def test_a_card_changed_since_is_known_for_the_file_it_began_as(self):
+        self.put("人像/两遍 (2).json", picture(), 1000)
+        with tempfile.TemporaryDirectory() as cards:
+            def card(filename, name, steps):
+                return recipe_store._write_recipe(cards, filename, {"name": name, "workflow": picture(steps), "timestamp": 1})
+
+            card("changed.json", " 两遍 ", 28)
+            for steps in (40, 41):
+                recipe_store._archive_recipe(cards, "changed.json", recipe_store._read_recipe(os.path.join(cards, "changed.json")), {"kind": "edit"})
+                card("changed.json", " 两遍 ", steps)
+            card("never.json", "两遍", 28)
+            card("other.json", "别的", 28)
+            recipe_store._archive_recipe(cards, "other.json", recipe_store._read_recipe(os.path.join(cards, "other.json")), {"kind": "edit"})
+
+            def noted():
+                recipes = comfy_workflows.note_copies(self.folder, cards, recipe_store._list_recipes(cards))
+                return {recipe["filename"]: recipe["data"].get("earlier_signatures") for recipe in recipes}
+
+            found = noted()
+            self.assertIn(self.rows()[0]["signature"], found["changed.json"])
+            self.assertEqual((len(found["changed.json"]), found["never.json"], found["other.json"]), (2, None, None), "only those named like one of ComfyUI's")
+            with mock.patch.object(recipe_store, "_read_recipe", side_effect=AssertionError("read again")):
+                self.assertEqual(recipe_store._kept_signatures(cards, "changed.json"), found["changed.json"])
+            with open(os.path.join(recipe_store._history_dir(cards, "changed.json"), "version_1_broken.json"), "w", encoding="utf-8") as broken:
+                broken.write("[1")
+            self.assertEqual(noted(), found, "one that cannot be read is passed over")
+            self.assertNotIn("earlier_signatures", recipe_store._list_recipes(cards)[0]["data"], "never written to a card")
+            self.assertEqual(comfy_workflows.note_copies(None, cards, []), [])
+
+    def test_the_first_version_of_a_card_is_never_dropped(self):
+        with tempfile.TemporaryDirectory() as cards:
+            for steps in range(MAX_HISTORY_VERSIONS + 5):
+                recipe_store._archive_recipe(cards, "one.json", {"name": "one", "workflow": picture(steps)}, {"kind": "edit"})
+                time.sleep(0.002)  # kept in the order of their files' times
+            history = recipe_store._history_dir(cards, "one.json")
+            kept = sorted(recipe_store._read_recipe(os.path.join(history, name))["workflow"]["nodes"][2]["widgets_values"][2] for name in os.listdir(history))
+        self.assertEqual(kept, [0, *range(6, MAX_HISTORY_VERSIONS + 5)])
 
     def test_nothing_kept_yet(self):
         for folder in (None, os.path.join(self.folder, "none")):

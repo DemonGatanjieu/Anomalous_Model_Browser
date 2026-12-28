@@ -27,6 +27,7 @@ import { renderVersions, shownVersion } from './ui_recipe_versions.js';
 import { signatureOf } from './ui_preset_cards.js';
 import { modelIndex } from './model_names.js';
 import { comfyPath, pageToCard } from './comfy_card.js';
+import { changeRecipeCover, ownPictures } from './ui_recipe_cover.js';
 import { renderRecipeGallery } from './ui_recipe_gallery.js';
 import { isAppended, recipeCanvasActionLabel, renderInlineTitle, renderReadiness } from './ui_recipe_info.js';
 import { listedSets } from './ui_recipe_sets.js';
@@ -172,7 +173,7 @@ function paintKind(kind, recipe, page) {
     kind.title = hint && t(hint);
 }
 
-/** The bar over the details: Back, the name, the models' state, Open (with the preset `shownPreset()`), ⋯ (edit, export). */
+/** The bar over the details: Back, the name, the models' state, Open (with the preset `shownPreset()`), ⋯ (edit, change the cover, export). */
 /** `shown()`: { preset } or { version }, what the page shows ({ name, data }) instead of the workflow's own values, if anything. `page`: whose it is ({ filename, loose, kept, cardFile }). */
 function detailBar(owner, recipe, references, finish, shown, page) {
     const bar = document.createElement('div');
@@ -217,8 +218,11 @@ function detailBar(owner, recipe, references, finish, shown, page) {
         }
     };
     const edit = { label: t('recipeEdit'), run: () => void withCard(() => finish('edit')) };
-    more.onclick = () => openPopupMenu(more, page.loose ? [edit, { label: t('comfyFlowKeep'), title: t('comfyFlowKeepTip'), run: () => void withCard() }] : [
+    const cover = { label: t('coverChange'), run: () => changeRecipeCover(owner, { name: recipe.name || t('recipeUntitled'), recipe, card: page.cardFile, fresh: page.loose,
+        own: ownPictures(page.loose ? { fingerprint: recipe.node_signature } : { filename: page.filename }) }) };
+    more.onclick = () => openPopupMenu(more, page.loose ? [edit, cover, { label: t('comfyFlowKeep'), title: t('comfyFlowKeepTip'), run: () => void withCard() }] : [
         edit,
+        cover,
         { label: t('recipeExport'), run: () => exportRecipePackage({ filename: page.filename, data: recipe }) },
         ...(isAppended(recipe) ? [] : [{ label: t('comfyCopy'), title: t('comfyCopyTip'), run: () => void offerToComfy(owner, recipe.name, recipe.workflow) }]),
     ]);

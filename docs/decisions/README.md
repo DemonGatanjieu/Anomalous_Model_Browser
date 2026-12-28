@@ -605,7 +605,10 @@ number, unless the file there is the same throughout. A file opened from ComfyUI
 One list for both, not two parts of a page: a ComfyUI file is looked at, compared and opened like a card, with nothing kept. A
 cover, a tag or a preset has no place in ComfyUI's file, so the first of them saved makes a card, and the page says so. Making a
 card for merely looking would fill AMB with copies nobody asked for; asking first would be a question about something that harms
-nothing. The two count as the same workflow only with the same name and the same values; one changed since stands beside the other.
+nothing. The two count as the same workflow with the same name and the same values, or when the values are those AMB's card had
+before it was changed there: the page then shows AMB's, the later one. (First both were shown as soon as either changed; a user who
+put a missing model in with one press found the workflow there twice.) One changed in ComfyUI holds something AMB has not, so it
+stands beside AMB's.
 
 ComfyUI's files are read through a route of ours that only reads, and written through ComfyUI's own (`/userdata`), which refuses a
 name in use by itself. The sandbox does not write there: it could not take the file back when it is left.

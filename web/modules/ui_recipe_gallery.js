@@ -10,9 +10,8 @@ import { showImageWorkbench } from './ui_gallery_detail.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
 import { isComparePicked, pressCompare } from './ui_param_compare.js';
 import { focusTest } from './recipe_focus.js';
-import { post } from './http_json.js';
 import { anomalousAlert } from './ui_dialog.js';
-import { showWorkbenchToast } from './ui_prompt_toast.js';
+import { setRecipeCover } from './ui_recipe_cover.js';
 import { cardFile } from './ui_recipe_metadata.js';
 
 export function outputImageUrl(image) {
@@ -50,16 +49,12 @@ export function openGalleryImageDetail(owner, images, sourceImage, url) {
 const samePicture = (a, b) => a?.filename === b?.filename && (a?.subfolder || '') === (b?.subfolder || '');
 
 /** Makes `image` the cover of `recipe`, the workflow the open details show. */
-async function setCover(owner, recipe, { filename, subfolder = '' }, press) {
+async function setCover(owner, recipe, image, press) {
     press.disabled = true;
     const fresh = !owner.recipeDetailFilename; // its card is made with it
     try {
-        const source_image = { type: 'output', filename, subfolder };
-        const { cover } = await post('/anomalous/set_recipe_gallery_cover', { filename: await cardFile(owner), source_image });
-        Object.assign(recipe, { source_image, thumbnail: null, presentation: { ...recipe.presentation, cover_asset_id: cover.asset_id } });
+        await setRecipeCover(owner, await cardFile(owner), { image }, { recipe, fresh });
         press.remove();
-        void owner.refreshRecipes?.();
-        showWorkbenchToast(t('recipeCoverSet') + (fresh ? ` · ${t('comfyCardKept')}` : ''));
     } catch (error) {
         console.error('Could not set the cover:', error);
         press.disabled = false;

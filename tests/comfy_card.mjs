@@ -55,7 +55,7 @@ assert.equal(await pageToCard('comfy:x.json', { ...page.recipe }, null), 'made.j
 assert.equal(await cardFile({ recipeDetailFilename: 'a.json' }), 'a.json');
 assert.equal(await cardFile({ recipeDetailFilename: null, recipeDetailCard: async () => 'made.json' }), 'made.json');
 
-// 5. The list: one of the same name and values is there once, one changed since stands beside AMB's.
+// 5. The list: one of the same name and values, or with those AMB's card had before it was changed, is there once; one changed in ComfyUI stands beside AMB's.
 {
     const press = place => ({ dataset: { place }, children: [{}, {}], setAttribute(name, value) { this[name] = value; } });
     const presses = ['all', 'amb', 'comfy'].map(press);
@@ -68,6 +68,16 @@ assert.equal(await cardFile({ recipeDetailFilename: null, recipeDetailCard: asyn
     assert.deepEqual([all.place, all.cards.length, all.flows.map(({ row: { name } }) => name)], ['all', 3, ['改过', '只在 ComfyUI', '读不出']]);
     assert.deepEqual(counts(), [6, 3, 4]);
     assert.equal(all.twins.get(records[0]).name, '同一个');
+    records[1].data.earlier_signatures = ['s0', 's9']; // changed in AMB since it was ComfyUI's
+    const once = comfyPlaces(owner, records);
+    assert.deepEqual([once.flows.map(({ row: { name } }) => name), once.twins.get(records[1]).name, counts()], [['只在 ComfyUI', '读不出'], '改过', [5, 3, 4]]);
+    owner.comfyFlows[0].name = '同一个 (2)'; // the copy's number
+    records.push(amb('同一个', 's0'));
+    records[3].data.earlier_signatures = ['s1'];
+    assert.equal(comfyPlaces(owner, records).twins.get(records[0]).name, '同一个 (2)', 'the card with its values now, not one that had them');
+    records.pop();
+    owner.comfyFlows[0].name = '同一个';
+    delete records[1].data.earlier_signatures;
     owner.recipePlace = 'comfy';
     const own = comfyPlaces(owner, records);
     assert.deepEqual([own.cards.length, own.flows.map(({ card }) => card?.data.name)], [0, ['同一个', undefined, undefined, undefined]], 'ComfyUI\'s own list has them all, the same one with its card');

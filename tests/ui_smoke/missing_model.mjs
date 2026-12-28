@@ -70,4 +70,8 @@ export async function exerciseMissingModel(page, { openPage, check, toast, back 
     await detail.locator('.anomalous-wfd-primary').filter({ hasText: '打开这个旧版' }).waitFor();
     await check('.anomalous-recipe-detail-view');
     await back();
+    const all = loc('.anomalous-wf-card').filter({ hasText: NAME });
+    await loc('.anomalous-wf-card.is-comfy').filter({ hasText: NAME }).waitFor({ state: 'detached' });
+    assert.equal(await all.count(), 1, 'mended in AMB, it is still one workflow');
+    await all.locator('.anomalous-comfy-sketch').waitFor(); // no picture made with it yet
 }

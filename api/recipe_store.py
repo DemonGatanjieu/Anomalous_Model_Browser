@@ -5,6 +5,7 @@ import math
 import os
 import time
 import uuid
+from functools import lru_cache
 from pathlib import Path
 from threading import Lock
 
@@ -219,7 +220,7 @@ def _archive_recipe(recipes_dir, filename, recipe, reason=None):
             if entry.is_file() and entry.name.endswith(".json"):
                 entries.append(entry)
     entries.sort(key=lambda entry: entry.stat().st_mtime_ns, reverse=True)
-    for entry in entries[MAX_HISTORY_VERSIONS:]:
+    for entry in entries[MAX_HISTORY_VERSIONS - 1:-1]:  # the first stays: how the card began
         try:
             os.remove(resolve_within(history_dir, entry.name))
         except OSError:
@@ -271,6 +272,32 @@ def _list_recipe_history(recipes_dir, filename):
         return []
     versions.sort(key=lambda item: max(item["archived_at"] or 0, item["timestamp"] if isinstance(item["timestamp"], (int, float)) else 0), reverse=True)
     return versions
+
+
+@lru_cache(maxsize=4096)
+def _version_signature(path, _stamp):
+    workflow = _read_recipe(path).get("workflow")
+    return _parameter_signature(workflow)["value"] if isinstance(workflow, dict) else ""
+
+
+def _kept_signatures(recipes_dir, filename):
+    """The parameter signatures of the card's kept versions, each file read once: what the workflow was before."""
+    found = set()
+    try:
+        with os.scandir(_history_dir(recipes_dir, filename)) as entries:
+            for entry in entries:
+                if not entry.is_file(follow_symlinks=False) or not entry.name.endswith(".json"):
+                    continue
+                stat = entry.stat()
+                if stat.st_size > _MAX_INDEXED_RECIPE_BYTES:
+                    continue
+                try:
+                    found.add(_version_signature(entry.path, (stat.st_mtime_ns, stat.st_size)))
+                except (AttributeError, OSError, ValueError):
+                    continue
+    except OSError:
+        return []
+    return sorted(found - {""})
 
 
 def _delete_recipe_with_history(recipes_dir, filename):

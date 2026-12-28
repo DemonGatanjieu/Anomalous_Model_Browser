@@ -1,6 +1,7 @@
 // ComfyUI's own workflows on the Workflows page (ui_comfy_cards.js): a copy of a card goes to ComfyUI's list, once, and
-// never over another; they stand among AMB's cards, the very same one once; one opens as that very file, its details are
-// read from the file, and only something saved there makes a card (comfy_card.js), one, with ComfyUI's file as it was.
+// never over another; they stand among AMB's cards, the same one once, also after AMB changed its card; one opens as that
+// very file, its details are read from the file, and only something saved there makes a card (comfy_card.js), one, with
+// ComfyUI's file as it was. A cover is changed from the ⋯ (ui_cover_pick.js).
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -61,22 +62,29 @@ export async function exerciseComfyWorkflows(page, { rail, check }, plugin) {
     await menu(cards, '存一份到 ComfyUI');
     await toast(`ComfyUI 里已经有一模一样的：${NAME}`);
 
-    // changed in ComfyUI since: that one stays, the next copy gets a number
-    await page.evaluate(async (file) => {
-        const { api } = await import('/scripts/api.js');
-        const flow = await (await api.getUserData(`workflows/${file}.json`)).json();
-        flow.nodes.find(node => node.type === 'KSampler').widgets_values[2] = 31;
-        await api.storeUserData(`workflows/${file}.json`, flow);
-    }, NAME);
-    const changed = await text(NAME);
+    // changed in ComfyUI since: that one stays, the next copy gets a number, and is the card's own again
+    const saveInComfy = async (steps) => {
+        await page.evaluate(async ([file, value]) => {
+            const { api } = await import('/scripts/api.js');
+            const flow = await (await api.getUserData(`workflows/${file}.json`)).json();
+            flow.nodes.find(node => node.type === 'KSampler').widgets_values[2] = value;
+            await api.storeUserData(`workflows/${file}.json`, flow);
+        }, [NAME, steps]);
+        return text(NAME);
+    };
+    const changed = await saveInComfy(31);
     await menu(cards, '存一份到 ComfyUI');
     await toast(`${NAME} (2)`);
-    await flows.nth(1).waitFor();
+    await flows.waitFor();
     assert.equal(await text(NAME), changed, 'never written over');
-    same([await names(flows), await names(cards)], [[NAME, `${NAME} (2)`], [NAME]]);
+    same([await names(flows), await names(cards)], [[NAME], [NAME]]);
+    await place('comfy');
+    await flows.nth(1).waitFor();
+    same(await names(flows), [NAME, `${NAME} (2)`]);
+    await place('all');
 
     await search('(2)');
-    await flows.nth(1).waitFor({ state: 'detached' });
+    await flows.filter({ hasText: '(2)' }).waitFor();
     same(await names(flows), [`${NAME} (2)`], 'the search goes through them too');
     await flows.getByRole('button', { name: '新画布打开' }).click();
     await loc('#anomalous-modal').waitFor({ state: 'hidden' });
@@ -93,7 +101,7 @@ export async function exerciseComfyWorkflows(page, { rail, check }, plugin) {
     await openPage();
     await search(NAME);
     const had = await kept();
-    const mine = flows.filter({ hasNotText: '(2)' });
+    const mine = flows;
     const pill = detail.locator('.anomalous-wfd-kind');
     await mine.click();
     await pill.filter({ hasText: 'ComfyUI 的文件' }).waitFor();
@@ -122,8 +130,20 @@ export async function exerciseComfyWorkflows(page, { rail, check }, plugin) {
     same(card, [NAME, 22]);
     assert.equal(await text(NAME), changed, 'ComfyUI\'s file is as it was');
     await back();
+    await mine.waitFor({ state: 'detached' });
+    same(await names(cards), [NAME, NAME], 'the same workflow is there once, with what AMB changed');
+    await place('comfy');
+    assert.match(await flows.filter({ hasNotText: '(2)' }).getAttribute('title'), /AMB 里那份后来改过/);
+    await place('all');
 
-    // a cover, on the other page of the same file; two things saved at once make one card
+    // saved in ComfyUI again it stands for itself; a cover from its page, and two things saved at once make one card
+    const again = async (steps) => {
+        await saveInComfy(steps);
+        await openPage();
+        await search(NAME);
+        await mine.waitFor();
+    };
+    await again(33);
     await mine.click();
     await detail.locator('.anomalous-wfd-image').first().hover();
     await Promise.all([
@@ -134,10 +154,31 @@ export async function exerciseComfyWorkflows(page, { rail, check }, plugin) {
     assert.equal(await kept(), had + 2);
     await back();
     await mine.waitFor({ state: 'detached' }); // it has its card now
-    await menu(flows, '存进 AMB');
+    await again(34);
+    await menu(mine, '存进 AMB');
     await toast('AMB 另存了一份，ComfyUI 里的没动');
-    await flows.waitFor({ state: 'detached' });
+    await mine.waitFor({ state: 'detached' });
     assert.equal(await kept(), had + 3);
+
+    // 换封面 from a card's ⋯: its own pictures first; and one from the computer, which makes ComfyUI's a card
+    const window = loc('.anomalous-cover-pick');
+    const newest = () => page.evaluate(async () => (await fetch('/anomalous/recipes', { cache: 'no-store' }).then(response => response.json())).recipes[0].data);
+    await menu(cards.first(), '换封面');
+    await window.getByText('它出过的图').waitFor();
+    await check('.anomalous-ai-connect-dialog');
+    await window.locator('.anomalous-cover-pick-own .anomalous-ai-pics-tile').first().click();
+    await window.waitFor({ state: 'detached' });
+    await toast('已设为封面');
+    const { source_image: from, presentation } = await newest();
+    same([from.filename, /^cover-/.test(presentation.cover_asset_id)], ['comfy_page.png', true]);
+    await again(35);
+    await menu(mine, '换封面');
+    await window.locator('input[type=file]').setInputFiles(path.join(output, 'comfy_page.png'));
+    await window.waitFor({ state: 'detached' });
+    await toast('已设为封面 · AMB 另存了一份，ComfyUI 里的没动');
+    await mine.waitFor({ state: 'detached' });
+    const made = await newest();
+    same([made.name, made.source_image, /^cover-/.test(made.presentation.cover_asset_id), await kept()], [NAME, null, true, had + 4]);
     await search('');
     await exerciseMissingModel(page, { openPage, check, toast, back }, plugin);
 }

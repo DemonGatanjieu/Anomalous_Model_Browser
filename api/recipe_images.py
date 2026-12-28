@@ -1,5 +1,6 @@
 """Contained Recipe image assets and bounded output-gallery inspection."""
 
+import base64
 from io import BytesIO
 from functools import lru_cache
 import hashlib
@@ -55,12 +56,13 @@ def _thumbnail_webp_bytes(source_path):
     return None
 
 
-def _recipe_cover_webp_bytes(source_path):
-    """Create a portable recipe-cover asset without retaining the full output image."""
+def _recipe_cover_webp_bytes(source):
+    """Create a portable recipe-cover asset without retaining the full image; `source`: its file's path, or its bytes."""
     try:
-        if os.path.getsize(source_path) > MAX_RECIPE_COVER_SOURCE_BYTES:
+        given = isinstance(source, bytes)
+        if (len(source) if given else os.path.getsize(source)) > MAX_RECIPE_COVER_SOURCE_BYTES:
             return None
-        with Image.open(source_path) as image:
+        with Image.open(BytesIO(source) if given else source) as image:
             image.thumbnail((640, 640))
             if image.mode not in ("RGB", "RGBA"):
                 image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
@@ -71,9 +73,16 @@ def _recipe_cover_webp_bytes(source_path):
                 data = output.getvalue()
                 if len(data) <= MAX_RECIPE_COVER_BYTES:
                     return data, width, height
-    except (OSError, ValueError):
+    except (OSError, ValueError, Image.DecompressionBombError):
         return None
     return None
+
+
+def _data_url_picture(value):
+    """The bytes of a picture the page sent as a data URL."""
+    if not isinstance(value, str) or not value.startswith("data:image/") or "," not in value:
+        raise ValueError("Not a picture")
+    return base64.b64decode(value.split(",", 1)[1], validate=True)
 
 
 def _output_source_path(source_image):
@@ -85,9 +94,9 @@ def _output_source_path(source_image):
     return source_path
 
 
-def _store_recipe_gallery_cover(recipes_dir, filename, source_image):
-    source_path = _output_source_path(source_image)
-    cover = _recipe_cover_webp_bytes(source_path)
+def _store_recipe_gallery_cover(recipes_dir, filename, picture):
+    """Keeps `picture`, one of output ({filename, subfolder}) or the bytes of one, with the card as a cover."""
+    cover = _recipe_cover_webp_bytes(picture if isinstance(picture, bytes) else _output_source_path(picture))
     if not cover:
         raise ValueError("Could not create recipe cover")
     data, width, height = cover

@@ -218,8 +218,8 @@ function renderCharacterCard(group, owner, { onChanged, canImport = false, tunin
     const avatar = document.createElement('button');
     avatar.type = 'button';
     avatar.className = 'anomalous-character-voice-avatar';
-    avatar.title = t('voiceCoverChange');
-    avatar.dataset.hint = t('voiceCoverChange'); // shown over it under the pointer: it can be clicked
+    avatar.title = t('coverChange');
+    avatar.dataset.hint = t('coverChange'); // shown over it under the pointer: it can be clicked
     drawAvatar(avatar, group.character);
     avatar.onclick = (event) => {
         event.stopPropagation();

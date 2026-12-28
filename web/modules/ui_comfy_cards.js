@@ -2,8 +2,8 @@
  * ComfyUI's own workflows among AMB's cards on the Workflows page: cards of the same make marked ComfyUI, each with the
  * newest picture made with its values or a sketch of its nodes, since a name like "Unsaved Workflow (3)" says little. A
  * press shows its details straight from the file (comfy_card.js), the foot opens the very file. One AMB has a card of,
- * of the same name and values, is listed once under 全部, and under ComfyUI it opens that card's details. And the
- * switch over the list, 全部 / AMB / ComfyUI, there once ComfyUI has any.
+ * of the same name and with the values the card has or had before AMB changed it, is listed once under 全部, and under
+ * ComfyUI it opens that card's details. And the switch over the list, 全部 / AMB / ComfyUI, there once ComfyUI has any.
  */
 
 import { translate as t } from './locales.js';
@@ -18,6 +18,7 @@ import { button, el } from './ui_dom.js';
 import { paintModelName } from './ui_model_name_switch.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { recipeCoverUrl } from './ui_recipe_cards.js';
+import { changeRecipeCover, ownPictures } from './ui_recipe_cover.js';
 import { showRecipeDetail } from './ui_recipe_detail.js';
 import { outputThumbnailUrl } from './ui_recipe_gallery.js';
 import { appendRecipeCover } from './ui_recipe_media.js';
@@ -45,13 +46,24 @@ export function placeSwitch(owner) {
     return group;
 }
 
-const sameKey = (name, signature) => `${cardName(name).toLocaleLowerCase()}\n${signature}`;
+/** A workflow's name to compare: without the number of a copy (as api/comfy_workflows.py _bare). */
+const bare = name => cardName(name).replace(/\s*\(\d+\)$/, '').toLowerCase();
+const sameKey = (name, signature) => `${bare(name)}\n${signature}`;
 
-/** ComfyUI's workflows that go with the page's search, [{ row, card: AMB's of the very same, if any }]; tags and 功能模块 are AMB's own. */
+/** AMB's cards by the workflows of ComfyUI's they are: those with its values now before those that had them (`earlier_signatures`), newer before older. */
+function cardsByFile(records) {
+    const cards = new Map();
+    const note = (card, signature) => { if (signature && !cards.has(sameKey(card.data.name, signature))) cards.set(sameKey(card.data.name, signature), card); };
+    for (const card of records) note(card, card.data?.parameter_signature?.value);
+    for (const card of records) card.data?.earlier_signatures?.forEach(signature => note(card, signature));
+    return cards;
+}
+
+/** ComfyUI's workflows that go with the page's search, [{ row, card: AMB's of the same, if any }]; tags and 功能模块 are AMB's own. */
 function found(owner) {
     if (owner.recipeSelectedTags?.size || owner.recipeScopeFilter === 'partial') return [];
     const terms = String(owner.recipeSearchQuery || '').trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    const cards = new Map((owner.recipeRecords || []).map(card => [sameKey(card.data?.name, card.data?.parameter_signature?.value), card]));
+    const cards = cardsByFile(owner.recipeRecords || []);
     return (owner.comfyFlows || []).filter((row) => {
         const text = `${row.path} ${row.model || ''}`.toLocaleLowerCase();
         return terms.every(term => text.includes(term));
@@ -104,24 +116,42 @@ function metaOf(row) {
     ].filter(Boolean).join(' · ');
 }
 
-/** What AMB's card `box` of ComfyUI's `row` does not say itself: a cover, or its settings when they are inside a subgraph. */
-export function fillFromComfy(box, row) {
-    const cover = box.querySelector('.anomalous-recipe-thumbnail.is-default-placeholder');
-    if (cover && row.sketch) cover.replaceWith(sketchOf(row.sketch));
+const pictureOf = (owner, signature) => owner.comfyPictures?.found[signature]?.newest || null;
+
+/**
+ * What AMB's card `box` of `recipe` does not say itself: a cover, for which stands the newest picture made with its values, as
+ * on ComfyUI's; and, when it is ComfyUI's `row` too, the sketch of its nodes, or its settings when they are inside a subgraph.
+ */
+export function fillCard(owner, box, recipe, row = null) {
+    let cover = box.querySelector('.anomalous-recipe-thumbnail.is-default-placeholder');
+    const put = (node) => { cover.replaceWith(node); cover = node; };
+    if (cover) {
+        if (row?.sketch) put(sketchOf(row.sketch));
+        const signatures = box.pictureSignatures = [recipe.data?.parameter_signature?.value, row?.signature].filter(Boolean);
+        let shown = '';
+        box.paintCover = () => {
+            const picture = signatures.map(signature => pictureOf(owner, signature)).find(Boolean);
+            if (!picture || outputThumbnailUrl(picture) === shown) return;
+            shown = outputThumbnailUrl(picture);
+            const holder = el('div');
+            appendRecipeCover(holder, shown, '');
+            put(holder.firstChild);
+        };
+        box.paintCover();
+    }
+    if (!row) return;
     const meta = box.querySelector('.anomalous-wf-meta');
     if (!meta.textContent) meta.textContent = metaOf(row);
     const model = box.querySelector('.anomalous-wf-model');
     if (!model.textContent && row.model) paintModelName(model, row.model);
 }
 
-const pictureOf = (owner, row) => owner.comfyPictures?.found[row.signature]?.newest || null;
-
 /** The cover of ComfyUI's `row`: { cover, paint }; `paint` puts there the picture known by now, if it is another. */
 function coverOf(owner, { row, card }) {
     const cover = el('div', 'anomalous-wf-cover');
     let shown = null;
     const paint = () => {
-        const picture = pictureOf(owner, row);
+        const picture = pictureOf(owner, row.signature);
         const url = (card && recipeCoverUrl(card)) || (picture ? outputThumbnailUrl(picture) : '');
         if (url === shown) return;
         shown = url;
@@ -149,9 +179,11 @@ async function run(press, failed, action) {
 
 export function comfyCard(owner, { row, card }, services) {
     const box = el('article', 'anomalous-wf-card is-comfy');
-    box.title = row.path;
+    const changed = card && card.data.parameter_signature?.value !== row.signature;
+    box.title = row.path + (changed ? `\n${t('comfyFlowChanged', { open: t('recipeOpenCanvas') })}` : '');
     const { cover, paint } = coverOf(owner, { row, card });
     box.paintCover = paint;
+    box.pictureSignatures = row.signature ? [row.signature] : [];
     const info = el('div', 'anomalous-wf-info');
     const meta = el('div', 'anomalous-wf-meta', metaOf(row));
     const model = el('span', 'anomalous-wf-model', row.model ? modelFileStem(row.model) : '');
@@ -161,7 +193,7 @@ export function comfyCard(owner, { row, card }, services) {
     // what needs a card has one made first, unless there is one
     const kept = async () => {
         if (card) return card.filename;
-        const filename = await keepAsCard((await readComfyPage(row.path, row.name)).recipe, pictureOf(owner, row));
+        const filename = await keepAsCard((await readComfyPage(row.path, row.name)).recipe, pictureOf(owner, row.signature));
         await owner.refreshRecipes();
         showWorkbenchToast(t('comfyCardKept'));
         return filename;
@@ -172,6 +204,8 @@ export function comfyCard(owner, { row, card }, services) {
         menu: () => [
             { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => run(more, 'recipeSaveError', async () => { await kept(); await handWorkflowToAi(cardName(row.name)); }) },
             { label: t('recipeEdit'), run: () => run(more, 'recipeSaveError', async () => services.editRecipe(owner, await kept())) },
+            { label: t('coverChange'), run: () => changeRecipeCover(owner, { name: row.name, fresh: !card, card: kept,
+                own: card ? ownPictures({ filename: card.filename }) : readComfyPage(row.path, row.name).then(({ recipe }) => ownPictures({ fingerprint: recipe.node_signature })) }) },
             ...(card ? [] : [{ label: t('comfyFlowKeep'), title: t('comfyFlowKeepTip'), run: () => run(more, 'recipeSaveError', kept) }]),
         ],
     });
@@ -203,14 +237,15 @@ export function moreComfy(owner, flows) {
     });
 }
 
-/** Looks up the newest picture made with the values of each of `rows` once, and puts those found on the cards. */
-export async function lookUpComfyPictures(owner, rows) {
+/** Looks up the newest picture made with the values of each card that shows one, once, and puts those found on the cards. */
+export async function lookUpPictures(owner) {
     const known = owner.comfyPictures ||= { asked: new Set(), found: {} };
-    const signatures = [...new Set(rows.map(({ row }) => row.signature))].filter(value => value && !known.asked.has(value)).slice(0, MAX_ASKED);
+    const boxes = [...owner.recipeListContainer.children];
+    const signatures = [...new Set(boxes.flatMap(box => box.pictureSignatures || []))].filter(value => !known.asked.has(value)).slice(0, MAX_ASKED);
     if (!signatures.length) return;
     signatures.forEach(value => known.asked.add(value));
     const answer = await jsonOrNull(`/anomalous/parameter_pictures?signatures=${signatures.join(',')}`);
     if (!Object.keys(answer?.pictures || {}).length) return;
     Object.assign(known.found, answer.pictures);
-    for (const box of owner.recipeListContainer.querySelectorAll('.is-comfy')) box.paintCover();
+    for (const box of owner.recipeListContainer.children) box.paintCover?.();
 }

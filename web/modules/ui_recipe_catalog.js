@@ -1,9 +1,10 @@
 /** The Workflows page (Workflow Recipe catalog): its bar (search, filter, view, Model Check), the list, loading. Cards: ui_recipe_cards.js; ComfyUI's own workflows among them: ui_comfy_cards.js. */
 
+import { api } from '../../../scripts/api.js';
 import { translate as t } from './locales.js';
 import { appendText } from './ui_recipe_detail_dom.js';
 import { exampleCard, presetCard } from './ui_recipe_examples.js';
-import { comfyCard, comfyPlaces, comfyShown, fillFromComfy, lookUpComfyPictures, moreComfy, placeSwitch } from './ui_comfy_cards.js';
+import { comfyCard, comfyPlaces, comfyShown, fillCard, lookUpPictures, moreComfy, placeSwitch } from './ui_comfy_cards.js';
 import { refreshComfyFlows } from './ui_comfy_workflows.js';
 import { createRecipeCard } from './ui_recipe_cards.js';
 import { canvasSource } from './canvas_source.js';
@@ -244,7 +245,7 @@ export function renderRecipeList(recipes, services) {
     const setSignatures = cards.length ? fetchParameterSetSignatures() : null;
     const amb = (recipe) => {
         const card = createRecipeCard(this, recipe, services);
-        if (twins.has(recipe)) fillFromComfy(card, twins.get(recipe));
+        fillCard(this, card, recipe, twins.get(recipe));
         showParameterSetCount(this, card, recipe, setSignatures);
         return card;
     };
@@ -264,7 +265,7 @@ export function renderRecipeList(recipes, services) {
     }
     const more = moreComfy(this, flows);
     if (more) list.append(more);
-    void lookUpComfyPictures(this, shown);
+    void lookUpPictures(this);
 }
 
 export async function showRecipes({ saves = false } = {}) {
@@ -392,7 +393,7 @@ export async function refreshRecipes() {
     this.comfyPictures?.asked.clear(); // others may have been made since
     void refreshComfyFlows(this, () => !this.recipeDetailView && this.recipeRecords && this.renderRecipeList(this.recipeRecords));
     try {
-        const response = await fetch('/anomalous/recipes');
+        const response = await fetch('/anomalous/recipes', { headers: { 'Comfy-User': api.user || '' } }); // whose ComfyUI workflows they are told from
         if (!response.ok) throw new Error('recipe list request failed');
         const payload = await response.json();
         if (asked !== this.recipesAsked) return; // asked again since: that answer is the newer one

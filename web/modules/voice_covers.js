@@ -1,15 +1,14 @@
 /**
  * Covers of the voice characters (api/voice_covers.py) on the Voices page's cards (ui_audio_studio.js): the cover,
- * or the name's first letter, in the card's avatar, and a click there to change it: a picture from the gallery (the
- * AI box's grid, ui_ai_gallery_pick.js) or from the computer, cropped square by the page (a tall one keeps its top,
- * where a face mostly is) and sent small; or taken away. One per character's name: its versions share it.
+ * or the name's first letter, in the card's avatar, and a click there to change it: a picture from the gallery or the
+ * computer (ui_cover_pick.js), cropped square by the page (a tall one keeps its top, where a face mostly is) and sent
+ * small; or taken away. One per character's name: its versions share it.
  */
 
 import { translate as t } from './locales.js';
-import { aiWindow } from './ui_ai_connect.js';
-import { pictureGrid, thumbUrl } from './ui_ai_gallery_pick.js';
-import { anomalousAlert } from './ui_dialog.js';
-import { button, el } from './ui_dom.js';
+import { thumbUrl } from './ui_ai_gallery_pick.js';
+import { pickCover } from './ui_cover_pick.js';
+import { el } from './ui_dom.js';
 
 const SIZE = 256;
 const TOP_SHARE = 0.12; // of what a tall picture loses, taken from its top
@@ -67,7 +66,7 @@ function redraw(name) {
 const loadPicture = url => new Promise((resolve, reject) => {
     const picture = new Image();
     picture.onload = () => resolve(picture);
-    picture.onerror = () => reject(new Error(t('voiceCoverUnreadable')));
+    picture.onerror = () => reject(new Error(t('coverUnreadable')));
     picture.src = url;
 });
 
@@ -86,52 +85,25 @@ async function keep(name, url) {
     redraw(name);
 }
 
+async function takeAway(name) {
+    const response = await fetch('/anomalous/voice_cover/remove', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    const { [name]: _gone, ...rest } = known;
+    known = rest;
+    redraw(name);
+}
+
 /** The window to change `character`'s cover: the gallery to pick from, a picture from the computer, or none. */
 export function changeCover(character) {
     const name = baseName(character);
-    const body = el('div', 'anomalous-voice-cover-pick');
-    const said = el('div', 'anomalous-voice-cover-said');
-    let close = () => {};
-    let pictures = null;
-    const done = async (work) => {
-        said.textContent = t('voiceCoverSaving');
-        try {
-            await work();
-            pictures?.stop();
-            close();
-        } catch (error) {
-            said.textContent = '';
-            await anomalousAlert(t('voiceCoverFailed', { why: String(error.message || error).slice(0, 200) }));
-        }
-    };
-    const file = el('input');
-    file.type = 'file';
-    file.accept = 'image/*';
-    file.hidden = true;
-    file.onchange = () => {
-        const picked = file.files?.[0];
-        if (!picked) return;
-        const url = URL.createObjectURL(picked);
-        void done(() => keep(name, url)).finally(() => URL.revokeObjectURL(url));
-    };
-    const actions = el('div', 'anomalous-voice-cover-actions');
-    actions.append(button('anomalous-btn', t('voiceCoverFromFile'), () => file.click()));
-    if (known?.[name]) {
-        actions.append(button('anomalous-btn', t('voiceCoverRemove'), () => done(async () => {
-            const response = await fetch('/anomalous/voice_cover/remove', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-            const { [name]: _gone, ...rest } = known;
-            known = rest;
-            redraw(name);
-        })));
-    }
-    pictures = pictureGrid({ picked: () => false, pick: item => void done(() => keep(name, thumbUrl(item.image))) });
-    body.append(el('p', 'anomalous-voice-cover-lead', t('voiceCoverLead')), actions, file, pictures.search, pictures.grid, said);
-    const shut = aiWindow(t('voiceCoverTitle', { name }), body);
-    close = () => {
-        pictures.stop();
-        shut();
-    };
-    pictures.search.focus();
+    pickCover({
+        title: t('coverTitle', { name }), lead: 'voiceCoverLead',
+        take: async ({ image, file }) => {
+            if (image) return keep(name, thumbUrl(image));
+            const url = URL.createObjectURL(file);
+            return keep(name, url).finally(() => URL.revokeObjectURL(url));
+        },
+        remove: known?.[name] ? { label: t('voiceCoverRemove'), run: () => takeAway(name) } : null,
+    });
 }

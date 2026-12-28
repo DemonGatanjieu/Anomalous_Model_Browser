@@ -326,8 +326,9 @@
 - Covers of the voice characters: `api/voice_covers.py` keeps one small square PNG per character's name (its
   versions share it) in user/anomalous/voice_covers, never in Anomalous_TTS's folders, and takes one away to the
   Recycle Bin; `web/modules/voice_covers.js` draws the cover or the name's first letter in a card's avatar and, on
-  a click, picks a picture from the gallery (`ui_ai_gallery_pick.js` pictureGrid) or the computer and cuts it
-  square, a tall one keeping its top (`tests/test_voice_covers.py`, `tests/voice_covers.mjs`).
+  a click, picks a picture and cuts it square, a tall one keeping its top (`tests/test_voice_covers.py`,
+  `tests/voice_covers.mjs`). `ui_cover_pick.js` (style `99-cover-pick.css`) is the window it is picked in, a workflow's cover
+  too: the gallery (`ui_ai_gallery_pick.js` pictureGrid) or the computer, a workflow's own pictures first.
 - A prompt the canvas's model cannot read. `api/prompt_language.py` says whether the prompts a run sends are mostly
   Chinese, Japanese or Korean while a loader's model is of a family marked "reads": "English" in `api/model_profiles.json`
   (SD 1.5, SDXL, Pony, Illustrious, Flux, Chroma: CLIP and T5 read English only, and the picture would follow nothing).

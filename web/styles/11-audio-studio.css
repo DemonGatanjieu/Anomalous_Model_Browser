@@ -1266,14 +1266,6 @@
 
 .anomalous-character-voice-actions .anomalous-audio-tool-btn:hover { background: rgba(var(--amb-ink-rgb), 0.08); color: var(--amb-text-main); }
 
-/* The cover picker (voice_covers.js): the computer or none, then the gallery to pick from. */
-.anomalous-voice-cover-pick { display: flex; flex-direction: column; gap: 10px; width: min(620px, 86vw); }
-.anomalous-voice-cover-lead { margin: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.6; }
-.anomalous-voice-cover-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.anomalous-voice-cover-pick .anomalous-ai-pics-grid { max-height: min(420px, 55vh); overflow-y: auto; clip-path: inset(0); }
-.anomalous-voice-cover-said { color: var(--amb-text-muted); font-size: 12px; }
-.anomalous-voice-cover-said:empty { display: none; }
-
 .anomalous-audio-tool-btn.is-compact {
     padding: 3px 8px;
     font-size: 12px;

@@ -3,17 +3,20 @@
 the names do not (the model, steps, LoRAs, how many nodes, a sketch of where they stand). Read only: opening
 one and putting a copy there go through ComfyUI's own page and routes (web/modules/comfy_workflows.js).
 The newest are looked into, each once until its file changes; the rest are listed by name. One file is read whole for its
-details page (web/modules/comfy_card.js), with the signatures its pictures are found by."""
+details page (web/modules/comfy_card.js), with the signatures its pictures are found by. And for AMB's cards: which of them
+began as one of these (note_copies)."""
 
 import asyncio
 import math
 import os
+import re
 import threading
 
 from aiohttp import web
 
 from .next_nodes import read_workflow
 from .path_utils import resolve_within
+from .recipe_store import _kept_signatures
 from .workflow_flow import read_flow
 from .workflow_route import widget_names
 from .workflow_schema import _parameter_signature, _workflow_node_signature
@@ -25,7 +28,7 @@ _lock = threading.Lock()
 _seen = {}          # path -> (stamp, facts)
 
 
-def _folder(request):
+def folder_of(request):
     """Where ComfyUI keeps the workflows of who is asking, or None."""
     from server import PromptServer
 
@@ -117,6 +120,25 @@ def listing(folder, names=widget_names):
     return {"total": len(rows), "workflows": rows}
 
 
+def _bare(name):
+    """A workflow's name to compare: without the number of a copy (as ui_comfy_cards.js bare)."""
+    return re.sub(r"\s*\(\d+\)$", "", str(name or "").strip()[:120].strip()).lower()
+
+
+def note_copies(folder, recipes_dir, recipes):
+    """Gives AMB's cards named like a workflow in `folder` what they were before AMB changed them (`earlier_signatures`), so
+    the page knows ComfyUI's file, as it was, for the same workflow."""
+    if not folder or not os.path.isdir(folder):
+        return recipes
+    names = {_bare(path.rpartition("/")[2][:-5].removesuffix(".app")) for _when, _size, path in _files(folder)}
+    for recipe in recipes:
+        if _bare(recipe["data"].get("name")) in names:
+            earlier = _kept_signatures(recipes_dir, recipe["filename"])
+            if earlier:
+                recipe["data"]["earlier_signatures"] = earlier
+    return recipes
+
+
 def page(folder, path):
     """The workflow at `path` of `folder` for its details page, or None when the file is none or too large. ValueError: not
     a path listing() gives; FileNotFoundError: gone."""
@@ -133,7 +155,7 @@ def page(folder, path):
 async def api_comfy_workflow(request):
     """GET /anomalous/comfy_workflow?path=folder/name.json: page() of who is asking."""
     try:
-        folder = _folder(request)
+        folder = folder_of(request)
         if not folder:
             raise FileNotFoundError
         data = await asyncio.to_thread(page, folder, request.query.get("path", ""))
@@ -148,7 +170,7 @@ async def api_comfy_workflow(request):
 
 async def api_comfy_workflows(request):
     """GET /anomalous/comfy_workflows: listing() of who is asking."""
-    return web.json_response(await asyncio.to_thread(listing, _folder(request)))
+    return web.json_response(await asyncio.to_thread(listing, folder_of(request)))
 
 
 def register_routes(app):

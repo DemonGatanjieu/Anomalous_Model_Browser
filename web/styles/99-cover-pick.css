@@ -1,0 +1,11 @@
+/* The window a cover is picked in, a voice character's or a workflow's (ui_cover_pick.js): the computer, its own pictures, the gallery. */
+.anomalous-cover-pick { display: flex; flex-direction: column; gap: 10px; }
+.anomalous-cover-pick-lead { margin: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.6; }
+.anomalous-cover-pick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.anomalous-cover-pick-head { color: var(--amb-text-muted); font-size: 12.5px; }
+/* One row of six, its height kept while they are looked for: the gallery under it does not move away from the pointer. */
+.anomalous-cover-pick-own { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 6px; aspect-ratio: 6.3; }
+.anomalous-cover-pick-own[hidden] { display: none; }
+.anomalous-cover-pick .anomalous-ai-pics-grid { max-height: min(420px, 45vh); overflow-y: auto; clip-path: inset(0); }
+.anomalous-cover-pick-said { color: var(--amb-text-muted); font-size: 12px; }
+.anomalous-cover-pick-said:empty { display: none; }

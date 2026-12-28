@@ -122,7 +122,11 @@
   `workflow_file_import.js` is, without DOM, what kind a file is, the workflow a .json holds (ComfyUI's, or a recipe
   AMB keeps), the recipe's name and the drop's toast (`tests/workflow_file_import.mjs`).
 - `ui_comfy_cards.js` puts ComfyUI's own workflows among AMB's cards, with the switch 全部 / AMB / ComfyUI (style
-  `98-comfy-workflows.css`). One is AMB's as well when a card has its name and its parameter signature: listed once under 全部.
+  `98-comfy-workflows.css`). One is AMB's as well when a card has its name (a copy's number aside) and its parameter signature,
+  now or in one of the versions it kept: listed once under 全部. `/anomalous/recipes` names those earlier signatures
+  (`earlier_signatures`, `api/comfy_workflows.py` note_copies, never written to a card) for the cards named like a ComfyUI file;
+  a card's first version is never dropped (`_archive_recipe`), so it stays known for the file it began as. A card without a cover
+  shows the newest picture made with its values, else ComfyUI's sketch.
   `ui_comfy_workflows.js` reads their list, opens one, and offers a card's copy to ComfyUI. `comfy_workflows.js` (no DOM) is the
   way to ComfyUI's page: opening a file through its workflow store, so its own save goes back there, and writing a copy through
   `/userdata` with `overwrite=false` (`tests/comfy_workflows.mjs`).
@@ -341,6 +345,8 @@
   what was changed then; the chosen one says what putting it back changes) and restore, `recipe_versions.js` works the states and
   changes out without DOM (`tests/recipe_versions.mjs`),
   `ui_recipe_gallery.js` owns the picture grid (a thumbnail opens the workbench, ⇄ to compare) and the all-pictures view,
+  `ui_recipe_cover.js` changes the cover: 换封面 in the ⋯ of a card and of its details, 设为封面 on a picture; the one route
+  `/anomalous/set_recipe_gallery_cover` takes a picture of output or the bytes of one of the user's (`tests/test_recipe_cover.py`),
   `ui_recipe_models.js` owns the overview's model list (preview, presence under the saved name,
   note, download page; the missing ones first and marked, each with what was found here and its fix) and the recipe cover; `workflow_model_fix.js`
   finds a missing model's candidate and asks the backend to put a file in (`api/recipe_model_fix.py`),
