@@ -57,7 +57,7 @@ ALLOWED = frozenset({
     "/anomalous/recipe_focus", "/anomalous/recipe_reading_view", "/anomalous/recipe_model_fix", "/anomalous/recipe_stale_presets", "/anomalous/refresh_recipe_identity", "/anomalous/set_recipe_gallery_cover",
     "/anomalous/export_recipe_package", "/anomalous/import_recipe_package_inspect", "/anomalous/import_recipe_package_commit",
     # combos and parameter notes (notebooks.py, parameters.py)
-    "/anomalous/save_notebook", "/anomalous/delete_notebook",
+    "/anomalous/save_notebook", "/anomalous/delete_notebook", "/anomalous/card_picture",
     "/anomalous/save_parameter", "/anomalous/delete_parameter", "/anomalous/rename_parameter", "/anomalous/update_parameter",
     # saved workflows (workflow_saves.py) and the job sheet (job_sheets.py)
     "/anomalous/saves/add", "/anomalous/saves/ran", "/anomalous/saves/remove", "/anomalous/saves/remove_group",

@@ -25,7 +25,7 @@ const KINDS = Object.freeze([
         open: (owner, items) => { if (items[0]) owner.controlWish = items[0]; owner.goTo('poses'); } },
     { kind: 'words', page: 'prompts' },
     { kind: 'models', page: 'models', cover: (box, item) => mountCover(box, item.preview_url, { hoverTarget: null, fallback: () => box.replaceChildren() }) },
-    { kind: 'combos', page: 'combos', cover: (box, { name, card }) => paintComboCover(box, card, { words: name }) },
+    { kind: 'cast', page: 'cast', cover: (box, { name, card }) => paintComboCover(box, card, { words: name }) },
     { kind: 'workflows', page: 'recipes', cover: (box, item) => picture(box, recipeCoverUrl(item), item.data.name) },
     { kind: 'pictures', page: 'gallery', cover: (box, item) => picture(box, outputThumbnail(item)) },
 ]);

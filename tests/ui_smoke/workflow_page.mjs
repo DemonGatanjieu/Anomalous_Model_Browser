@@ -3,7 +3,7 @@
 // back (ui_canvas_save_back.js); 参数 says what it changes and lists the values; 版本 says what each save changed, opens an old one as it was and puts it back.
 import assert from 'node:assert/strict';
 
-export { exerciseComboCards } from './combo_cards.mjs'; // the page's other tab
+export { exerciseCast } from './cast_page.mjs'; // the page's next tab
 
 const NAME = '冒烟 · 两套参数';
 

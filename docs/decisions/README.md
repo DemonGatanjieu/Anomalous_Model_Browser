@@ -617,15 +617,23 @@ name in use by itself. The sandbox does not write there: it could not take the f
 
 ## AD-052 — A combo card is of one thing, and the user says of what
 
-Combos were filed by what they are made of (skeleton, control, main model, LoRA). That is the software's view. Someone looking for a
-card thinks "that girl", "that ink look", "the rainy street", so those are the kinds now, with Other for the rest. The server
-cannot tell them from the file: which LoRA is loaded can be read, who the words are about cannot. It therefore asks, on the card, in
-one press, and never guesses there; an unsorted card says so and stands under Other with everything it had. (In the window that makes
-a card from a picture a guess is only a tick to take away.)
+Superseded by AD-053 on the same day, before any release. What stays: the kinds are a character, a style and a scene, at most one of each
+goes into a picture, the words of every card exactly as saved; the user says what a card is, never the server; what cannot be carried
+over or will hardly work is said before drawing and never a reason to refuse; a note is one free text, not fields.
 
-The kinds are three because those are what goes into one picture together: at most one of each, in a fixed order, the words of every
-card exactly as saved. Putting cards together makes a new thing and changes none of the cards (AD-021 stands). What cannot be carried
-over, or will hardly work, is said before drawing; it is never left out in silence, and never a reason to refuse.
+## AD-053 — A character is someone to look at and draw, not a set of parts
 
-A note is one free text, not fields for hair, age or place: what is worth remembering differs from card to card, and empty fields
-look like homework. Notes and pictures stay on this computer.
+Two needs had grown on one card. Combos save effort: a few nodes, or a model with its LoRAs, put on a canvas in one go. A character, a
+style or a scene is something one makes and returns to. With both on one card, opening a character showed a prompt, a main model and
+strengths first, which reads like a workflow. They are two pages now: Combos as it was, and Characters (设定集), where nothing speaks of
+models, prompts or the canvas; those are behind ⋯, in the combo's editor, for who wants them. The file is the same (`about` says which
+page), so a combo moves over and back with one press and no word or number changes (AD-021 stands).
+
+A picture and a name make one. Everything else is added when it is wanted, by a ＋ at the end of its row; there are no empty fields to
+fill in. The picture's prompt is sorted by AMB, not by the user: only what is surely about looks, clothes, pose, style or place goes
+there, and what could be two things is offered, never put in. An outfit or a pose may be a name alone, and the name is what is drawn.
+
+Reference pictures are for the user's eyes, and the page says so beside them. Few of the models people use here read a reference; a
+picture that seems to steer the drawing and does not is worse than none.
+
+A card keeps its own copies of its pictures. People clear their gallery, and a character without a face is lost.

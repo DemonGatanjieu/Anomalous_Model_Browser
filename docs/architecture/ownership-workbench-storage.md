@@ -468,8 +468,10 @@
 - `api/parameters.py` owns Parameter Notebook persistence and lookup.
 - `api/notebooks.py` owns combo (搭配, formerly Prompt Note) persistence and recoverable legacy copying, and
   gives Current node a combo's nodes of a type, read only. `save_notebook` with an `action` changes one thing of a file without
-  sending the rest: `rename`, `file` (`about`: character, style, scene or other; `cover_image`, an output picture, or `cover_data`,
-  a small picture of the user's), `new` (never over a file there is), `keep` (from a picture).
+  sending the rest: `rename`, `file` (`about`: character, style, scene or other; `cover_pic`, a kept picture), `new` (never over a
+  file there is), `keep` (from a picture). `api/card_pictures.py` keeps a card's own copies of its pictures (cover, references, outfits,
+  poses, styles) in `anomalous_notebooks/pictures` as WebP named by content, `GET`/`POST /anomalous/card_picture`; one no card has any
+  more goes to the Recycle Bin when a card is saved or deleted (`tests/test_card_pictures.py`).
 - `api/material_schema.py`, `api/material_assets.py`, and `api/material_store.py`
   own curated material shaping, private assets, persistence/cache, search and
   lifecycle; `api/materials.py` owns HTTP mapping and compatibility entry points.

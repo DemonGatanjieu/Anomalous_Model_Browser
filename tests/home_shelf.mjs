@@ -9,7 +9,7 @@ let shelf = {
     controls: { count: 9, items: [{ id: 'draft:park', title: { zh: '公园', en: 'Park' }, aspect: 'portrait' }] },
     words: { count: 2, items: [{ name: '雨天' }, { name: '逆光' }] },
     models: { count: 1200, items: [{ type: 'checkpoints', path_idx: 0, subfolder: '/', filename: 'a.safetensors', preview_url: '/anomalous/image?filename=a.png' }] },
-    combos: none,
+    cast: none,
     workflows: { count: 1, items: [{ filename: 'recipe_1.json', data: { name: '画猫的', presentation: null, thumbnail: null, source_image: null } }] },
     pictures: null, // that store could not be read
 };
@@ -31,19 +31,19 @@ assert.equal(says(node, 'controls', 'count'), '9');
 assert.match(tile(node, 'controls').querySelector('img').src, /draft%3Apark/);
 assert.equal(says(node, 'words', 'names'), '雨天 · 逆光');
 assert.equal(says(node, 'models', 'count'), (1200).toLocaleString());
-assert.equal(says(node, 'combos', 'none'), t('shelfNone_combos'), 'none yet: how the first comes in');
+assert.equal(says(node, 'cast', 'none'), t('shelfNone_cast'), 'none yet: how the first comes in');
 assert.equal(says(node, 'workflows', 'cover'), '画猫的', 'no picture: its name');
 assert.equal(says(node, 'pictures', 'none'), undefined, 'not read is not the same as none');
 
-for (const kind of ['controls', 'words', 'models', 'combos', 'workflows', 'pictures']) fire(tile(node, kind).querySelector('.anomalous-shelf-open'), 'click');
-assert.deepEqual(went.map(([page]) => page), ['poses', 'prompts', 'models', 'combos', 'recipes', 'gallery']);
+for (const kind of ['controls', 'words', 'models', 'cast', 'workflows', 'pictures']) fire(tile(node, kind).querySelector('.anomalous-shelf-open'), 'click');
+assert.deepEqual(went.map(([page]) => page), ['poses', 'prompts', 'models', 'cast', 'recipes', 'gallery']);
 assert.equal(went[0][1], 'draft:park', 'the library opens on the newest');
 
 // Home drawn twice in a row: the second, on screen, is brought up to date though the first already read the news.
-shelf = { ...shelf, combos: { count: 3, items: [] }, models: { count: 1200, items: [] } };
+shelf = { ...shelf, cast: { count: 3, items: [] }, models: { count: 1200, items: [] } };
 homeShelf(owner);
 ({ node } = await visit());
-assert.equal(says(node, 'combos', 'count'), '3');
+assert.equal(says(node, 'cast', 'count'), '3');
 assert.equal(says(node, 'models', 'none'), t('shelfNoCovers'), 'models never scanned: where covers come from');
 
 shelf = null;

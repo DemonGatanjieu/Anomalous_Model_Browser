@@ -1,19 +1,17 @@
 /**
- * Combos as cards of what one draws: a character, a style, a scene, or something else (the user files each, `about` in its
- * file; one never filed says nothing). What a card brings to a picture whichever way it was kept (its words, its LoRAs with
- * their strengths, the main model it is for or was tried on), several of them put together into one, a prompt cut into the
- * pieces to pick a card's words from, and the words its own pictures are found by. No DOM.
+ * What a combo brings to a picture whichever way it was kept (its words, its LoRAs with their strengths, the main model it is
+ * for or was tried on). One of a character, a style or a scene (`about` in its file, the Characters page's cards) goes into one
+ * picture with the others: put together as one combo, with what may not go well said before. Also a prompt cut into its pieces,
+ * and the words a combo's own pictures are found by. No DOM.
  */
 
 import { NONE, STRUCTURED, fixedNodes, slashes } from './combo_slots.js';
-import { isQualityTag, joinWords } from './prompt_composition.js';
+import { joinWords } from './prompt_composition.js';
 import { promptTagsOf, tagWeight } from './prompt_tags.js';
 import { nodeLoras } from './recipe_loras.js';
 
-/** What a card can be of, in the order the page shows them; those that go into one picture together are PARTS. */
+/** What a card of the Characters page can be of, in the order it shows them; any other combo is one of the Combos page. */
 export const PARTS = ['character', 'style', 'scene'];
-export const ABOUTS = [...PARTS, 'other'];
-export const aboutOf = data => (ABOUTS.includes(data?.about) ? data.about : '');
 
 export const MAIN_FOLDERS = ['checkpoints', 'diffusion_models', 'unet'];
 const TERMS = 24; // words a card's pictures are looked up by
@@ -41,6 +39,14 @@ function loraIn(node, slot, value) {
     return { path: slashes(value), strength: number(read?.strength_model), clip: /ModelOnly/.test(type) ? 0 : number(read?.strength_clip) };
 }
 
+/** The boxes of a node group its positive prompt is in: those that say so, else the only one there is. */
+export function wordSlots(structure, values) {
+    const texts = (structure?.slots || []).filter(slot => slot.kind === 'text' && !NONE.test(String(values[slot.id] ?? '')));
+    const positive = texts.filter(slot => slot.role === 'positive');
+    const plain = texts.filter(slot => !slot.role);
+    return positive.length ? positive : plain.length === 1 ? plain : [];
+}
+
 /**
  * What combo `data` brings to a picture: { main (a model as the combos keep one, or null), loras: [{ path, strength, clip }]
  * (null: as the node starts, the clip as strong as the model), words, negative, more (whether it holds nodes besides these) }.
@@ -54,21 +60,20 @@ export function partsOf(data = {}) {
     const nodes = new Map((structure.nodes || []).map(node => [node.key, node]));
     const slots = (structure.slots || []).filter(slot => !NONE.test(String(values[slot.id] ?? '')));
     const main = slots.find(slot => slot.kind === 'model' && MAIN_FOLDERS.includes(slot.folder));
-    const texts = role => slots.filter(slot => slot.kind === 'text' && (slot.role || '') === role).map(slot => String(values[slot.id]).trim());
-    const plain = texts('');
+    const texts = found => found.map(slot => String(values[slot.id]).trim());
     return {
         main: main ? modelAt(main.folder, values[main.id]) : null,
         loras: slots.filter(slot => slot.kind === 'model' && slot.folder === 'loras').map(slot => loraIn(nodes.get(slot.node), slot, values[slot.id])).filter(Boolean),
-        words: joinWords(texts('positive').length ? texts('positive') : plain.length === 1 ? plain : []),
-        negative: joinWords(texts('negative')),
+        words: joinWords([...texts(wordSlots(structure, values)), data.traits]), // `traits`: added on the Characters page (cast_cards.js)
+        negative: joinWords(texts(slots.filter(slot => slot.kind === 'text' && slot.role === 'negative'))),
         more: fixedNodes(structure).length > 0,
     };
 }
 
-/** The words of `cards` ([{ about, data }], at most one of a kind) in the order they go in: who it is, `extra`, where, how it is drawn. */
+/** The words of `cards` ([{ about, data }], at most one of a kind) in the order they go in: who it is, `extra` (a text or several), where, how it is drawn. */
 export function wordsOf(cards, extra = '') {
     const words = kind => cards.filter(card => card.about === kind).map(({ data }) => partsOf(data).words);
-    return [...words('character'), extra, ...words('scene'), ...words('style')].map(text => text.trim()).filter(Boolean);
+    return [...words('character'), ...[].concat(extra), ...words('scene'), ...words('style')].map(text => text.trim()).filter(Boolean);
 }
 
 /** `cards` as one combo: the main model is the style's, else the character's, else the scene's; a LoRA two of them have goes in once. */
@@ -114,21 +119,6 @@ export function piecesOf(prompt) {
     const sentences = /[。！？]/.test(prompt) || tags.some(tag => tag.split(/\s+/).length > 7);
     if (!sentences) return { pieces: tags, sentences };
     return { pieces: String(prompt).split(/(?<=[.!?])\s+|(?<=[。！？])\s*|\n+/).map(piece => piece.trim()).filter(Boolean), sentences };
-}
-
-// What a tag is surely about; anything else is left for the user to say.
-const ABOUT_WORDS = {
-    character: /\b(\d?(?:girls?|boys?)|solo|woman|man|hair|bangs|ponytail|twintails?|braids?|ahoge|eyes?|pupils|ears?|tail|horns?|wings?|halo|skin|freckles|mole|fangs?|dress|skirt|shirt|blouse|jacket|coat|hoodie|sweater|kimono|uniform|suit|shorts|pants|jeans|socks|thighhighs|stockings|pantyhose|shoes|boots|sandals|gloves|hat|cap|beret|hood|ribbon|bow|scarf|necktie|choker|necklace|earrings?|glasses|cape|apron|sleeves|collar|belt|armou?r)\b|[发髮眼耳裙衣帽靴鞋袜]/i,
-    style: /\b(style|artist|by \w+|illustration|painting|painterly|watercolou?r|oil|sketch|lineart|line art|ink|cel shading|shading|flat colou?rs?|pastel|impasto|anime|manga|comic|monochrome|greyscale|grayscale|photo(?:realistic|graphy)?|realistic|3d|render|pixel art|retro|cinematic|film grain|bokeh)\b|^@|[画畫]风|画風|水彩|厚涂/i,
-    scene: /\b(background|scenery|outdoors|indoors|landscape|cityscape|sky|clouds?|sun(?:set|rise|light)?|moon(?:light)?|stars?|starry|night|dusk|dawn|twilight|rain|snow|fog|mist|wind|street|road|alley|city|town|village|building|house|room|bedroom|classroom|kitchen|cafe|library|shop|station|train|bridge|window|door|stairs|forest|trees?|field|grass|garden|flowers|petals|mountains?|hill|river|lake|sea|ocean|beach|water|underwater|ruins|castle|temple|shrine|spring|summer|autumn|winter|neon lights?)\b|[街雨雪夜海山林屋窗]|背景/i,
-};
-
-/** Which card a piece of a prompt surely belongs on, '' when that is the user's to say. A quality word goes with the style. */
-export function guessAbout(piece) {
-    const { core } = tagWeight(piece);
-    if (isQualityTag(core)) return 'style';
-    const fits = PARTS.filter(kind => ABOUT_WORDS[kind].test(core));
-    return fits.length === 1 ? fits[0] : '';
 }
 
 /** The words every picture made with combo `data` carries: its prompt's pieces and its LoRAs, else its main model. */

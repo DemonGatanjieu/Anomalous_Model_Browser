@@ -74,10 +74,9 @@ export async function captureOutputThumbnail(image) {
 }
 
 /** A cover at most 720 px from a picture (a Blob or a File), as a JPEG data URL; null without a 2D canvas. */
-export async function pictureCover(blob) {
+export async function pictureCover(blob, { maxEdge = 720, quality = 0.72 } = {}) {
     const bitmap = await createImageBitmap(blob);
     try {
-        const maxEdge = 720;
         const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -85,7 +84,7 @@ export async function pictureCover(blob) {
         const context = canvas.getContext('2d');
         if (!context) return null;
         context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        return canvas.toDataURL('image/jpeg', 0.72);
+        return canvas.toDataURL('image/jpeg', quality);
     } finally {
         bitmap.close?.();
     }

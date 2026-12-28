@@ -1,12 +1,12 @@
 /**
- * Workflows, Combos and Saves as one place: three tabs in the header, where other pages have their title.
- * All three keep something to put back on the canvas. Each is a page of its own (ui_recipe_catalog.js,
+ * Workflows, Characters, Combos and Saves as one place: four tabs in the header, where other pages have their title.
+ * All of them keep something to draw with again. Each is a page of its own (ui_recipe_catalog.js, ui_cast.js,
  * ui_notebooks.js, ui_saves_list.js); the rail has one entry for them, Workflows (ui_shell_nav.js).
  */
 
 import { translate as t } from './locales.js';
 
-const TABS = [['recipes', 'recipeTitle'], ['combos', 'shellCombos'], ['saves', 'snapshotTitle']]; // page, its name's key
+const TABS = [['recipes', 'recipeTitle'], ['cast', 'shellCast'], ['combos', 'shellCombos'], ['saves', 'snapshotTitle']]; // page, its name's key
 export const WORKFLOW_PAGES = Object.freeze(TABS.map(([page]) => page));
 
 /** The tabs: `root`, and `show(page)`, which marks that tab, or hides them all for another page. */

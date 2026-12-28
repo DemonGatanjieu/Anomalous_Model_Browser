@@ -26,7 +26,7 @@ TITLES = {  # the list's words for each topic; a handbook mark without one is li
     "names": "Scanning: real names, covers and trigger words", "model_check": "Model Check: missing models put back",
     "workflows": "Workflow cards, their stages and presets", "saves": "Canvas saves (存档)",
     "job_sheet": "Job sheet (任务单): many prompts or settings, a rest between pictures",
-    "picture_workflow": "A picture's own workflow, from the gallery", "combos": "Combos: model, LoRAs and prompt together",
+    "picture_workflow": "A picture's own workflow, from the gallery", "combos": "Combos: model, LoRAs and prompt together", "characters": "Characters, styles and scenes, to draw again",
     "prompts": "Prompt Studio", "voices": "Character voices (Anomalous_TTS)", "tab": "Tab on the canvas adds the next node", "undo": "The activity log and undo",
     "light": "What it takes from the computer", "install": "Installing, and finding it after (the cube button)",
     "pages": "Every page and tool in detail", "connect_ai": "Connecting an AI app", "open": "Opening, shortcuts, updating",

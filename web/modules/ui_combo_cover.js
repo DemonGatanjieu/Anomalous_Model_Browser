@@ -1,6 +1,6 @@
 /**
- * A combo's one picture, the same wherever the combo shows: the cover the user gave it (a picture of output or one of their
- * own), else the picture it was kept from, the skeleton it loads, its main model's cover, its first LoRA's; one that is gone
+ * A combo's one picture, the same wherever the combo shows: the cover the user gave it (the card's own copy, or one from before
+ * there were any), else the picture it was kept from, the skeleton it loads, its main model's cover, its first LoRA's; one that is gone
  * gives way to the next. Also the pictures made with a combo's words, and the window to pick its cover among them.
  */
 
@@ -8,6 +8,7 @@ import { api } from '../../../scripts/api.js';
 import { MAIN_FOLDERS, partsOf, pictureTerms } from './combo_cards.js';
 import { STRUCTURED } from './combo_slots.js';
 import { modelInFolder } from './model_names.js';
+import { keepPicture } from './cast_from_picture.js';
 import { fileCombo } from './image_keep.js';
 import { json } from './http_json.js';
 import { translate as t } from './locales.js';
@@ -27,6 +28,12 @@ function poseUrl(value) {
     return api.apiURL(`/view?${new URLSearchParams({ filename: path.slice(cut + 1), subfolder: cut < 0 ? '' : path.slice(0, cut), type: 'input' })}`);
 }
 
+/** A picture card_pictures.py keeps for a card, by its name. */
+export const keptPictureUrl = name => `/anomalous/card_picture?${new URLSearchParams({ name })}`;
+
+/** What cast_from_picture.js keepPicture takes of a picked picture, one of output or a file of the user's. */
+export const pickedPicture = async ({ image, file }) => (image ? { image } : { data: await pictureCover(file, { maxEdge: 1600, quality: 0.9 }) });
+
 /** The output picture that stands for `data`, null when none does. */
 export const outputPictureOf = data => [data.cover_image, data.cover_data ? null : data.source_image].find(image => image?.filename) || null;
 
@@ -37,7 +44,7 @@ function candidates(data, index) {
     const pose = data.pose_image || (data.structure?.nodes || []).flatMap(node => node.widgets || []).map(([, value]) => value).find(value => typeof value === 'string' && POSE_FILE.test(value));
     const refs = data.model_refs || (index ? partsOf(data).loras.map(lora => ['loras', lora.path]) : []);
     const output = image => (image?.filename ? { url: outputThumbnail(image), still: true } : null);
-    return [output(data.cover_image), data.cover_data && { url: data.cover_data }, output(data.source_image), pose && { url: poseUrl(pose), pose: true },
+    return [data.cover_pic && { url: keptPictureUrl(data.cover_pic), still: true }, output(data.cover_image), data.cover_data && { url: data.cover_data }, output(data.source_image), pose && { url: poseUrl(pose), pose: true },
         ...[data.cover, ...whole, ...refs.map(([folder, path]) => modelInFolder(index, path, folder)?.preview_url)].map(url => url && { url })].filter(Boolean);
 }
 
@@ -65,12 +72,11 @@ export async function picturesWith(data, signal) {
     return (await json('/anomalous/gallery_images?' + new URLSearchParams([['limit', MADE_SHOWN], ...terms.map(term => ['term', term])]), { signal })).images || [];
 }
 
-/** Opens the window for the cover of combo `note`, `own` (a promise) its pictures first; `changed({ cover_image, cover_data })` once it is kept. */
+/** Opens the window for the cover of combo `note`, `own` (a promise) its pictures first; `changed(what of its data)` once it is kept. */
 export function pickComboCover(note, own, changed) {
     pickCover({ name: note.name, own, ownTitle: t('deckMade'), async take({ image, file }) {
-        const change = image ? { cover_image: { type: 'output', filename: image.filename, subfolder: image.subfolder || '' }, cover_data: '' }
-            : { cover_image: null, cover_data: await pictureCover(file) };
-        await fileCombo(note.filename, image ? { cover_image: change.cover_image } : { cover_data: change.cover_data });
-        changed(change);
+        const change = { cover_pic: await keepPicture(await pickedPicture({ image, file })), cover_image: image ? { type: 'output', filename: image.filename, subfolder: image.subfolder || '' } : null };
+        await fileCombo(note.filename, change);
+        changed({ ...change, cover_data: '' });
     } });
 }

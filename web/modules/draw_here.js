@@ -1,5 +1,5 @@
 /**
- * Drawing from Home's box (ui_home_draw.js) and from cards put together (ui_combo_tray.js): the user's words, and a draft or a
+ * Drawing from Home's box (ui_home_draw.js) and from an opened card (ui_cast_draw.js): the user's words, and a draft or a
  * pose when they put one in, or the LoRAs of the cards, become a picture on a model or a workflow of theirs, with no AI app and no canvas to know. A model draws with AMB's one-pass example for its
  * family (api/draw_here.py); a saved workflow and the canvas in front draw as they are. Each run is made on a graph of its own
  * (detached_graph.js), so the open canvas and its seeds stay; the picture carries the whole workflow as any other does.

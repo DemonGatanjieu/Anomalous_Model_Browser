@@ -12,7 +12,7 @@ import threading
 from aiohttp import web
 from .node_context import combo_node_contexts, compatible_node_types, extract_named_values
 import folder_paths
-from . import sandbox
+from . import card_pictures, sandbox
 from .store_changes import StoreChanges
 from .mcp_combo_view import ComboIndex
 from .engine_combo_lookup import fixed_model_refs, model_combos
@@ -221,9 +221,9 @@ def _note_filename(value):
 
 
 # What a combo is a card of, as the user filed it (web/modules/combo_cards.js); one never filed says nothing.
-ABOUTS = ("character", "style", "scene", "other")
+PARTS = ("character", "style", "scene")  # those of the Characters page; `other` was taken off it again
+ABOUTS = (*PARTS, "other")
 NOTE_SHOWN = 160
-_OWN_COVER = re.compile(r"data:image/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]{1,600000}")  # a picture of the user's, made small by the page
 _POSE_PICTURE = ("amb_pose_", "amb_depth_")  # what the control library rendered into the input folder (pose_render.py)
 
 
@@ -242,7 +242,8 @@ def _pose_picture(structure):
 def _card(note):
     data = note["data"]
     structure = data.get("structure")
-    info = {key: data[key] for key in ("kind", "timestamp", "tags", "source_image", "cover_image", "cover_data") if data.get(key)}
+    info = {key: data[key] for key in ("kind", "timestamp", "tags", "source_image", "cover_pic", "cover_image", "cover_data") if data.get(key)}
+    info.update({kind: len(items) for kind in card_pictures.ITEMS if (items := card_pictures.items_of(data, kind))})
     info["about"] = data["about"] if data.get("about") in ABOUTS else ""
     if isinstance(data.get("note"), str) and data["note"].strip():
         info["note"] = data["note"].strip().splitlines()[0][:NOTE_SHOWN]
@@ -418,10 +419,29 @@ def _forget_entry(filename):
     _cache.pop(filename, None)
 
 
+def _before(directory, path):
+    """The card in `path` as it is now, for _let_go; {} when no card here has pictures, or it is a new one or cannot be read."""
+    try:
+        return _read_notebook(path) if os.path.isdir(os.path.join(directory, card_pictures.FOLDER)) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _let_go(directory, had, has=None):
+    """Of the pictures a card `had`, those neither it (`has`) nor another card has any more go to the Recycle Bin."""
+    gone = card_pictures.names_in(had) - card_pictures.names_in(has or {})
+    if gone:
+        card_pictures.drop(directory, gone.difference(*(card_pictures.names_in(note["data"]) for note in _list_notebooks())))
+
+
 def _save_notebook(filename, data):
     with _notebooks_lock:
-        atomic_write_json(resolve_within(get_notebooks_dir(), filename), data, MAX_NOTEBOOK_BYTES)
+        directory = get_notebooks_dir()
+        path = resolve_within(directory, filename)
+        had = _before(directory, path)
+        atomic_write_json(path, data, MAX_NOTEBOOK_BYTES)
         _forget_entry(filename)
+        _let_go(directory, had, data)
 
 
 def _new_combo(data, name):
@@ -470,22 +490,17 @@ def _combo_name(payload):
 
 
 def _filed(payload):
-    """What the Combos page changes on a card without opening it: what it is a card of, its cover (a picture of output, or one of
-    the user's own as a data URL)."""
+    """What the pages change on a card without opening it: what it is a card of, its cover (`cover_pic`: the card's own copy of a
+    picture, card_pictures.py; `cover_image`: the picture of output it was made from, when it was one)."""
     changes = {}
     if "about" in payload:
         if payload["about"] not in ABOUTS:
             raise ValueError("Invalid combo kind")
         changes["about"] = payload["about"]
-    if "cover_image" in payload:
-        changes["cover_image"] = _normalise_source_image(payload["cover_image"])
-        if not changes["cover_image"]:
+    if "cover_pic" in payload:
+        if not card_pictures.path_of(get_notebooks_dir(), payload["cover_pic"]):
             raise ValueError("Invalid cover")
-        changes["cover_data"] = ""
-    elif "cover_data" in payload:
-        if not isinstance(payload["cover_data"], str) or not _OWN_COVER.fullmatch(payload["cover_data"]):
-            raise ValueError("Invalid cover")
-        changes.update(cover_data=payload["cover_data"], cover_image=None)
+        changes.update(cover_pic=payload["cover_pic"], cover_image=_normalise_source_image(payload.get("cover_image")), cover_data="")
     if not changes:
         raise ValueError("Nothing to change")
     return changes
@@ -538,11 +553,14 @@ async def api_save_notebook(request):
 
 def _delete_notebook(filename):
     with _notebooks_lock:
-        path = resolve_within(get_notebooks_dir(), filename)
+        directory = get_notebooks_dir()
+        path = resolve_within(directory, filename)
         if not os.path.isfile(path):
             raise FileNotFoundError(path)
+        had = _before(directory, path)
         move_to_trash(path)
         _forget_entry(filename)
+        _let_go(directory, had)
 
 
 async def api_delete_notebook(request):
@@ -559,3 +577,22 @@ async def api_delete_notebook(request):
         return web.json_response({"status": "error", "message": "Notebook not found"}, status=404)
     except OSError:
         return web.json_response({"status": "error", "message": "Could not delete notebook"}, status=500)
+
+
+async def api_card_picture(request):
+    """GET /anomalous/card_picture?name=: a picture a card keeps as its own; its name changes with what it shows."""
+    path = card_pictures.path_of(get_notebooks_dir(), request.query.get("name"))
+    if not path:
+        return web.json_response({"message": "Picture not found"}, status=404)
+    return web.FileResponse(path, headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
+async def api_keep_card_picture(request):
+    """POST /anomalous/card_picture {image: {filename, subfolder}} or {data: data URL} -> {name}."""
+    try:
+        wanted = await request.json()
+        return web.json_response({"name": await asyncio.to_thread(card_pictures.keep, get_notebooks_dir(), wanted if isinstance(wanted, dict) else {})})
+    except FileNotFoundError:
+        return web.json_response({"message": "Picture not found"}, status=404)
+    except ValueError as error:
+        return web.json_response({"message": str(error)}, status=400)

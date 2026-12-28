@@ -21,7 +21,8 @@ export const PAGE_ICONS = {
     combos: icon('<path d="M12 3.8 20 8l-8 4.2L4 8z"/><path d="m4 12 8 4.2 8-4.2"/><path d="m4 16 8 4.2 8-4.2"/>'),
     prompts: icon('<path d="M10 12.5H5.5A1.5 1.5 0 0 1 4 11V8.5A1.5 1.5 0 0 1 5.5 7h3A1.5 1.5 0 0 1 10 8.5V14a4 4 0 0 1-4 4"/><path d="M20 12.5h-4.5A1.5 1.5 0 0 1 14 11V8.5A1.5 1.5 0 0 1 15.5 7h3A1.5 1.5 0 0 1 20 8.5V14a4 4 0 0 1-4 4"/>'),
     voices: icon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
-    // Not rail entries: Combos and Saves are tabs of Workflows (ui_workflow_tabs.js).
+    // Not rail entries: Characters, Combos and Saves are tabs of Workflows (ui_workflow_tabs.js).
+    cast: icon('<rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><circle cx="12" cy="9.5" r="2.6"/><path d="M7.5 17c.6-2.4 2.3-3.7 4.5-3.7s3.9 1.3 4.5 3.7"/>'),
     saves: icon('<rect x="8" y="3.5" width="12.5" height="12.5" rx="2.5"/><path d="M16 19.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V10A1.5 1.5 0 0 1 5 8.5"/><path d="M14.25 7v6M11.25 10h6"/>'),
     poses: icon('<circle cx="12" cy="5" r="2"/><path d="M12 7.5v6.5M6.5 11l5.5-1.5 4.5-4M12 14l-3.5 6.5M12 14l3.5 6.5"/>'),
 };

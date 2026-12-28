@@ -400,7 +400,6 @@ export async function exerciseModules(page, shell, check) {
     await page.evaluate(() => window.anomalousBrowserInstance.show({page:'combos'}));
     const kept = page.locator('.anomalous-combo-card').filter({hasText:'挥手问候'});
     await kept.waitFor();
-    assert.equal(await kept.locator('.anomalous-combo-kind').textContent(),'归类');
     await page.waitForFunction(() => document.querySelector('.anomalous-combo-cover.is-pose img')?.naturalWidth > 0);
     await check('.anomalous-combo-grid');
     const file = await page.evaluate(async () => (await (await fetch('/anomalous/notebooks?summary=1')).json()).notebooks

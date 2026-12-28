@@ -63,11 +63,7 @@ const missing = name => !card(name).querySelector('.amb-combo-item-missing').hid
 assert.ok(missing('gone'), 'a model this computer lacks says so');
 assert.ok(!missing('城堡') && !missing('墨线'), 'one it has says nothing');
 
-// What it is of, said in one press; the note and the strength go into the file as they are written.
-const kinds = () => owner.nbEditor.querySelectorAll('.amb-combo-about-kind').map(kind => kind.getAttribute('aria-checked'));
-assert.deepEqual(kinds(), ['false', 'false', 'false', 'false'], 'one never sorted has none marked');
-await press(owner.nbEditor.querySelector('.amb-combo-about-kinds'), t('comboKind_scene'));
-assert.deepEqual([data.about, ...kinds()], ['scene', 'false', 'false', 'true', 'false']);
+// The note and the strength go into the file as they are written.
 const note = owner.nbEditor.querySelector('.amb-combo-note');
 note.value = '下雨的山村';
 fire(note, 'input');

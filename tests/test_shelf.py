@@ -83,9 +83,9 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual([found["count"], [item["filename"] for item in found["items"]]], [6, ["out5.png", "out4.png", "out3.png", "out2.png"]])
 
     def test_one_store_that_cannot_be_read(self):
-        with mock.patch.dict(shelf.KINDS, {"combos": mock.Mock(side_effect=OSError("gone"))}), self.assertLogs(shelf.__name__, "WARNING"):
+        with mock.patch.dict(shelf.KINDS, {"cast": mock.Mock(side_effect=OSError("gone"))}), self.assertLogs(shelf.__name__, "WARNING"):
             found = shelf.shelf()
-        self.assertIsNone(found["combos"])
+        self.assertIsNone(found["cast"])
         self.assertEqual(found["models"], {"count": 0, "items": []})
 
 

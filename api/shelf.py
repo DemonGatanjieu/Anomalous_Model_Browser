@@ -1,6 +1,6 @@
 """What the user has gathered, for Home's shelf (web/modules/ui_home_shelf.js): how many drafts and poses, saved prompts,
-models, combos, workflows and pictures there are, and the latest few of each for their covers, in the shape their own
-lists give. GET /anomalous/shelf: {controls, words, models, combos, workflows, pictures}, each {count, items}, or null
+models, cards of characters, styles and scenes, workflows and pictures there are, and the latest few of each for their covers, in the shape their own
+lists give. GET /anomalous/shelf: {controls, words, models, cast, workflows, pictures}, each {count, items}, or null
 when that store cannot be read (the others still come). Only a read, and only of names and those few files."""
 import asyncio
 import logging
@@ -77,9 +77,12 @@ def models():
     return {"count": len(files), "items": _first(sorted(files.values(), key=lambda row: -row[0]), read)}
 
 
-def combos():
+def cast():
+    """The cards of the Characters page, the characters first."""
     folder = notebooks.get_notebooks_dir()
-    notes = sorted(notebooks._list_notebooks({}), key=lambda note: -os.path.getmtime(os.path.join(folder, note["filename"])))
+    notes = [note for note in notebooks._list_notebooks({}) if note["data"].get("about") in notebooks.PARTS]
+    notes.sort(key=lambda note: -os.path.getmtime(os.path.join(folder, note["filename"])))
+    notes.sort(key=lambda note: note["data"]["about"] != "character")
     return {"count": len(notes), "items": _first(notes, notebooks._card)}
 
 
@@ -102,7 +105,7 @@ def pictures():
     return {"count": len(images), "items": images[:KEEP]}
 
 
-KINDS = {"controls": controls, "words": words, "models": models, "combos": combos, "workflows": workflows, "pictures": pictures}
+KINDS = {"controls": controls, "words": words, "models": models, "cast": cast, "workflows": workflows, "pictures": pictures}
 
 
 def shelf():

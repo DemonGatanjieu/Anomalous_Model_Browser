@@ -3,6 +3,8 @@
 import os
 import re
 
+from .card_pictures import items_of
+
 
 def _excerpt(text, limit):
     text = str(text or "").strip()
@@ -40,10 +42,16 @@ def _controls(node, slot, linked):
     return controls
 
 
+# What a character has several of, by the word an AI reads it under (web/modules/cast_cards.js keeps them).
+SHEET_SHOWN = 12
+SHEET = {"outfits": "outfits", "poses": "poses", "looks": "styles"}
+
+
 def _search_text(note):
     data = note["data"]
     # All node model slot paths (including their basenames) are already in values.
-    fields = [note["name"], data.get("note"), data.get("promptEn"), *(data.get("values") or {}).values()]
+    fields = [note["name"], data.get("note"), data.get("promptEn"), data.get("traits"), *(data.get("values") or {}).values(),
+              *(item.get(key) for kind in SHEET.values() for item in items_of(data, kind) for key in ("name", "words"))]
     if data.get("kind") != "nodes":
         fields.extend([_model_name(data.get("mainModel")), *map(_model_name, data.get("loras") or [])])
     return " ".join(str(value or "") for value in fields).lower()
@@ -71,9 +79,13 @@ class ComboIndex:
 
 
 def _filed(data):
-    """What the user made it a card of (a character, a style, a scene) and wrote down about it."""
+    """What the user made it a card of (a character, a style, a scene) and wrote down about it; a character's outfits, poses and
+    styles, each a name and the words that go into the prompt for it."""
     about = data.get("about")
-    return {**({"card_of": about} if about in ("character", "style", "scene") else {}), **({"note": _excerpt(data["note"], 400)} if data.get("note") else {})}
+    sheet = {word: [{"name": item.get("name") or "", "words": _excerpt(item.get("words") or ("" if kind == "styles" else item.get("name")), 200)}
+                    for item in items_of(data, kind)[:SHEET_SHOWN]] for word, kind in SHEET.items()} if about == "character" else {}
+    return {**({"card_of": about} if about in ("character", "style", "scene") else {}), **({"note": _excerpt(data["note"], 400)} if data.get("note") else {}),
+            **({"traits": _excerpt(data["traits"], 400)} if data.get("traits") else {}), **{word: items for word, items in sheet.items() if items}}
 
 
 def combo_view(note, *, controls=True):

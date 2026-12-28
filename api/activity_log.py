@@ -28,6 +28,8 @@ MAX_VALUE_CHARS = 400
 MAX_CHANGE_CHARS = 2000  # a before/after value: room for a whole prompt, so its receipt can compare tags
 DIFF_CONTEXT_CHARS = 60  # kept before the first difference of a long before/after pair
 MAX_CHANGES = 60
+SAVES_ITSELF = {'note_save'}  # a combo or a character's card does, at every change
+SAME_SITTING = 15 * 60  # seconds in which such saves of one thing stay one line
 
 # Write routes worth a line in the log → the action id the browser has words for. Scans are
 # recorded when they end, with what they found (api/scan_report.py), not here.
@@ -138,7 +140,7 @@ def _short_values(item, keys):
 
 
 def add_entry(source, action, target='', detail=None):
-    """Append one entry (newest first) and save. Returns the entry."""
+    """Append one entry (newest first) and save; one more save of what saves itself moves the line it has. Returns the entry."""
     entry = {
         'id': uuid.uuid4().hex[:12],
         'time': time.time(),
@@ -150,6 +152,9 @@ def add_entry(source, action, target='', detail=None):
         entry['detail'] = detail
     with _lock:
         entries = _load()
+        last = entries[0] if entries else {}
+        if action in SAVES_ITSELF and all(last.get(key) == entry[key] for key in ('source', 'action', 'target')) and entry['time'] - last.get('time', 0) < SAME_SITTING:
+            entries.pop(0)
         entries.insert(0, entry)
         _trim(entries)
         atomic_write_json(log_path(), entries)

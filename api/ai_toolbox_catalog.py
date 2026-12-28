@@ -37,10 +37,11 @@ def _combos():
     for note in _list_notebooks():
         data = note.get("data") or {}
         combo, loras = mcp_tools.combo_view(note)
+        own, main = data.get("cover_pic"), data.get("mainModel")
         out.append({"name": combo["name"], "model": combo["main_model"], "loras": loras[:12], "base": combo.get("base_model") or "",
                     "prompt": combo["prompt"], "structure": data.get("kind") == "nodes",
-                    "cover": (data.get("mainModel") or {}).get("preview_url") or "" if isinstance(data.get("mainModel"), dict) else "",
-                    "image": next((image for image in (data.get("cover_image"), data.get("source_image")) if isinstance(image, dict)), None)})
+                    "cover": f"/anomalous/card_picture?name={own}" if own else main.get("preview_url") or "" if isinstance(main, dict) else "",
+                    "image": None if own else next((image for image in (data.get("cover_image"), data.get("source_image")) if isinstance(image, dict)), None)})
     return out
 
 

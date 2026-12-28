@@ -28,7 +28,7 @@ import { exerciseCards } from '../tests/ui_smoke/cards.mjs';
 import { exercisePackReader } from '../tests/ui_smoke/pack_reader.mjs';
 import { exerciseWorkflowCompare } from '../tests/ui_smoke/workflow_compare.mjs';
 import { exerciseComfyWorkflows } from '../tests/ui_smoke/comfy_workflows.mjs';
-import { exerciseWorkflowPage, exerciseComboCards } from '../tests/ui_smoke/workflow_page.mjs';
+import { exerciseWorkflowPage, exerciseCast } from '../tests/ui_smoke/workflow_page.mjs';
 import { exerciseGalleryVeils, exerciseModelVeils, exerciseScanWall } from '../tests/ui_smoke/veils.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -498,7 +498,7 @@ async function exercise(page, origin, plugin, state) {
     await step('poses/verified-auto-wire', () => exerciseWiring(page, shell, origin));
     await step('canvas/tab', () => exerciseTab(page, { check }, plugin));
     await step('ai/pack-reader', () => exercisePackReader(page, { rail, check }, plugin, origin));
-    await step('workflows/combos', () => exerciseComboCards(page, { check }));
+    await step('workflows/cast', () => exerciseCast(page, { check }));
     await step('workflows/page', () => exerciseWorkflowPage(page, { shell, check })); // these three last: they leave canvases a reload would ask about
     await step('workflows/comfy', () => exerciseComfyWorkflows(page, { rail, check }, plugin));
     await step('workflows/compare', () => exerciseWorkflowCompare(page, { shell, check }));

@@ -38,6 +38,17 @@ class ActivityLogTests(unittest.TestCase):
         activity_log.clear()
         self.assertEqual(json.loads(Path(self.path).read_text()), [])
 
+    def test_a_card_that_saves_itself_stays_one_line(self):
+        for target in ('girl', 'girl', 'boy', 'girl', 'girl'):
+            newest = activity_log.add_entry('file', 'note_save', target)
+        self.assertEqual([e['target'] for e in activity_log.list_entries()], ['girl', 'boy', 'girl'])
+        self.assertEqual(activity_log.list_entries()[0]['id'], newest['id'])
+        with mock.patch.object(activity_log.time, 'time', return_value=newest['time'] + activity_log.SAME_SITTING):
+            activity_log.add_entry('file', 'note_save', 'girl')
+        activity_log.add_entry('file', 'note_delete', 'girl')
+        activity_log.add_entry('file', 'note_delete', 'girl')
+        self.assertEqual(len(activity_log.list_entries()), 6, 'later, and anything else, is a line of its own')
+
     def test_log_stays_under_its_byte_limit(self):
         with mock.patch.object(activity_log, 'MAX_LOG_BYTES', 20_000):
             for index in range(200):

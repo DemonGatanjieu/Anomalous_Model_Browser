@@ -131,12 +131,23 @@ A workflow short of a node or two needs no searching and wiring: click its last 
 
 In text boxes Tab stays as it is. To turn it off: **Settings → Look & Interaction → Canvas: Tab and right-click menu**, first line.
 
+<!-- guide:characters -->
+### Characters: keep someone you like
+
+The second tab of **Workflows**. Pick a picture, give a name, and they are there; **traits** such as hair and eyes are found in the picture, and you can change them.
+
+- Open one to see them large, with **outfits**, **poses** and **styles** beside. Choose one of each, add a few words at the foot, and press **Draw**: the picture appears on the left.
+- Add outfits and poses as you think of them: press **+**; a name alone will do and is what is drawn. Pick a picture and its words about it are filled in.
+- **References** are for you to look at; drawing goes by the traits. For a face that stays the same you still need that character's own LoRA.
+- **Styles** and **scenes** are kept the same way. Open a scene and choose **Who is here?** to draw it.
+- Covers and references are copies of their own, so clearing the gallery does not lose them. With a picture you like, **Keep it** makes it the cover, an outfit or a pose.
+
+The prompt, models and strengths are under **⋯** at the top right, **What is inside**; you rarely need them. A combo that is really a character comes over from its card's **⋯**, nothing in it changed.
+
 <!-- guide:combos -->
 ### Combos
 
 Select those nodes on the canvas, right-click → **AMB** → **Save as combo**, and keep them as a card beside the canvas. Press **Put on canvas** (or drag the card) to lay out the wired node group wherever you click without altering existing nodes.
-
-Easier still is to keep cards of a **character**, a **style** and a **scene**: on the Combos page press **Card from a picture**, pick a picture you like, tick the words of that character and save them. With a few cards gathered, **Pick** one of each, add what they are doing, and press **Draw**. The combos you had are under **Other**; press **Sort** on a cover to say what it is.
 
 Need several LoRAs on an existing loader? **Current node → Add a LoRA** lets you click multiple LoRA cards in `1 · 2 · 3` order and wires the whole chain (or an rgthree / Easy-Use LoRA stack) in one `Ctrl+Z` step.
 
@@ -186,7 +197,7 @@ Every page has an icon on the left rail; when docked beside the canvas, drag the
 
 <p align="center"><img src="../images/en-home.webp" width="820" alt="Home: a box to write what to draw, and what you have gathered"></p>
 
-**What shall we draw?** on top: write a sentence, in any language, and press **Draw it**: the picture appears below, with no AI and nothing to wire. A draft can go in the box too, and the picture follows its layout. **Hand to AI** gives the same sentence to your AI. For someone new, **Getting started** comes next: five steps to the first picture, each ticked by what really happened, one press each or **Let an AI finish it**; done, it is gone (the last line of Home and Settings → Backup & Help bring it back). Then **What I have gathered**: your drafts and poses, prompts, models, combos, workflows and pictures, with how many and the latest few; press one to use it again. **+ Import models** is beside it, and model files dropped anywhere on Home are imported too. Last, recent AI tasks and the latest activity.
+**What shall we draw?** on top: write a sentence, in any language, and press **Draw it**: the picture appears below, with no AI and nothing to wire. A draft can go in the box too, and the picture follows its layout. **Hand to AI** gives the same sentence to your AI. For someone new, **Getting started** comes next: five steps to the first picture, each ticked by what really happened, one press each or **Let an AI finish it**; done, it is gone (the last line of Home and Settings → Backup & Help bring it back). Then **What I have gathered**: your drafts and poses, prompts, models, characters, workflows and pictures, with how many and the latest few; press one to use it again. **+ Import models** is beside it, and model files dropped anywhere on Home are imported too. Last, recent AI tasks and the latest activity.
 
 #### Control Library
 
@@ -196,7 +207,7 @@ Poses, depth maps and composition drafts, read from your pictures too (**Poses**
 
 #### Activity
 
-Everything Anomalous changed, grouped by day: canvas edits (before → after node values, added/removed nodes, opened workflows, links to AI tasks) and file operations (models, covers, workflows, combos, prompts, images, audio). **Find on canvas** jumps straight to the node; canvas changes offer **Undo** while still current. Your manual canvas edits are not listed.
+Everything Anomalous changed, grouped by day: canvas edits (before → after node values, added/removed nodes, opened workflows, links to AI tasks) and file operations (models, covers, workflows, combos, characters, prompts, images, audio). **Find on canvas** jumps straight to the node; canvas changes offer **Undo** while still current. Your manual canvas edits are not listed.
 
 #### Models
 
@@ -216,9 +227,13 @@ Every task at the left (the ones waiting for you first), at the right the conver
 
 **Examples & templates** (AMB picks, including `Anima · blurred background, only the character redrawn`, and a ComfyUI templates tab) and **Saves** at the top, followed by saved workflow cards (press one for its details; **Open in New Canvas** or **Append to Canvas** at its foot, `⋯` for **Hand to AI**, Name and cover, Copy to ComfyUI, Pack it for others, Delete), then the workflows **Saved in ComfyUI**. Details open under **← All workflows** on five pages, **Read, Values, All pictures, Versions and Compare**: the first two keep the pictures at the left and have the same **preset cards** (what each changes, in words; press one and the page follows it), Values also has the **structure flow diagram**, every node's values, changed with a press, Versions compares and restores, Compare puts sets of values side by side from the same seed. `.zip` **recipe packages**, and **Share and import** (share codes, files, pictures; drag-and-drop works too).
 
+#### Characters
+
+**Characters**, **styles** and **scenes** as large pictures with a name. An opened one has its picture and references on the left, traits and a note on the right, and below a row of small pictures each for outfits, poses, styles and scenes; choose, write a few words at the foot and draw. It says beforehand when a model is missing or a LoRA is for another base. **⋯** has the prompt and models, Put on canvas, Hand to AI, what kind of card it is, and Delete (to the Recycle Bin).
+
 #### Combos
 
-One card keeps one thing: a **character**, a **style**, a **scene** or something **else**, with its prompt, main model, LoRAs and their strengths. **Pick** one of each of the first three and they line up at the bottom as one picture: add a few words, change what draws, then **Draw** or **Put on canvas** (a newly wired node group; existing nodes are never touched). It says beforehand when a LoRA is for another base than the model, or a model is missing. **Card from a picture** makes one from the words and LoRAs you tick in a picture you made. An opened card has its cover and the pictures made with it on the left, your note, the prompt and the models on the right; changes save themselves, and the name is changed in place.
+To save effort: a few nodes you picked, or a prompt with its main model, LoRAs and their strengths, kept as a card; **Put on canvas** lays them out as a newly wired node group, and existing nodes are never touched. An opened card has its cover and the pictures made with it on the left, your note, the prompt and the models on the right; changes save themselves, and the name is changed in place. One that is really a character, a style or a scene goes to **Characters** from its **⋯**.
 
 #### Prompts
 
@@ -228,7 +243,7 @@ Prompt Studio—full page or docked **Beside the canvas**. Edits selected prompt
 
 With [Anomalous_TTS](https://github.com/DemonGatanjieu/Anomalous_TTS): import GPT-SoVITS characters, click any character card's avatar to set a square cover from the gallery or your computer, assign reference clips per emotion, tune pronunciations, write multi-line scripts under Voice-over, and browse generated clips in the audio gallery.
 
-The rail is the places to go, always the same seven: Home, Models, Gallery, Workflows, Prompts, Poses and the AI workbench; **Voices** joins them once Anomalous_TTS is installed. **Combos** and **Saves** are tabs of Workflows, and the activity is at the foot of Home (**View all**). The tools are where you need them:
+The rail is the places to go, always the same seven: Home, Models, Gallery, Workflows, Prompts, Poses and the AI workbench; **Voices** joins them once Anomalous_TTS is installed. **Characters**, **Combos** and **Saves** are tabs of Workflows, and the activity is at the foot of Home (**View all**). The tools are where you need them:
 
 * **Current node** (formerly Node Assistant): select a node and open Anomalous, or press the node's name in its header. It inspects the selected canvas node's model, swaps models from visual cards, inserts one or **multiple numbered LoRAs** at once (as standard chained nodes or into an rgthree Power Lora Loader / Easy-Use stack), and lists the values saved for it in workflows, combos, gallery pictures or by you: each card says which values differ, one press puts them in. On a prompt node it lists **saved prompts** instead, those of the Prompts page too, with their words: **Use this one** puts one in, with Undo. The stage and upstream model appear below the node title. Expand other contexts or search to find sets from another stage, base model, acceleration setup or prompt role.
 * **Model Check** (formerly Model Doctor): a bar over the canvas when a workflow lacks a model, and a button at the top of Workflows. It says what it found in one sentence first, then lists what needs you; puts renamed or moved local files back as a workflow opens when they match its SHA-256 fingerprints, and the models you chose by hand for that workflow before (a bar says so, with Undo; **Settings → Workflows & Tools → Put found models back when a workflow opens**) (written by this plugin: **Settings → Workflows & Tools → Record model fingerprints in workflows**, on by default); without fingerprints, offers a file of the same name for you to confirm. Downloads come from Civitai by fingerprint, the workflow's own links or ComfyUI-Manager's model list. [The full rules](model-check-rules.en.md).
@@ -250,6 +265,6 @@ The rail is the places to go, always the same seven: Home, Models, Gallery, Work
 
 **Network:** Civitai scanning and Google prompt translation require network access (when `civitai.com` is unreachable, the plugin tries `civitai.red` automatically; **Offline** scan works without internet and reads base models from file headers). For Hugging Face downloads in mainland China, enable **Settings → Models & Network → Model downloads → Hugging Face mirror (`hf-mirror.com`)**. Daily browsing of models, gallery, workflows, saves and combos requires **no network**.
 
-**Backups:** **Settings → Backup & Help → Export** packs your saved workflows, presets, canvas saves, combos, prompts, node values, and custom model names/notes/covers into a single `.zip` for cloud drives or a move to another PC. **Import** never deletes anything: a file that differs from the backup's stays unless you choose to take the backup's (yours then goes to the Recycle Bin). A backup also lists your models with their fingerprints, so on a new computer the missing ones can be looked up and downloaded again. Data lives under `workflows/anomalous_*` inside your ComfyUI `user` folder.
+**Backups:** **Settings → Backup & Help → Export** packs your saved workflows, presets, canvas saves, combos, characters (with their pictures), prompts, node values, and custom model names/notes/covers into a single `.zip` for cloud drives or a move to another PC. **Import** never deletes anything: a file that differs from the backup's stays unless you choose to take the backup's (yours then goes to the Recycle Bin). A backup also lists your models with their fingerprints, so on a new computer the missing ones can be looked up and downloaded again. Data lives under `workflows/anomalous_*` inside your ComfyUI `user` folder.
 
 **Sandbox:** **Settings → Backup & Help → Enter the sandbox** to try things without keeping them: what you save goes to a copy, thrown away when you leave; changes to model files, downloads and settings are refused while you are inside.

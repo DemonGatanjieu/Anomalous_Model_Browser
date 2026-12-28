@@ -125,7 +125,7 @@ export function modelComboSection(owner, model) {
                 status.textContent = t('modelComboGone');
                 return;
             }
-            await owner.openCombo(note, async (edited) => {
+            await owner.openCombo(note, { returnToModel: async (edited) => {
                 if (!visible()) return;
                 let target = trigger;
                 if (edited) {
@@ -144,7 +144,7 @@ export function modelComboSection(owner, model) {
                 if (document.activeElement !== target || !visible()) return;
                 pane.scrollTop = scrollTop;
                 if (edited) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-            }, modelName);
+            }, modelName });
         } catch (error) {
             if (!signal.aborted && visible()) status.textContent = error.message;
         }

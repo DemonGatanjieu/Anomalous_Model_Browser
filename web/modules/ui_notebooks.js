@@ -1,12 +1,14 @@
 /**
- * The Combos page (搭配) as a workspace over the current page, filling it like Workflows: the
+ * The Combos page (搭配) as a workspace over the current page, filling it like Workflows, and the frame it shares with the
+ * Characters page (ui_cast.js): the
  * list of combos (ui_combos.js), or one combo in its editor (ui_notebook_editor.js) under the bar
- * a workflow's details have: Back to its source (the list or the invoking model card; Esc presses
+ * a workflow's details have: Back to its source (the list, the invoking model card or the opened character; Esc presses
  * it), its name (ui_combo_head.js), then Put on canvas and ⋯ (hand to AI, delete, asked once) at the right;
  * saving and deleting a combo (the files under workflows/anomalous_notebooks, which the
  * code still calls notebooks: combos were Prompt Notes before).
  */
 
+import { isCast } from './cast_cards.js';
 import { translate as t } from './locales.js';
 import { modelNameSwitch } from './ui_model_name_switch.js';
 import { renderComboList } from './ui_combos.js';
@@ -66,41 +68,53 @@ function buildComboWorkspace(owner) {
     owner.comboList.className = 'anomalous-combo-page';
     owner.nbEditor = document.createElement('div');
     owner.nbEditor.className = 'anomalous-nb-editor';
-    body.append(owner.comboList, owner.nbEditor);
+    owner.castPage = document.createElement('div');
+    owner.castPage.className = 'anomalous-combo-page';
+    owner.castSheet = document.createElement('div');
+    owner.castSheet.className = 'amb-cast-opened';
+    body.append(owner.comboList, owner.nbEditor, owner.castPage, owner.castSheet);
     container.append(owner.comboHeader, body);
     owner.nbPanel.appendChild(container);
     owner.notebookContainer = container;
     owner.notebookBody = body;
 }
 
-/**
- * Opens the Combos workspace on its list, or with `editor` on `this.currentNotebook` in the
- * editor. With `returnToModel` Back goes to the model `modelName` it came from.
- */
-export async function showNotebooks({ editor = false, returnToModel, modelName = '' } = {}) {
-    const outerWorkspace = this.workspaceReturnState;
-    this.recipeDetailFinish?.('closed');
-    this.modal?.classList.add('visible');
-    if (this.nbPanel && this.nbPanel.style.display !== 'flex' && !this.workspaceReturnState) {
-        this.workspaceReturnState = Object.fromEntries([
-            ['grid', this.grid], ['detail', this.detailPanel], ['gallery', this.galleryPanel],
-            ['doctor', this.doctorPanel], ['assistant', this.assistantPanel], ['home', this.homePanel], ['activity', this.activityPanel], ['ai', this.aiPanel],
-            ['scan', this.scanPanel],
+/** Brings the workspace up as `page` ('combos' or 'cast') with none of its views shown yet. */
+export function openWorkspace(owner, page) {
+    owner.recipeDetailFinish?.('closed');
+    owner.modal?.classList.add('visible');
+    if (owner.nbPanel && owner.nbPanel.style.display !== 'flex' && !owner.workspaceReturnState) {
+        owner.workspaceReturnState = Object.fromEntries([
+            ['grid', owner.grid], ['detail', owner.detailPanel], ['gallery', owner.galleryPanel],
+            ['doctor', owner.doctorPanel], ['assistant', owner.assistantPanel], ['home', owner.homePanel], ['activity', owner.activityPanel], ['ai', owner.aiPanel],
+            ['scan', owner.scanPanel],
         ].filter(([, panel]) => panel).map(([key, panel]) => [key, panel.style.display]));
     }
-    for (const panel of [this.grid, this.detailPanel, this.galleryPanel, this.doctorPanel, this.assistantPanel, this.homePanel, this.activityPanel, this.aiPanel, this.scanPanel, this.paramPanel]) {
+    for (const panel of [owner.grid, owner.detailPanel, owner.galleryPanel, owner.doctorPanel, owner.assistantPanel, owner.homePanel, owner.activityPanel, owner.aiPanel, owner.scanPanel, owner.paramPanel]) {
         if (panel) panel.style.display = 'none';
     }
-    if (this.recipeContainer) this.recipeContainer.style.display = 'none';
-    if (!this.notebookContainer) buildComboWorkspace(this);
-    this.nbPanel.style.display = 'flex';
-    this.notebookContainer.style.display = 'flex';
-    this.notebookBody.style.display = 'flex';
-    this.markWorkspace?.('combos');
+    if (owner.recipeContainer) owner.recipeContainer.style.display = 'none';
+    if (!owner.notebookContainer) buildComboWorkspace(owner);
+    owner.nbPanel.style.display = 'flex';
+    owner.notebookContainer.style.display = 'flex';
+    owner.notebookBody.style.display = 'flex';
+    for (const view of [owner.comboHeader, owner.comboList, owner.nbEditor, owner.castPage, owner.castSheet]) view.hidden = true;
+    owner.markWorkspace?.(page);
+}
+
+/**
+ * Opens the Combos workspace on its list, or with `editor` on `this.currentNotebook` in the
+ * editor. With `returnToModel` Back goes to the model `modelName` it came from, with `cast` to the
+ * card opened on the Characters page.
+ */
+export async function showNotebooks({ editor = false, returnToModel, modelName = '', cast = false } = {}) {
+    const outerWorkspace = this.workspaceReturnState;
+    openWorkspace(this, cast ? 'cast' : 'combos');
 
     const editing = editor && Boolean(this.currentNotebook);
     this.comboBack.disabled = false;
-    this.comboBack.textContent = returnToModel ? t('modelComboBack', { name: modelName }) : t('comboBack');
+    const { filename, name } = this.currentNotebook || {};
+    this.comboBack.textContent = cast ? `← ${name}` : returnToModel ? t('modelComboBack', { name: modelName }) : t('comboBack');
     this.comboBack.onclick = async () => {
         const note = this.currentNotebook;
         const back = this.comboBack.onclick;
@@ -108,6 +122,7 @@ export async function showNotebooks({ editor = false, returnToModel, modelName =
         try {
             if (!await finishComboSave(this, note)) return;
             if (this.comboBack.onclick !== back || !this.comboBack.getClientRects().length || !this.modal.classList.contains('visible')) return;
+            if (cast) return await this.showCast({ file: filename });
             if (!returnToModel) return await this.showNotebooks();
             this.currentNotebook = null;
             this.closeWorkspace({ returnToModel: true });
@@ -136,25 +151,26 @@ export async function showNotebooks({ editor = false, returnToModel, modelName =
     await renderComboList(this, this.comboList);
 }
 
-/** Opens `note` in the editor; from a model's Related combos, Back says that model's name. */
-export function openCombo(note, returnToModel, modelName) {
+/** Opens `note` in the editor. `back`: where Back goes instead of the list, { returnToModel, modelName } or { cast: true }. */
+export function openCombo(note, back = {}) {
     this.currentNotebook = note;
-    return this.showNotebooks({ editor: true, returnToModel, modelName });
+    return this.showNotebooks({ editor: true, ...back });
 }
 
 /** Opens the combo saved as `filename` (from a toast after keeping an image as a combo). */
 export async function openComboByFilename(filename) {
     this.show?.();
     const note = await getCombo(filename);
-    if (note) await this.openCombo(note);
+    if (isCast(note?.data)) await this.showCast({ file: filename });
+    else if (note) await this.openCombo(note);
     else await this.showNotebooks();
 }
 
 /** Draws the list again when it is the view on screen (after a save). */
 export async function refreshNotebooks() {
-    if (this.comboList && !this.comboList.hidden && this.nbPanel?.style.display === 'flex') {
-        await renderComboList(this, this.comboList);
-    }
+    if (this.nbPanel?.style.display !== 'flex') return;
+    if (!this.comboList.hidden) await renderComboList(this, this.comboList);
+    if (!this.castPage.hidden) await this.showCast();
 }
 
 const timers = new WeakMap();
@@ -165,7 +181,8 @@ export function scheduleComboSave(owner, note) {
     timers.set(note, setTimeout(() => owner.saveCurrentNotebook(note), 500));
 }
 
-async function finishComboSave(owner, note) {
+/** Whether what was still to be saved of `note` is on disk. */
+export async function finishComboSave(owner, note) {
     if (owner.currentNotebook === note) await owner.comboPrompts?.settle();
     let write = writes.get(note);
     if (timers.has(note) || write?.failed) owner.saveCurrentNotebook(note);
@@ -200,10 +217,11 @@ export async function saveCurrentNotebook(note = this.currentNotebook) {
             write.failed = true;
             console.warn('[AMB] Could not save combo:', note.filename, error);
             if (this.currentNotebook !== note) return false;
-            if (this.nbEditor && !this.nbEditor.hidden && !this.nbSaveStatus?.isConnected) {
+            const host = [this.nbEditor, this.castSheet].find(view => view && !view.hidden);
+            if (host && !this.nbSaveStatus?.isConnected) {
                 this.nbSaveStatus = document.createElement('p');
                 this.nbSaveStatus.setAttribute('role', 'alert');
-                this.nbEditor.prepend(this.nbSaveStatus);
+                host.prepend(this.nbSaveStatus);
             }
             if (this.nbSaveStatus) this.nbSaveStatus.textContent = t('notebookSaveError');
             return false;

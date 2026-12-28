@@ -1,15 +1,14 @@
 /**
  * What a combo is, in its editor (ui_notebook_editor.js): on the left its picture large, a press opens it and 「换封面」
- * changes it, over the pictures made with its words (ui_combo_cover.js); at the top of the right side what it is a card of and
- * the user's own note on it. Every change saves itself.
+ * changes it, over the pictures made with its words (ui_combo_cover.js); at the top of the right side the user's own note on
+ * it. Every change saves itself.
  */
 
-import { ABOUTS } from './combo_cards.js';
 import { translate as t } from './locales.js';
 import { modelIndex } from './model_names.js';
 import { pictureTile } from './ui_ai_gallery_pick.js';
 import { openPictures } from './ui_ai_images.js';
-import { outputPictureOf, paintComboCover, picturesWith, pickComboCover } from './ui_combo_cover.js';
+import { keptPictureUrl, outputPictureOf, paintComboCover, picturesWith, pickComboCover } from './ui_combo_cover.js';
 import { button, el } from './ui_dom.js';
 import { scheduleComboSave } from './ui_notebooks.js';
 
@@ -21,6 +20,7 @@ export function createComboSide(owner, note, scope) {
     const side = el('aside', 'amb-combo-side');
     const frame = el('div', 'amb-combo-side-cover');
     const cover = button('amb-combo-side-picture', '', () => {
+        if (data.cover_pic) return void owner.showGalleryViewer(keptPictureUrl(data.cover_pic), false);
         const image = outputPictureOf(data);
         if (image) openPictures(owner, [image], image);
     });
@@ -34,9 +34,8 @@ export function createComboSide(owner, note, scope) {
     side.append(frame);
     let index = null;
     const paint = () => {
-        const image = outputPictureOf(data);
-        cover.disabled = !image;
-        cover.title = image ? t('drawSee') : '';
+        cover.disabled = !data.cover_pic && !outputPictureOf(data);
+        cover.title = cover.disabled ? '' : t('drawSee');
         paintComboCover(cover, data, { index, words: t('deckNoCover') });
     };
     paint();
@@ -53,26 +52,9 @@ export function createComboSide(owner, note, scope) {
     return side;
 }
 
-/** What the combo is a card of, and what the user wrote down about it. */
-export function createComboAbout(owner, note) {
+/** What the user wrote down about the combo. */
+export function createComboNote(owner, note) {
     const { data } = note;
-    const box = el('section', 'amb-combo-about');
-    const kinds = el('div', 'amb-combo-about-kinds');
-    kinds.setAttribute('role', 'radiogroup');
-    kinds.setAttribute('aria-label', t('deckThisIs'));
-    const choices = ABOUTS.map((about) => {
-        const choice = button('amb-combo-about-kind', t(`comboKind_${about}`), () => {
-            data.about = about;
-            mark();
-            void owner.saveCurrentNotebook(note);
-        });
-        choice.setAttribute('role', 'radio');
-        choice.dataset.about = about;
-        return choice;
-    });
-    const mark = () => choices.forEach(choice => choice.setAttribute('aria-checked', String(choice.dataset.about === data.about)));
-    mark();
-    kinds.append(el('span', 'amb-combo-about-label', t('deckThisIs')), ...choices);
     const words = el('textarea', 'anomalous-nb-textarea amb-combo-note');
     words.rows = 2;
     words.maxLength = NOTE_CHARS;
@@ -84,6 +66,5 @@ export function createComboAbout(owner, note) {
         data.note = words.value;
         scheduleComboSave(owner, note);
     };
-    box.append(kinds, words);
-    return box;
+    return words;
 }

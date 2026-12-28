@@ -3,7 +3,7 @@
  * workbench): its whole workflow (Workflows page), its combo (Combos page) or its prompts
  * (saved prompts, in Prompt Studio), each row saying where it goes; one kept already shows ✓ and
  * opens it, and its Remove moves what was kept to the Recycle Bin after a confirmation. The last row makes a
- * character, style or scene card of a part of it, as many as the user likes (ui_card_from_picture.js).
+ * character, a style or a scene of the Characters page of it, as many as the user likes (ui_cast_make.js).
  * Keeping runs recipe_save.js / image_keep.js and says what happened in a toast with Open
  * (also without the menu, keepPictureAs: a job sheet frame's chosen picture).
  */
@@ -16,7 +16,7 @@ import { showKeptComboToast } from './ui_kept_toast.js';
 import { keepImageAsRecipe } from './recipe_save.js';
 import { keepImageAsCombo, keepImagePrompts, keptKey, loadKeptImages } from './image_keep.js';
 import { showSavedPrompt } from './ui_prompt_source_deck.js';
-import { openCardFromPicture } from './ui_card_from_picture.js';
+import { makeCard } from './ui_cast_make.js';
 
 const NO_WORKFLOW = 'Image has no reusable UI workflow'; // the inspect route's message
 
@@ -267,7 +267,10 @@ export async function openKeepMenu(owner, anchor, sourceImage, options = {}) {
     card.append(icon, copy, el('span', 'anomalous-keep-row-mark'));
     card.onclick = () => {
         close();
-        void openCardFromPicture(owner, sourceImage);
+        makeCard({ image: sourceImage, choose: true, made: ({ filename, name }) => showWorkbenchToast(t('castMade_toast', { name }), { label: t('keepOpen'), run() {
+            options.beforeOpen?.();
+            void owner.openComboByFilename(filename);
+        } }) });
     };
     menu.append(card);
     place(menu, anchor);

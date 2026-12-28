@@ -55,6 +55,7 @@ const loadModelEditor = () => loadOnce('modelEditor', () => import('./ui_model_e
 const loadUpdateGuide = () => loadOnce('updateGuide', () => import('./ui_update_guide.js'));
 
 const loadNotebooks = () => loadOnce('notebooks', () => import('./ui_notebooks.js'));
+const loadCast = () => loadOnce('cast', () => import('./ui_cast.js'));
 const loadNotebookEditor = () => loadOnce('notebookEditor', () => import('./ui_notebook_editor.js'));
 const loadRecipeCatalog = () => loadOnce('recipeCatalog', () => import('./ui_recipe_catalog.js'));
 const loadSavesList = () => loadOnce('savesList', () => import('./ui_saves_list.js'));
@@ -367,6 +368,7 @@ AnomalousBrowser.prototype._openGalleryReplacer = _openGalleryReplacer;
 AnomalousBrowser.prototype.openLoraInsertionPicker = openLoraInsertionPicker;
 
 AnomalousBrowser.prototype.showNotebooks = function (...args) { return callLazyView(this, 'notebooks', loadNotebooks, m => m.showNotebooks.call(this, ...args)); };
+AnomalousBrowser.prototype.showCast = function (...args) { return callLazyView(this, 'cast', loadCast, m => m.showCast.call(this, ...args)); };
 AnomalousBrowser.prototype.openCombo = function (...args) { return callLazyView(this, 'notebooks', loadNotebooks, m => m.openCombo.call(this, ...args)); };
 AnomalousBrowser.prototype.openComboByFilename = async function (...args) {
     const req = nextSeq(this, '_viewSeq');

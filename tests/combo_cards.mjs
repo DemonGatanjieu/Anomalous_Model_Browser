@@ -1,21 +1,16 @@
 // Combos as cards (web/modules/combo_cards.js): what each brings however it was kept, strengths and words exactly as saved,
-// several put together, a prompt cut into pieces to pick from, and only sure guesses about them.
+// several put together, and a prompt cut into its pieces.
 import assert from 'node:assert/strict';
 import { installPage } from './fake_page/dom.mjs';
 
 installPage({});
 const { STRUCTURED } = await import('../web/modules/combo_slots.js');
 const { joinWords } = await import('../web/modules/prompt_composition.js');
-const { aboutOf, clashes, guessAbout, partsOf, pictureTerms, piecesOf, putTogether, wordsOf } = await import('../web/modules/combo_cards.js');
+const { clashes, partsOf, pictureTerms, piecesOf, putTogether, wordsOf } = await import('../web/modules/combo_cards.js');
 
 const file = (type, filename, subfolder = '') => ({ type, filename, subfolder });
 const girl = { about: 'character', mainModel: file('diffusion_models', 'castle.safetensors', '/Anima'), promptEn: '1girl, red hair,',
     loras: [{ ...file('loras', 'girl.safetensors', '\\people'), strength: 0.8 }, file('loras', 'plain.safetensors')] };
-
-// ---- the kinds ----
-assert.equal(aboutOf(girl), 'character');
-assert.equal(aboutOf({ about: 'pose' }), '', 'a kind there is none of is no kind');
-assert.equal(aboutOf({}), '');
 
 // ---- a plain combo ----
 assert.deepEqual(partsOf(girl), { main: girl.mainModel, words: '1girl, red hair,', negative: '', more: false,
@@ -68,11 +63,6 @@ const said = 'A young woman with long red hair stands in the rain. She holds a r
 assert.equal(piecesOf(said).pieces.length, 3);
 assert.ok(piecesOf(said).sentences);
 assert.deepEqual(piecesOf('红发女孩站在街上。雨在下。').pieces, ['红发女孩站在街上。', '雨在下。']);
-
-// ---- sure guesses only ----
-const guessed = { '1girl': 'character', '(red hair:1.2)': 'character', 'white dress': 'character', 'masterpiece': 'style', 'watercolor': 'style', '@someone': 'style',
-    'night': 'scene', 'city street': 'scene', 'simple background': 'scene', 'smile': '', 'holding umbrella': '', 'night sky painting': '' };
-for (const [piece, about] of Object.entries(guessed)) assert.equal(guessAbout(piece), about, piece);
 
 // ---- what a card's pictures are found by ----
 assert.deepEqual(pictureTerms(girl), ['1girl', 'red hair', 'girl', 'plain']);

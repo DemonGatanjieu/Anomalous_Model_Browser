@@ -7,7 +7,7 @@
  * (shell_open_rules.js).
  *
  * Pages: home, activity, ai (the AI workbench), models, gallery, poses, prompts (Prompt Studio, which can also move beside the
- * canvas), voices, script, audio-gallery (base pages); recipes, combos (workspaces over the base
+ * canvas), voices, script, audio-gallery (base pages); recipes, cast, combos, saves (workspaces over the base
  * page, closed with `closeWorkspace()`); doctor, assistant, scan, settings (tool pages, entered
  * through `owner.enterToolPage`).
  */
@@ -34,8 +34,8 @@ const AUDIO_PAGES = new Set(['voices', 'script', 'audio-gallery']);
 const AUDIO_TABS = { voices: 'presets', script: 'script', 'audio-gallery': 'gallery' };
 // Pages without a rail entry light the one they belong to, and lead back there by the header's button...
 const PARENTS = { doctor: 'recipes', scan: 'models', activity: 'home' };
-// ...or need no way back: Voice-over and Audio are views of Voices (same list column), Combos and Saves tabs of Workflows.
-const RAIL_OF = { ...PARENTS, script: 'voices', 'audio-gallery': 'voices', combos: 'recipes', saves: 'recipes' };
+// ...or need no way back: Voice-over and Audio are views of Voices (same list column), Characters, Combos and Saves tabs of Workflows.
+const RAIL_OF = { ...PARENTS, script: 'voices', 'audio-gallery': 'voices', cast: 'recipes', combos: 'recipes', saves: 'recipes' };
 const railOf = page => RAIL_OF[page] || page;
 // Pages with a list column, and where each remembers whether you closed it.
 const LIST_KEYS = {
@@ -46,7 +46,7 @@ const LIST_KEYS = {
 };
 const TITLE_KEYS = {
     home: 'shellHome', activity: 'activityTitle', ai: 'shellAi', models: 'shellTitleModels', gallery: 'gallery', prompts: 'shellPrompts', poses: 'posePickerTitle', recipes: 'recipeTitle',
-    combos: 'shellCombos', voices: 'shellVoices', script: 'shellVoices', 'audio-gallery': 'shellVoices',
+    cast: 'shellCast', combos: 'shellCombos', voices: 'shellVoices', script: 'shellVoices', 'audio-gallery': 'shellVoices',
     doctor: 'sidebarDoctor', assistant: 'sidebarAssistant', scan: 'scanPageTitle', saves: 'snapshotTitle', settings: 'sidebarSettings',
 };
 // Below this width the list covers the page instead of sitting beside it, and starts closed.
@@ -294,7 +294,7 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
         }
         if (page !== current) fromHome = pressedHome;
         if (fromRail && page === 'voices') page = lastVoiceView;
-        if (page === 'recipes' || page === 'combos' || page === 'saves') {
+        if (WORKFLOW_PAGES.includes(page)) {
             lockReveals();
             owner.stopGalleryQuery?.();
             // Workspaces belong to the image side: from an audio page they open over the models.
@@ -305,7 +305,7 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
             setTitle(page);
             syncRailToggle(page);
             if (page === 'recipes' || page === 'saves') openRecipes({ saves: page === 'saves' });
-            else void owner.showNotebooks();
+            else void (page === 'cast' ? owner.showCast() : owner.showNotebooks());
             owner.refreshCanvasNodeHint?.();
             return;
         }

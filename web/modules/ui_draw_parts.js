@@ -1,5 +1,5 @@
 /**
- * What Home's box (ui_home_draw.js) and the cards put together (ui_combo_tray.js) share of drawing on this computer (draw_here.js):
+ * What Home's box (ui_home_draw.js) and an opened card (ui_cast_draw.js) share of drawing on this computer (draw_here.js):
  * the button that says what draws and its menu to change it, and the line that says how the run goes or why it came to nothing.
  */
 

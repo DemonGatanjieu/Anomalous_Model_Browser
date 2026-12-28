@@ -53,8 +53,7 @@ class ComboNodesTests(unittest.TestCase):
 
     def test_what_the_page_changes_on_a_card_is_checked(self):
         self.assertEqual(_filed({"about": "style", "name": "x"}), {"about": "style"})
-        self.assertEqual(_filed({"cover_data": "data:image/webp;base64,AAAA"}), {"cover_data": "data:image/webp;base64,AAAA", "cover_image": None})
-        for wrong in ({}, {"about": "pose"}, {"cover_image": None}, {"cover_data": "https://x/a.png"}, {"cover_data": "data:text/html;base64,AAAA"}):
+        for wrong in ({}, {"about": "pose"}, {"cover_image": {"filename": "a.png"}}, {"cover_data": "data:image/webp;base64,AAAA"}):
             with self.assertRaises(ValueError):
                 _filed(wrong)
 

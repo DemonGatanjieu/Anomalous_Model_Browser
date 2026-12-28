@@ -35,7 +35,7 @@
   and `workflowParams` reads a saved workflow's values for the comparisons.
   `ui_keep_menu.js` is the star's keep menu (also the workbench's Keep): the whole workflow, the combo or the prompts,
   each saying where it goes, opening what was kept already or removing it (to the Recycle Bin through the recipe,
-  notebook or material delete route), and a card of a part of it (`ui_card_from_picture.js`); `image_keep.js` does the keeping (an image as a combo,
+  notebook or material delete route), and a card of the Characters page of it (`ui_cast_make.js`); `image_keep.js` does the keeping (an image as a combo,
   named by `comboTitle` — first LoRA or main model · two telling tags — and renamed by `renameCombo`;
   its prompts as a saved prompt, reading what was kept) without DOM. A new combo's toast is
   `ui_kept_toast.js` (the image's thumbnail, the name in a box to rename it on the spot, Open).
@@ -46,16 +46,20 @@
   sampler gives the older main model + LoRAs + prompt combo.
 - `asset_card_foot.js`: the foot every saved-asset card shares (Workflows and Combos): one quiet canvas button,
   always in the same place, and ⋯ (hand to AI, edit, export, delete); neither lets its press open the details.
-- `ui_combos.js` renders the Combos page's list (搭配, formerly Prompt Notes): search, New, chips for what a card is of (a character,
-  a style, a scene, other; the user says, `about` in the combo's file), and a card per combo with one picture and the shared foot
-  (Pick, for the tray, or Put on canvas; ⋯ filing, cover, hand to AI, delete, asked once); a card opens the combo's editor, and dragged onto the
-  canvas (`material_drag.js`) becomes a new group of nodes where it is dropped. Combos keep the notes' files.
+- `ui_cast.js` is the Characters page (设定集): characters, styles and scenes as cards (combos with `about` in their file), a new one,
+  ⋯ on each, and an opened card with its bar. `ui_cast_sheet.js` is the opened card: picture, references, name, rows to choose from,
+  what was drawn; `ui_cast_traits.js` its traits, `ui_cast_tiles.js` the rows and tiles, `ui_cast_draw.js` the bar that draws what is
+  chosen through `draw_here.js` (`wayOn`: with the cards' main model) or places it through `placeCombo`; `ui_cast_make.js` the one window
+  that makes a card, an outfit, a pose or a style. Without DOM: `cast_cards.js` says what such a card holds beside a combo's words and
+  models and which part of a prompt is about what; `cast_from_picture.js` makes a card's data out of a picture and keeps copies of
+  pictures (`tests/cast_cards.mjs`). Styles `101-cast.css`; walk `tests/ui_smoke/cast_page.mjs`.
+- `ui_combos.js` renders the Combos page's list (搭配, formerly Prompt Notes), all but those cards: search, New and a card per combo with
+  one picture and the shared foot (Put on canvas; ⋯ to Characters, cover, hand to AI, delete, asked once); a card opens the combo's editor,
+  and dragged onto the canvas (`material_drag.js`) becomes a new group of nodes where it is dropped. Combos keep the notes' files.
   `combo_cards.js` (no DOM) says what a card brings whichever way it was kept (words, LoRAs with strengths, main model), puts several
-  together as one plain combo, warns of what will not go well, cuts a prompt into pieces and guesses which card a piece is for
-  (`tests/combo_cards.mjs`). `ui_combo_tray.js` is the row of picked cards: draws them through `draw_here.js` (`wayOn`: with the cards' main
-  model) or places them through `placeCombo`. `ui_combo_cover.js` is a combo's one picture everywhere it shows, the pictures made with
-  its words (`/anomalous/gallery_images?term=`) and the window to change it. `ui_card_from_picture.js` makes a card from what the user
-  ticks of an output picture. Styles `02-notebooks.css`, `101-combo-cards.css`; walk `tests/ui_smoke/combo_cards.mjs`.
+  together as one plain combo, warns of what will not go well and cuts a prompt into pieces (`tests/combo_cards.mjs`).
+  `ui_combo_cover.js` is a combo's one picture everywhere it shows, the pictures made with its words (`/anomalous/gallery_images?term=`)
+  and the window to change it. Styles `02-notebooks.css`.
   A combo can instead hold a node structure (`data.kind === 'nodes'`): `combo_structure.js`
   captures the canvas's picked nodes (subgraphs aside) with the links between them and puts
   them back (other boxes stored by name and restored untouched, slots = model drop-downs and
@@ -63,7 +67,7 @@
   from unpicked nodes noted to wire);
   `combo_slots.js` holds its rules that need no canvas; `ui_combo_structure.js` is the save
   dialog, the slot editor and "New".
-  The editors of both kinds are made of the same parts: `ui_combo_side.js` (the cover and the pictures made with it, what the card is of
+  The editors of both kinds are made of the same parts: `ui_combo_side.js` (the cover and the pictures made with it,
   and the note), `ui_combo_card.js` (one model as a card, the dashed card that adds one, a part's heading), `ui_combo_dialog.js` (the combos' windows and the model picker, for one model or several),
   `ui_combo_head.js` (the name in the page's bar, renamed in place),
   `ui_combo_words.js` (a model's word packs on its card: which are in the prompt, put in or taken out),
@@ -248,6 +252,7 @@
 - `ui_recipes.js` / `ui_recipe_detail.js` and `ui_notebooks.js`
   own their respective workspace surfaces and persistence flows. `ui_recipes.js` hands the
   Workflows page (its catalog) the recipe services (save, edit, fetch) and opens a recipe by name. `ui_notebooks.js` owns the Combos workspace (filling the page; its list or one combo's editor,
+  the Characters page's two views in the same frame,
   under the bar a workflow's details have: Back to the list, Put on canvas and ⋯ with hand to AI and delete, asked once) and combo persistence; `ui_combo_models.js` is the default combo's models (main model
   and LoRAs with their strengths as cards, changed, added or taken out with Undo; a LoRA made for another base model says so); `ui_notebook_editor.js` puts the
   picture beside the note, the prompt and the models, for the default combo and for one with a node structure; no Save, every change saves itself; and

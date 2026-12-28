@@ -46,17 +46,7 @@
 .amb-combo-side-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; max-width: 420px; }
 .amb-combo-side-grid > .anomalous-ai-pics-tile { aspect-ratio: 4 / 5; border: 0; border-radius: 9px; }
 
-/* What it is of, and the note. */
-.amb-combo-about { display: grid; gap: 10px; min-width: 0; }
-.amb-combo-about-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.amb-combo-about-label { margin-inline-end: 6px; color: var(--amb-text-muted); font-size: 13px; }
-.amb-combo-about-kind {
-    height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--amb-text-soft);
-    font: inherit; font-size: 13px; cursor: pointer;
-}
-.amb-combo-about-kind:hover { background: rgba(var(--amb-ink-rgb), .07); color: var(--amb-text-main); }
-.amb-combo-about-kind[aria-checked="true"] { background: var(--amb-current-bg); color: var(--amb-current-text); font-weight: 600; }
-.amb-combo-about-kind:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+/* The note. */
 .anomalous-nb-textarea.amb-combo-note { field-sizing: content; box-sizing: border-box; width: 100%; min-height: 58px; max-height: none; resize: none; overflow: hidden; } /* scroll-clip: none */
 .amb-combo-strength { display: flex; flex-wrap: wrap; gap: 6px 12px; }
 .amb-combo-strength > label { display: flex; align-items: center; gap: 6px; color: var(--amb-text-soft); font-size: 12.5px; }

@@ -77,7 +77,8 @@ Prompts become tags: press to weigh them, drag to reorder, type in your own lang
 
 #### What works is kept, and easy to find again
 - **Workflows**: keep one with its pictures and settings. **Compare** draws from the same seed, so you see which change did what.
-- **Combos**: a character, a style or a scene as one card, with its words, LoRAs and strengths; pick one of each and draw, or put them on the canvas already wired.
+- **Characters**: a picture and a name, and someone you like is kept. Choose an outfit, a pose and a style, add a few words, and draw them again.
+- **Combos**: a few nodes, or a model with its LoRAs and prompt, put on the canvas already wired.
 - **Saves**: keep the canvas as it is now, try something else, jump back with one press.
 
 <p align="center"><img src="docs/images/en-workflows.webp" width="820" alt="Saved workflows as cards with their pictures"></p>
@@ -89,7 +90,7 @@ Prompts become tags: press to weigh them, drag to reorder, type in your own lang
 | **Home** | Write a sentence and draw; everything you have gathered |
 | **Models** | Find, sort and import models |
 | **Gallery** | Find a picture, and the way it was made |
-| **Workflows** | Saved workflows, combos and canvas saves |
+| **Workflows** | Saved workflows, characters, combos and canvas saves |
 | **Prompts** | Write and keep prompts |
 | **Poses** | Poses, depth maps and drafts to steer a picture |
 | **AI** | Let your own AI do it (optional) |
@@ -175,7 +176,8 @@ git clone https://github.com/DemonGatanjieu/Anomalous_Model_Browser.git
 
 #### 调好的东西留得住，找得到
 - **工作流**：连图带参数一起存。**比一比** 用同一个种子画，看得出是哪处改动起了作用。
-- **搭配**：角色、画风、场景各存成一张卡（词、LoRA 和强度都在里面），各挑一张，按一下就画，或者接好线放到画布上。
+- **设定集**：挑张图、起个名字，喜欢的角色就留下来了。选服装、动作和画风，再加一句话，接着画。
+- **搭配**：圈几个节点，或者一套模型、LoRA 和提示词，下次一下接好线放到画布上。
 - **存档**：先把现在的画布存一下，放心去试别的，点一下就回来。
 
 <p align="center"><img src="docs/images/workflows.webp" width="820" alt="存下的工作流，一张张带图的卡片"></p>
@@ -187,7 +189,7 @@ git clone https://github.com/DemonGatanjieu/Anomalous_Model_Browser.git
 | **主页** | 写一句就画；你攒下的东西都在这 |
 | **模型** | 找模型、整理模型、导入模型 |
 | **图库** | 找图，看它当时怎么出的 |
-| **工作流** | 存下的工作流、搭配、画布存档 |
+| **工作流** | 存下的工作流、设定集、搭配、画布存档 |
 | **提示词** | 写提示词，存提示词 |
 | **姿势** | 姿势、深度图、草稿，用来定画面 |
 | **AI 工作台** | 让你自己的 AI 来做（可选） |

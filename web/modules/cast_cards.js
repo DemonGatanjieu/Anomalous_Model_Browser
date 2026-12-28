@@ -1,0 +1,93 @@
+/**
+ * What the cards of the Characters page (设定集) hold beside a combo's words and models: a character's `outfits`, `poses` and
+ * `styles`, each [{ id, name, words, pic, loras?, negative? }], the `refs` anyone's card has to look at, and `said`, the prompt
+ * of the picture it was made from. A card's own words are its traits, shown one by one; one added goes behind them, one taken
+ * out leaves the rest as written. Also what a piece of a prompt is about, which is how a picture becomes a card. No DOM.
+ */
+
+import { PARTS, piecesOf, wordSlots } from './combo_cards.js';
+import { STRUCTURED } from './combo_slots.js';
+import { isQualityTag, joinWords } from './prompt_composition.js';
+import { tagWeight } from './prompt_tags.js';
+
+/** What a character has several of. */
+export const ITEMS = ['outfits', 'poses', 'styles'];
+export const isCast = data => PARTS.includes(data?.about);
+
+export const itemsOf = (data, kind) => (Array.isArray(data?.[kind]) ? data[kind].filter(item => item?.id && item.name) : []);
+
+/** What an outfit or a pose puts into the prompt: the words it was given, else its name. */
+export const itemWords = item => (item ? String(item.words || '').trim() || item.name : '');
+
+export const newItem = item => ({ id: Math.random().toString(36).slice(2, 10), ...item });
+
+/** Where a card's own words are: its prompt; in a node group the boxes of its positive prompt, and beside them what was added here. */
+function places(data) {
+    if (data.kind !== STRUCTURED) return [{ get: () => String(data.promptEn || ''), set: (text) => { data.promptEn = text; } }];
+    const values = data.values || {};
+    return [...wordSlots(data.structure, values).map(slot => ({ get: () => String(values[slot.id] || ''), set: (text) => { values[slot.id] = text; } })),
+        { get: () => String(data.traits || ''), set: (text) => { data.traits = text; } }];
+}
+
+/** The card's words piece by piece, each once. */
+export const traitsOf = data => [...new Set(places(data).flatMap(place => piecesOf(place.get()).pieces))];
+
+/** Puts the pieces of `text` the card does not have yet behind its words. */
+export function addTraits(data, text) {
+    const had = new Set(traitsOf(data).map(piece => piece.toLowerCase()));
+    const more = piecesOf(text).pieces.filter(piece => !had.has(piece.toLowerCase()));
+    const place = places(data).at(-1);
+    if (more.length) place.set(joinWords([place.get(), ...more]));
+}
+
+const escaped = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Takes the piece `trait` out of the card's words; the others stay as they are written. */
+export function dropTrait(data, trait) {
+    for (const place of places(data)) {
+        const text = place.get();
+        const { pieces, sentences } = piecesOf(text);
+        if (!pieces.includes(trait)) continue;
+        const [before, after] = sentences ? ['(^|[\\s,，、。.!！?？])', '(?:\\s*[,，、]\\s*|\\s+|$|(?<=[。.!！?？]))'] : ['(^|[,，、\\n])\\s*', '\\s*(?:[,，、]|(?=\\n|$))'];
+        const left = text.replace(new RegExp(before + escaped(trait) + after), '$1');
+        place.set(left === text ? joinWords(pieces.filter(piece => piece !== trait)) : left.replace(/^[\s,，、]+|[\s,，、]+$/g, ''));
+        return;
+    }
+}
+
+// What a piece of a prompt is surely about.
+const WORDS = {
+    traits: /\b(\d?(?:girls?|boys?)|solo|woman|man|child|teenager|hair|bangs|ponytail|twintails?|braids?|bun|ahoge|eyes?|pupils|eyelashes|ears?|tail|horns?|wings?|halo|skin|freckles|mole|fangs?|scars?|tattoos?|beard|petite|slender|tall|chubby|muscular|elf|catgirl|fox girl)\b|[发髮眼瞳耳尾翼肤膚]|女孩|男孩|少女|少年|女人|男人/i,
+    outfits: /\b(dress|skirt|shirt|blouse|jacket|coat|hoodie|sweater|cardigan|vest|kimono|yukata|hanfu|cheongsam|uniform|serafuku|suit|swimsuit|bikini|pajamas|shorts|pants|trousers|jeans|socks|thighhighs|stockings|pantyhose|leggings|shoes|boots|sneakers|sandals|heels|barefoot|gloves|hats?|cap|beret|hood|ribbons?|bow|hairpin|hairband|headphones|scarf|necktie|choker|necklace|earrings?|glasses|cape|cloak|apron|sleeves|collar|belt|armou?r|clothes|outfit|obi)\b|[裙衣衫裤褲帽靴鞋袜襪]|制服|和服|西装|水手服/i,
+    poses: /\b(sitting|standing|lying|kneeling|crouching|squatting|leaning|running|walking|jumping|dancing|flying|sleeping|reading|eating|drinking|holding|carrying|waving|reaching|stretching|hugging|pointing|arms?|hands? (?:on|in|up|behind)|crossed legs|looking (?:at|back|up|down|away)|from (?:above|below|behind|side)|smil(?:e|ing)|grin|laugh(?:ing)?|crying|tears|blush|frown|pout|open mouth|closed eyes|wink|head tilt|upper body|full body|cowboy shot|portrait|close-up|profile|contrapposto)\b|[坐站躺跪蹲跑跳走笑哭抱举舉]/i,
+    style: /\b(style|artist|by \w+|illustration|painting|painterly|watercolou?r|oil|sketch|lineart|line art|ink|cel shading|shading|flat colou?rs?|pastel|impasto|anime|manga|comic|monochrome|greyscale|grayscale|photo(?:realistic|graphy)?|realistic|3d|render|pixel art|retro|cinematic|film grain|bokeh)\b|^@|[画畫]风|画風|水彩|厚涂/i,
+    scene: /\b(background|scenery|outdoors|indoors|landscape|cityscape|sky|clouds?|sun(?:set|rise|light)?|moon(?:light)?|stars?|starry|night|dusk|dawn|twilight|rain|snow|fog|mist|wind|street|road|alley|city|town|village|building|house|room|bedroom|classroom|kitchen|cafe|library|shop|station|train|bridge|window|door|stairs|forest|trees?|field|grass|garden|flowers|petals|mountains?|hill|river|lake|sea|ocean|beach|water|underwater|ruins|castle|temple|shrine|spring|summer|autumn|winter|neon lights?)\b|[街雨雪夜海山林屋窗]|背景/i,
+};
+const OF_A_CHARACTER = ['poses', 'outfits', 'traits']; // the narrower first: "closed eyes" is how she looks now, a "hair ribbon" is worn
+
+/** What `piece` of a prompt is about: 'traits', 'outfits', 'poses', 'style' or 'scene'; '' when it is not sure. */
+function partOfPiece(piece, sentence = false) {
+    const { core } = tagWeight(piece);
+    if (!sentence && isQualityTag(core)) return 'style';
+    const of = kind => WORDS[kind].test(core);
+    if (sentence && of('traits')) return 'traits'; // a sentence about someone says where they are as well
+    const hers = OF_A_CHARACTER.find(of);
+    const others = ['style', 'scene'].filter(of);
+    return hers ? (others.length ? '' : hers) : others.length === 1 ? others[0] : '';
+}
+
+/** `prompt` sorted by what it is about: { traits, outfits, poses, style, scene, rest }, each a list of its pieces. */
+export function sortPrompt(prompt) {
+    const sorted = { traits: [], outfits: [], poses: [], style: [], scene: [], rest: [] };
+    const { pieces, sentences } = piecesOf(prompt);
+    for (const piece of new Set(pieces)) sorted[partOfPiece(piece, sentences) || 'rest'].push(piece);
+    return sorted;
+}
+
+/** What else the picture's prompt said that the card has nowhere yet: to be added by a press. */
+export function leftOver(data) {
+    const has = [...traitsOf(data), ...ITEMS.flatMap(kind => itemsOf(data, kind)).flatMap(item => piecesOf(item.words || '').pieces)];
+    const { traits, outfits, poses, style, scene, rest } = sortPrompt(data.said || '');
+    const first = { style, scene }[data.about] || [...traits, ...outfits, ...poses];
+    return [...first, ...rest].filter(piece => !has.includes(piece));
+}

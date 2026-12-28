@@ -1,0 +1,129 @@
+/* The Characters page (ui_cast.js): its cards, an opened one (ui_cast_sheet.js) and the window that makes one (ui_cast_make.js).
+   What draws, the run's line and the large buttons are Home's (89-home-draw.css); the kinds' chips the Combos page's (02). */
+.amb-cast-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 196px), 1fr)); gap: 22px 18px; }
+.amb-cast-card { position: relative; display: grid; align-content: start; gap: 9px; min-width: 0; }
+.amb-cast-card-open { display: block; width: 100%; padding: 0; border: 0; border-radius: 16px; background: transparent; cursor: pointer; }
+.amb-cast-card-open > .anomalous-combo-cover { aspect-ratio: 3 / 4; border-radius: 16px; transition: box-shadow .16s ease; }
+.amb-cast-card-open:hover > .anomalous-combo-cover { box-shadow: 0 0 0 2px var(--amb-border-hover); }
+.amb-cast-card-copy { display: grid; gap: 1px; min-width: 0; padding: 0 34px 0 3px; line-height: 1.5; }
+.amb-cast-card-copy > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-cast-card-copy > strong { color: var(--amb-text-main); font-size: 15.5px; font-weight: 650; }
+.amb-cast-card-copy > span { color: var(--amb-text-muted); font-size: 12.5px; }
+.amb-cast-card-more { position: absolute; right: 0; bottom: 0; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--amb-text-muted); font: inherit; font-size: 17px; line-height: 1; cursor: pointer; }
+.amb-cast-card-more:hover { background: rgba(var(--amb-ink-rgb), .09); color: var(--amb-text-main); }
+.amb-cast-card.is-plus { place-content: center; justify-items: center; gap: 10px; aspect-ratio: 3 / 4; padding: 0; border: 1.5px dashed var(--amb-border-strong); border-radius: 16px; background: transparent; color: var(--amb-text-muted); font: inherit; font-size: 14px; cursor: pointer; }
+.amb-cast-card.is-plus:hover { border-color: var(--amb-link); color: var(--amb-text-main); }
+.amb-cast-none { grid-column: 1 / -1; display: grid; justify-items: center; gap: 10px; padding: 9vh 16px; color: var(--amb-text-soft); font-size: 14px; line-height: 1.7; text-align: center; }
+.amb-cast-none > strong { color: var(--amb-text-main); font-size: 19px; font-weight: 650; }
+.amb-cast-none > p { max-width: 46ch; margin: 0 0 8px; }
+.amb-cast-none > .amb-cast-none-more { margin-top: 10px; color: var(--amb-text-muted); font-size: 12.5px; }
+
+/* An opened card: only the sheet scrolls; the bar that draws stays at the foot. */
+.amb-cast-opened { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; background: var(--amb-bg-page); }
+.amb-cast-opened[hidden] { display: none; }
+.amb-cast-opened > [role="alert"] { margin: 0; padding: 8px 24px; color: var(--amb-danger-text); font-size: 13px; }
+.amb-cast-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px 4px; }
+.amb-cast-view { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.amb-cast-sheet { display: grid; flex: 1; grid-template-columns: minmax(220px, 290px) minmax(0, 1fr); align-content: start; gap: 34px; min-height: 0; padding: 10px 26px 26px; overflow-y: auto; clip-path: inset(0); scrollbar-width: thin; }
+.amb-cast-left, .amb-cast-right { display: grid; align-content: start; gap: 18px; min-width: 0; }
+.amb-cast-picture { position: relative; }
+.amb-cast-picture-shown { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border: 0; border-radius: 20px; background: rgba(var(--amb-ink-rgb), .06); color: inherit; font: inherit; cursor: zoom-in; }
+.amb-cast-picture-shown :is(img, video), .amb-cast-picture-shown .anomalous-cover-clip { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 18%; }
+.amb-cast-picture-shown.is-pose { background: #000; }
+.amb-cast-picture-shown.is-pose img { object-fit: contain; }
+.amb-cast-fresh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--amb-text-soft); font-size: 13.5px; }
+.amb-cast-fresh[hidden] { display: none; }
+.amb-cast-link { padding: 0; border: 0; background: transparent; color: var(--amb-link); font: inherit; font-size: 12.5px; cursor: pointer; }
+.amb-cast-link:hover { text-decoration: underline; }
+.amb-cast-link:disabled { color: var(--amb-text-muted); cursor: default; }
+.amb-cast-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.amb-cast-title .amb-combo-title-name { font-size: 28px; line-height: 1.3; }
+.amb-cast-title > .anomalous-node-btn { opacity: 0; transition: opacity .14s ease; }
+.amb-cast-title:is(:hover, :focus-within) > .anomalous-node-btn { opacity: 1; }
+
+/* What they are known by. */
+.amb-cast-traits { display: grid; gap: 10px; }
+.amb-cast-trait-line, .amb-cast-offered { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.amb-cast-trait { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding: 5px 5px 5px 13px; border-radius: 999px; background: rgba(var(--amb-ink-rgb), .07); color: var(--amb-text-main); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.amb-cast-trait.is-sentence { border-radius: 14px; line-height: 1.65; }
+.amb-cast-trait-out { flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--amb-text-muted); font: inherit; font-size: 15px; line-height: 1; opacity: .45; cursor: pointer; }
+.amb-cast-trait:hover > .amb-cast-trait-out, .amb-cast-trait-out:focus-visible { opacity: 1; }
+.amb-cast-trait-out:hover { background: rgba(var(--amb-ink-rgb), .12); color: var(--amb-text-main); }
+.amb-cast-add, .amb-cast-offer { padding: 5px 13px; border: 1px dashed var(--amb-border-strong); border-radius: 999px; background: transparent; color: var(--amb-text-muted); font: inherit; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; cursor: pointer; }
+.amb-cast-add:hover, .amb-cast-offer:hover { border-color: var(--amb-link); color: var(--amb-text-main); }
+.amb-cast-trait-field { flex: 1 1 260px; min-width: 0; max-width: 460px; height: 34px; padding: 0 14px; border: 1px solid var(--amb-link); border-radius: 999px; outline: 0; background: rgba(var(--amb-ink-rgb), .05); color: var(--amb-text-main); font: inherit; font-size: 13.5px; }
+.amb-cast-offered { color: var(--amb-text-muted); font-size: 12.5px; }
+.amb-cast-offer { font-size: 12.5px; }
+.amb-cast-note { width: 100%; max-width: 640px; min-height: 0; padding: 8px 14px; border: 1px solid transparent; border-radius: 12px; background: rgba(var(--amb-ink-rgb), .04); color: var(--amb-text-soft); font: inherit; font-size: 13.5px; line-height: 1.7; resize: none; field-sizing: content; }
+.amb-cast-note:focus { border-color: var(--amb-link); outline: 0; }
+
+/* The rows of small pictures. */
+.amb-cast-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; gap: 20px 30px; }
+.amb-cast-row { display: grid; gap: 9px; min-width: 0; }
+.amb-cast-row-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; color: var(--amb-text-soft); font-size: 13.5px; font-weight: 650; }
+.amb-cast-row-name > small { color: var(--amb-text-muted); font-size: 12px; font-weight: 400; }
+.amb-cast-tiles { display: flex; flex-wrap: wrap; gap: 14px 12px; }
+.amb-cast-tile { position: relative; display: grid; align-content: start; gap: 6px; width: 88px; }
+.amb-cast-tile-picture, .amb-cast-tile > .anomalous-ai-pics-tile { position: relative; display: grid; place-items: center; width: 88px; height: 112px; padding: 0; overflow: hidden; border: 0; border-radius: 13px; background: rgba(var(--amb-ink-rgb), .07); color: var(--amb-text-soft); font: inherit; cursor: pointer; }
+.amb-cast-tile-picture :is(img, video), .amb-cast-tile-picture .anomalous-cover-clip, .amb-cast-tile > .anomalous-ai-pics-tile img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 18%; }
+.amb-cast-tile-picture > .anomalous-cover-play { display: none; }
+.amb-cast-tile-picture:hover { box-shadow: 0 0 0 1.5px var(--amb-border-hover); }
+.amb-cast-tile.is-picked > .amb-cast-tile-picture { box-shadow: 0 0 0 2px var(--amb-bg-page), 0 0 0 4.5px var(--amb-link); }
+.amb-cast-tile-name { overflow: hidden; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.4; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.amb-cast-tile.is-picked > .amb-cast-tile-name { color: var(--amb-text-main); font-weight: 650; }
+.amb-cast-tile-words, .amb-cast-tile-picture > .amb-combo-placeholder { display: -webkit-box; overflow: hidden; margin: 0 8px; color: var(--amb-text-soft); font-size: 12px; line-height: 1.5; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.amb-cast-tile.is-plus > .amb-cast-tile-picture { border: 1.5px dashed var(--amb-border-strong); background: transparent; color: var(--amb-text-muted); }
+.amb-cast-tile.is-plus > .amb-cast-tile-picture:hover { border-color: var(--amb-link); box-shadow: none; color: var(--amb-text-main); }
+.amb-cast-tile.is-plus > .amb-cast-tile-name { color: var(--amb-text-muted); }
+.amb-cast-tile-edit { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 25px; height: 25px; padding: 0; border: 0; border-radius: 50%; background: rgb(10 12 18 / .66); color: #fff; opacity: 0; cursor: pointer; transition: opacity .14s ease; }
+.amb-cast-tile:hover > .amb-cast-tile-edit, .amb-cast-tile-edit:focus-visible { opacity: 1; }
+.amb-cast-tile-edit:hover { background: rgb(10 12 18 / .9); }
+@media (hover: none) { .amb-cast-tile-edit, .amb-cast-title > .anomalous-node-btn { opacity: 1; } }
+
+/* The bar that draws. */
+.amb-cast-draw { display: grid; flex: none; gap: 4px; padding: 12px 26px 10px; border-top: 1px solid var(--amb-border); background: var(--amb-bg-panel); }
+.amb-cast-draw-line { display: flex; align-items: center; gap: 12px; }
+.amb-cast-draw-what { flex: 0 1 auto; max-width: 34%; overflow: hidden; color: var(--amb-text-main); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.amb-cast-draw-what[hidden] { display: none; }
+.amb-cast-draw-words { flex: 1 1 200px; min-width: 0; height: 42px; padding: 0 15px; border: 1px solid var(--amb-border-strong); border-radius: 13px; background: rgba(var(--amb-ink-rgb), .04); color: var(--amb-text-main); font: inherit; font-size: 14px; }
+.amb-cast-draw-words:focus { border-color: var(--amb-link); outline: 0; }
+.amb-cast-draw-under { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 34px; }
+.amb-cast-draw-under > .anomalous-draw-way { flex: none; margin-inline-start: -4px; font-size: 12.5px; }
+.amb-cast-draw-notes { display: grid; color: var(--amb-warn-text); font-size: 12.5px; line-height: 1.6; }
+.amb-cast-draw-notes:empty, .amb-cast-draw-under > [hidden] { display: none; }
+.amb-cast-draw-notes > p { margin: 0; }
+
+/* The window that makes one. */
+.anomalous-ai-connect-dialog.is-cast-make { width: min(700px, 94vw); background: var(--amb-bg-panel); }
+.amb-cast-make { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 22px; }
+.amb-cast-make-picture { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border: 0; border-radius: 16px; background: rgba(var(--amb-ink-rgb), .07); color: var(--amb-text-muted); font: inherit; font-size: 13.5px; cursor: pointer; }
+.amb-cast-make-picture.is-empty { place-content: center; gap: 10px; border: 1.5px dashed var(--amb-border-strong); background: transparent; }
+.amb-cast-make-picture:hover { box-shadow: 0 0 0 2px var(--amb-border-hover); }
+.amb-cast-make-picture > img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 18%; }
+.amb-cast-make-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.amb-cast-make-name, .amb-cast-make-words { width: 100%; padding: 0 15px; border: 1px solid var(--amb-border-strong); border-radius: 13px; background: rgba(var(--amb-ink-rgb), .04); color: var(--amb-text-main); font: inherit; }
+.amb-cast-make-name { height: 46px; font-size: 16px; }
+.amb-cast-make-words { min-height: 44px; max-height: 30vh; padding-block: 10px; font-size: 13.5px; line-height: 1.7; resize: none; field-sizing: content; }
+.amb-cast-make-name:focus, .amb-cast-make-words:focus { border-color: var(--amb-link); outline: 0; }
+.amb-cast-make-label { margin-bottom: -6px; color: var(--amb-text-soft); font-size: 13px; }
+.amb-cast-make-said, .amb-cast-make-loras { margin: 0; color: var(--amb-text-muted); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.amb-cast-make-said:empty { display: none; }
+.amb-cast-make-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: auto; }
+.amb-cast-make-foot > .is-danger { margin-inline-end: auto; color: var(--amb-danger-text); }
+.amb-cast-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.amb-cast-kind { height: 34px; padding: 0 15px; border: 1px solid var(--amb-border-strong); border-radius: 999px; background: transparent; color: var(--amb-text-soft); font: inherit; font-size: 13.5px; cursor: pointer; }
+.amb-cast-kind[aria-checked="true"] { border-color: transparent; background: var(--amb-current-bg); color: var(--amb-current-text); font-weight: 600; }
+
+:is(.amb-cast-card-open, .amb-cast-card-more, .amb-cast-card.is-plus, .amb-cast-picture-shown, .amb-cast-link, .amb-cast-trait-out, .amb-cast-add, .amb-cast-offer, .amb-cast-tile-picture, .amb-cast-tile-edit, .amb-cast-make-picture, .amb-cast-kind):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+
+@media (width < 860px) {
+    .amb-cast-sheet { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-inline: 16px; }
+    .amb-cast-picture { max-width: 260px; }
+    .amb-cast-draw { padding-inline: 16px; }
+    .amb-cast-draw-line { flex-wrap: wrap; gap: 8px; }
+    .amb-cast-draw-what { flex-basis: 100%; max-width: 100%; }
+}
+@media (width < 620px) {
+    .amb-cast-make { grid-template-columns: minmax(0, 1fr); }
+    .amb-cast-make-picture { justify-self: start; width: 130px; }
+}
