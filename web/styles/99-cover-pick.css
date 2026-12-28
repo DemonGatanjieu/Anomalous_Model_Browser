@@ -1,14 +1,26 @@
-/* The window a cover is picked in, a voice character's or a workflow's (ui_cover_pick.js): the computer, its own pictures, the gallery. */
-.anomalous-cover-pick { display: flex; flex-direction: column; gap: 10px; }
+/* The window a cover is picked in, a voice character's or a workflow's (ui_cover_pick.js): the search and the computer in one line,
+   the rest is pictures in the shape of the cover, its own first. */
+.anomalous-ai-connect-dialog.is-cover-pick { position: relative; gap: 14px; width: min(1080px, 94vw); height: min(740px, 88vh); max-height: none; overflow: hidden; background: var(--amb-bg-panel); }
+.is-cover-pick .anomalous-ai-connect-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.anomalous-cover-pick-of { overflow: hidden; color: var(--amb-text-muted); font-size: 13px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-cover-pick { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 0; }
 .anomalous-cover-pick-lead { margin: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.6; }
-.anomalous-cover-pick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.anomalous-cover-pick-head { color: var(--amb-text-muted); font-size: 12.5px; }
-/* One row of six, its height kept while they are looked for: the gallery under it does not move away from the pointer. */
-.anomalous-cover-pick-own { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 6px; aspect-ratio: 6.3; }
-.anomalous-cover-pick-own[hidden] { display: none; }
-.anomalous-cover-pick .anomalous-ai-pics-grid { max-height: min(420px, 45vh); overflow-y: auto; clip-path: inset(0); }
-.anomalous-cover-pick-said { color: var(--amb-text-muted); font-size: 12px; }
+.anomalous-cover-pick-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.anomalous-cover-pick-tools > .anomalous-ai-pics-search { flex: 1 1 220px; min-width: 0; border-radius: 10px; }
+.anomalous-cover-pick-scroll { flex: 1; min-height: 0; margin: 0 -8px; padding: 4px 8px; overflow-y: auto; clip-path: inset(0); scrollbar-width: thin; scrollbar-color: rgba(var(--amb-ink-rgb), 0.22) transparent; }
+.anomalous-cover-pick-scroll.is-waiting { visibility: hidden; }
+.anomalous-cover-pick-head { margin-bottom: 8px; color: var(--amb-text-muted); font-size: 12.5px; }
+.anomalous-cover-pick-own > .anomalous-ai-pics-grid { margin-bottom: 18px; }
+.anomalous-cover-pick .anomalous-ai-pics-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; overflow: visible; clip-path: none; }
+.anomalous-cover-pick .anomalous-ai-pics-tile { aspect-ratio: 3 / 2; border: 0; border-radius: 10px; }
+.is-cover-pick.is-square .anomalous-ai-pics-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.is-cover-pick.is-square .anomalous-ai-pics-tile { aspect-ratio: 1; }
+.is-cover-pick.is-square .anomalous-ai-pics-tile img { object-position: 50% 12%; }
+.anomalous-cover-pick .anomalous-ai-pics-tile:is(:hover, :focus-visible) { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-cover-pick-said { position: absolute; bottom: 20px; left: 50%; padding: 7px 16px; border-radius: 999px; background: rgba(10, 12, 18, 0.88); color: #fff; font-size: 12.5px; transform: translateX(-50%); }
 .anomalous-cover-pick-said:empty { display: none; }
+/* A tall picture keeps its upper part, where a face mostly is: on the card, in the window for its name and cover, and where it is picked. */
+.anomalous-wf-cover > :is(img, video), .anomalous-wfs-cover > img, .anomalous-wfs-choice > img, .anomalous-cover-pick .anomalous-ai-pics-tile img { object-position: 50% 18%; }
 /* 换封面 where the cover is: in its card's corner while one points at the cover, and on the cover in the window for its name and cover. */
 .anomalous-wf-recover {
     position: absolute;

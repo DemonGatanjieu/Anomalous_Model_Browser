@@ -98,7 +98,7 @@ async function takeAway(name) {
 export function changeCover(character) {
     const name = baseName(character);
     pickCover({
-        title: t('coverTitle', { name }), lead: 'voiceCoverLead',
+        name, square: true, lead: t('voiceCoverLead'),
         take: async ({ image, file }) => {
             if (image) return keep(name, thumbUrl(image));
             const url = URL.createObjectURL(file);

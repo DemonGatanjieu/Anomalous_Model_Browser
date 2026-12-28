@@ -27,10 +27,7 @@ export async function setRecipeCover(owner, filename, { image, file }, { recipe 
 export const ownPictures = async query => (await json(`/anomalous/recipe_gallery?${new URLSearchParams(query)}`)).images || [];
 
 /** Opens the window for a cover of the workflow `name`; `own`: a promise of its pictures (ownPictures); `take(picture)` keeps the picked one. */
-export const pickRecipeCover = ({ name, own, take }) => pickCover({
-    title: t('coverTitle', { name }), lead: 'recipeCoverLead', own, take,
-    ownWords: { looking: 'recipeCoverLooking', none: 'recipeCoverNone', title: 'recipeCoverOwn' },
-});
+export const pickRecipeCover = ({ name, own, take }) => pickCover({ name, own, ownTitle: t('recipeCoverOwn'), take });
 
 /**
  * 换封面 in the corner of the cover of a workflow's card, there while the pointer or the focus is on it. `own()`: its pictures;

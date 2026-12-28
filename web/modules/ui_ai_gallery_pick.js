@@ -57,10 +57,10 @@ export function pictureTile(image, press) {
 /**
  * The gallery as a grid of pictures to pick: a search line and the newest pictures, more as it
  * scrolls. `picked(id)` says whether one is picked, `pick(item)` picks or drops it (the caller
- * keeps what is picked). Returns {search, grid, mark() (shows what is picked again), stop()}. Also the
- * voice characters' cover picker's (voice_covers.js).
+ * keeps what is picked); `scroller` when something else than the grid scrolls. Returns {search, grid, mark()
+ * (shows what is picked again), stop()}. Also the cover picker's (ui_cover_pick.js).
  */
-export function pictureGrid({ picked, pick }) {
+export function pictureGrid({ picked, pick, scroller = null }) {
     const abort = new AbortController();
     let page = 0;
     let pages = 1;
@@ -112,8 +112,9 @@ export function pictureGrid({ picked, pick }) {
             void more();
         }, SEARCH_MS);
     });
-    grid.addEventListener('scroll', () => {
-        if (grid.scrollTop + grid.clientHeight > grid.scrollHeight - MORE_PX) void more();
+    const scrolls = scroller || grid;
+    scrolls.addEventListener('scroll', () => {
+        if (scrolls.scrollTop + scrolls.clientHeight > scrolls.scrollHeight - MORE_PX) void more();
     });
     void more();
     return {
