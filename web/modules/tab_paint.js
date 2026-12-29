@@ -5,8 +5,12 @@
  * "Nodes 2.0", whose nodes are page elements altogether, the classic look stands in.
  */
 
-/** The box of a text field, which ComfyUI's canvas leaves empty: its words, or what it asks for. */
+/**
+ * The box of a text field, which ComfyUI's canvas leaves empty: its words, or what it asks for. They are read from the field itself:
+ * a widget's `value` goes by its node's number, and the nodes off the canvas, all having the same one, would show each other's words.
+ */
 function paintText(ctx, node, widget, colour) {
+    const { value, placeholder } = widget.element;
     const { NODE_WIDGET_HEIGHT: row = 20 } = LiteGraph;
     const margin = widget.margin ?? 10;
     const [left, top, width, height] = [margin, (widget.y ?? 0) + margin, node.size[0] - 2 * margin, (widget.computedHeight ?? 3 * row) - 2 * margin];
@@ -17,10 +21,10 @@ function paintText(ctx, node, widget, colour) {
     ctx.fillStyle = colour('--comfy-input-bg', '#222');
     ctx.fill();
     ctx.clip();
-    ctx.fillStyle = widget.value ? colour('--input-text', '#ddd') : colour('--descrip-text', '#999');
+    ctx.fillStyle = value ? colour('--input-text', '#ddd') : colour('--descrip-text', '#999');
     ctx.font = '10px monospace';
     ctx.textAlign = 'left';
-    String(widget.value || widget.element.placeholder || widget.name).split('\n').forEach((line, at) => ctx.fillText(line, left + 4, top + 13 + at * 13));
+    (value || placeholder || widget.name).split('\n').forEach((line, at) => ctx.fillText(line, left + 4, top + 13 + at * 13));
     ctx.restore();
 }
 

@@ -98,6 +98,36 @@ class NextNodes(unittest.TestCase):
         with mock.patch.object(next_nodes, "MAX_FILE", 50):
             self.assertEqual(self.following("VAEDecode", "IMAGE"), [])
 
+    def combo(self, name, when, waits=(), **data):
+        """A combo of the user's, kept at `when`, that waits for wires of the types `waits`."""
+        structure = {"nodes": [{"key": "a", "type": "LoraLoader"}], "links": [], "slots": [], "open": [{"node": "a", "name": "x", "type": kind} for kind in waits]}
+        self.save(self.amb, f"{name}.json", {})
+        os.utime(self.amb / f"{name}.json", (when, when))
+        return {"filename": f"{name}.json", "name": name, "data": {"kind": "nodes", "structure": structure, "values": {"s1": name}, **data}}
+
+    def combos(self, notes, *ask):
+        with mock.patch.object(next_nodes, "_list_notebooks", return_value=notes), \
+                mock.patch.object(next_nodes, "get_notebooks_dir", return_value=str(self.amb)):
+            return next_nodes.combos(*ask) if ask else next_nodes.start()
+
+    def test_the_users_combos_that_fit_a_wire_newest_first(self):
+        notes = [self.combo("old", 100, ["MODEL"]), self.combo("new", 200, ["MODEL", "CLIP"]), self.combo("picture", 300, ["IMAGE"]),
+                 self.combo("free", 50), self.combo("her", 400, ["MODEL"], about="character"),
+                 {"filename": "gone.json", "name": "gone", "data": self.combo("x", 1)["data"]},
+                 {"filename": "words.json", "name": "words", "data": {"promptEn": "sea"}}]
+        found = self.combos(notes, {"MODEL"})
+        self.assertEqual([combo["name"] for combo in found], ["new", "old", "free"])
+        self.assertEqual(found[0]["values"], {"s1": "new"})
+        with mock.patch.object(next_nodes, "MAX_COMBOS", 1):
+            self.assertEqual([combo["name"] for combo in self.combos(notes, {"MODEL"})], ["new"])
+
+    def test_an_empty_place_gets_what_the_user_begins_with(self):
+        self.save(self.comfy, "one.json", workflow(*PICTURE, values={"UNETLoader": ["moss.safetensors", "default"]}))
+        said = self.combos([self.combo("whole", 10), self.combo("part", 20, ["MODEL"])])
+        self.assertEqual(said["start"], [{"node": "UNETLoader", "own": 1}])
+        self.assertEqual(said["set"]["UNETLoader"], ["moss.safetensors", "default"])
+        self.assertEqual([combo["name"] for combo in said["combos"]], ["whole"])
+
     def test_a_missing_input_is_fed_from_where_the_thing_begins(self):
         data = workflow("UNETLoader.MODEL>LoraLoader.model", "LoraLoader.MODEL>KSampler.model", *PICTURE[1:])
         counts = next_nodes.Counts([next_nodes.wires(data), next_nodes.wires(workflow(*PICTURE))])

@@ -48,6 +48,7 @@ export async function exerciseTab(page, { check }, plugin) {
     const kinds = () => page.evaluate(() => window.app.graph._nodes.map(node => node.type));
     const picked = () => page.evaluate(() => Object.values(window.app.canvas.selected_nodes).map(node => node.type));
     const pick = async (type) => {
+        await settled(); // a glide still under way would carry the node away from the press
         const [x, y] = await page.evaluate((type) => {
             const { canvas, graph } = window.app, node = graph._nodes.find(item => item.type === type), area = canvas.canvas.getBoundingClientRect();
             Object.assign(canvas.ds, { scale: 0.8 });
@@ -140,6 +141,61 @@ export async function exerciseTab(page, { check }, plugin) {
     await page.waitForFunction(() => window.app.graph._nodes.filter(node => node.type === 'CLIPTextEncode').length === 2);
     assert.ok(await page.evaluate(() => window.app.graph._nodes.find(node => node.type === 'KSampler').inputs.filter(input => !input.widget).every(input => input.link != null)));
 
+    // The user's own combos: a LoRA set goes into the model's line with its strengths, as one undo step.
+    const main = await page.evaluate(() => window.app.graph._nodes.find(node => ['CheckpointLoaderSimple', 'UNETLoader'].includes(node.type)).type);
+    const file = await page.evaluate(async () => {
+        const keep = (name, structure, values = {}) => fetch('/anomalous/save_notebook', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: `${name}.json`, data: { name, kind: 'nodes', structure: { version: 1, slots: [], ...structure }, values } }) });
+        const node = (key, type, x, widgets = []) => ({ key, type, title: '', pos: [x, 0], size: [240, 90], widgets });
+        const lora = window.LiteGraph.createNode('LoraLoaderModelOnly').widgets[0].value;
+        const wire = (from, fromName, to, toName) => ({ from, fromSlot: 0, fromName, to, toSlot: 0, toName, type: fromName });
+        await keep('Tab 两个 LoRA', { nodes: [node('a', 'LoraLoaderModelOnly', 0, [['lora_name', lora], ['strength_model', 0.65]]), node('b', 'LoraLoaderModelOnly', 280, [['lora_name', lora], ['strength_model', 0.35]])],
+            links: [wire('a', 'MODEL', 'b', 'model')], open: [{ node: 'a', name: 'model', type: 'MODEL' }] });
+        const slot = (id, node) => ({ id, node, widget: 'text', kind: 'text', role: id, label: id });
+        await keep('Tab 一整套', { nodes: [node('i', 'EmptyImage', 0, [['width', 64]]), node('p', 'PreviewImage', 280), node('a', 'CLIPTextEncode', 0), node('b', 'CLIPTextEncode', 280), node('c', 'CLIPTextEncode', 560)],
+            links: [wire('i', 'IMAGE', 'p', 'images')], open: [], slots: [slot('positive', 'a'), slot('negative', 'b'), slot('style', 'c')] }, { positive: 'silver hair', negative: 'lowres' });
+        return lora;
+    });
+    const line = () => page.evaluate(() => {
+        const { graph } = window.app, came = [];
+        for (let node = graph._nodes.find(item => item.type === 'KSampler'); node;) {
+            const link = graph.getLink(node.inputs?.find(input => input.name === 'model')?.link);
+            node = link && graph.getNodeById(link.origin_id);
+            if (node) came.push(/^Lora/.test(node.type) ? node.widgets[1].value : node.type);
+        }
+        return came;
+    });
+    assert.ok(file);
+    await pick(main);
+    await open();
+    while (await chosen.textContent() !== 'Tab 两个 LoRA') await page.keyboard.press('ArrowDown');
+    assert.equal(await rows.locator('small').first().textContent(), '你存的搭配');
+    assert.deepEqual(await drawn(), ['LoraLoaderModelOnly', 'LoraLoaderModelOnly']);
+    await check('.anomalous-tab-list');
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => window.app.graph._nodes.filter(node => node.type === 'LoraLoaderModelOnly').length === 2);
+    assert.deepEqual(await line(), [0.35, 0.65, main]);
+    await page.keyboard.press('Control+z');
+    await page.waitForFunction(() => !window.app.graph._nodes.some(node => node.type === 'LoraLoaderModelOnly'));
+    assert.deepEqual(await line(), [main]);
+
+    // Nothing picked: a press on an empty place, and Tab begins there with a whole combo, or a loader.
+    const full = (await kinds()).length;
+    await page.evaluate(() => { const { ds } = window.app.canvas; ds.offset[0] -= 5000; window.app.canvas.setDirty(true, true); });
+    await page.waitForTimeout(150);
+    await page.mouse.click(600, 200);
+    await open();
+    assert.equal(await chosen.textContent(), 'Tab 一整套');
+    assert.ok((await rows.locator('strong').allTextContents()).includes('载入图片'));
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(count => window.app.graph._nodes.length === count, full + 5);
+    // Each text box has its own words, one that was kept without any has none; the first is picked, to write in.
+    assert.deepEqual(await page.evaluate(() => window.app.graph._nodes.filter(node => node.type === 'CLIPTextEncode').slice(-3).map(node => node.widgets[0].value)), ['silver hair', 'lowres', '']);
+    assert.deepEqual(await picked(), ['CLIPTextEncode']);
+    await page.keyboard.press('Control+z');
+    await page.waitForFunction(count => window.app.graph._nodes.length === count, full);
+    for (const name of ['Tab 两个 LoRA', 'Tab 一整套']) await fs.rm(path.join(plugin, `../../user/workflows/anomalous_notebooks/${name}.json`)); // the steps after this one count them
+
     // In a text box, and switched off, Tab is ComfyUI's.
     const count = (await kinds()).length;
     await page.evaluate(async () => {
@@ -147,9 +203,9 @@ export async function exerciseTab(page, { check }, plugin) {
         window.anomalousBrowserInstance.show();
         openSettingsPage(window.anomalousBrowserInstance, { tab: 'look', section: 'canvas' });
     });
-    const line = page.locator('#anomalous-settings-panel [data-setting=canvasTab]');
-    assert.match(await line.textContent(), /按 Tab 接节点.*虚线/);
-    await line.locator('input').uncheck();
+    const setting = page.locator('#anomalous-settings-panel [data-setting=canvasTab]');
+    assert.match(await setting.textContent(), /按 Tab 接节点.*虚线/);
+    await setting.locator('input').uncheck();
     await page.locator('#anomalous-close').click();
     await pick('KSampler');
     await page.keyboard.press('Tab');

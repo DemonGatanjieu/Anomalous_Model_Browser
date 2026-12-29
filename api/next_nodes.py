@@ -4,7 +4,8 @@ blueprints on this computer. Only node types and socket names are counted, once 
 written and nothing goes online. Counted at the first Tab and kept in memory; the user's workflows are looked
 at again when their files change. For a loader (or an empty latent) it also says what the user's newest
 workflow had set in it, one with the canvas's model first, so a VAE put on is the one they use with it. With
-the canvas's model it gives the ready pieces (reference_blocks.py) that can run here: an upscale, a ControlNet."""
+the canvas's model it gives the ready pieces (reference_blocks.py) that can run here: an upscale, a ControlNet.
+And the user's own combos that are groups of nodes: those that wait for a wire the node can give, or for none."""
 
 import asyncio
 import json
@@ -16,11 +17,14 @@ from aiohttp import web
 
 from . import official_templates, pose_wiring, reference_blocks
 from .backup import _comfy_workflows_dir
+from .notebooks import PARTS, _list_notebooks, get_notebooks_dir
 from .recipe_store import get_recipes_dir
 
 # Not a step of their own: a note, a bend in a wire, a number box, a switch.
 SKIP = {"Reroute", "Note", "MarkdownNote", "PrimitiveNode", "GetNode", "SetNode", "ComfySwitchNode"}
 MAX_FILE = 8 << 20
+MAX_COMBOS = 24      # the newest that fit
+STARTS = ("CheckpointLoaderSimple", "UNETLoader", "LoadImage")  # what a canvas begins with
 MAX_OWN = 400        # the user's newest workflows
 MAX_AFTER = 6        # node types given for each output type
 MAX_BEFORE = 3       # and for each input
@@ -89,8 +93,8 @@ def read_workflow(path, take):
     """take() of the workflow file at `path`, or None when it is too large or none."""
     try:
         with open(path, "rb") as source:
-            raw = source.read(MAX_FILE + 1)
-        return take(json.loads(raw)) if len(raw) <= MAX_FILE else None
+            # Not read(MAX_FILE + 1): that sets as many bytes aside for each of some 850 small files, a second in all.
+            return take(json.loads(source.read())) if os.fstat(source.fileno()).st_size <= MAX_FILE else None
     except (OSError, ValueError, AttributeError, TypeError, RecursionError):
         return None  # a file that is no workflow teaches nothing
 
@@ -115,7 +119,7 @@ def official():
             import folder_paths
 
             root = official_templates.package_root()
-            files = sorted(root.glob("*.json")) if root else []
+            files = [path for path in sorted(root.glob("*.json")) if not path.name.startswith("index.")] if root else []
             blueprints = os.path.join(folder_paths.base_path, "blueprints")
             if os.path.isdir(blueprints):
                 files += [os.path.join(blueprints, name) for name in sorted(os.listdir(blueprints)) if name.endswith(".json")]
@@ -256,21 +260,56 @@ def pieces(model, loader, wanted=PIECES):
     return found
 
 
-def suggest(node, kinds, model=None, loader=None, wanted=()):
+def combos(kinds):
+    """The user's combos that are groups of nodes and wait for a wire of one of `kinds`, or for none at all, newest first:
+    [{name, structure, values}]. The cards of the Characters page (PARTS) are not among them."""
+    directory, found = get_notebooks_dir(), []
+    for note in _list_notebooks():
+        data = note["data"]
+        structure = data.get("structure")
+        if data.get("kind") != "nodes" or data.get("about") in PARTS or not isinstance(structure, dict):
+            continue
+        waits = {item.get("type") for item in structure.get("open") or [] if isinstance(item, dict)}
+        if waits and waits.isdisjoint(kinds):
+            continue
+        try:
+            when = os.path.getmtime(os.path.join(directory, note["filename"]))
+        except OSError:
+            continue  # gone since the list was read
+        found.append((when, {"name": note["name"], "structure": structure, "values": data.get("values") or {}}))
+    return [combo for _when, combo in sorted(found, key=lambda item: -item[0])[:MAX_COMBOS]]
+
+
+def start():
+    """For a place on the canvas with no node picked: what a canvas begins with, what the user begins with most first, each as
+    they last had it, and the combos that wait for nothing."""
+    own()
+    with _lock:
+        used = Counter(kind for _stamp, found, _settings in _own.values() for kind in {wire[0] for wire in found})
+    kinds = sorted((kind for kind in STARTS if _here(kind)), key=lambda kind: -used[kind])
+    return {"start": [{"node": kind, "own": used[kind]} for kind in kinds], "set": used_settings(kinds), "combos": combos(())}
+
+
+def suggest(node, kinds, model=None, loader=None, wanted=(), takes=()):
     mine, theirs = own(), official()
     following = after(node, kinds, mine, theirs)
     feeding = needs([node, *(row["node"] for rows in following.values() for row in rows)], mine, theirs)
-    return {"after": following, "needs": feeding, "set": used_settings(feeding, model), "pieces": pieces(model, loader, wanted) if wanted else []}
+    return {"after": following, "needs": feeding, "set": used_settings(feeding, model),
+            "pieces": pieces(model, loader, wanted) if wanted else [], "combos": combos({*kinds, *takes})}
 
 
 async def api_next_nodes(request):
-    """GET /anomalous/next_nodes?node=KSampler&gives=LATENT[&model=...&loader=...][&pieces=upscale,control_pose]: suggest()."""
+    """GET /anomalous/next_nodes?node=KSampler&gives=LATENT&takes=MODEL[&model=...&loader=...][&pieces=upscale]: suggest();
+    ?start=1: start()."""
     query = request.query
+    if query.get("start") == "1":
+        return web.json_response(await asyncio.to_thread(start))
     node, kinds = query.get("node", ""), [kind for kind in query.get("gives", "").split(",") if kind][:8]
     if not node or any(len(value) > 1024 for value in query.values()):
         return web.json_response({"error": "node takes a node type."}, status=400)
     return web.json_response(await asyncio.to_thread(suggest, node, kinds, query.get("model"), query.get("loader"),
-                                                   query.get("pieces", "").split(",") if query.get("pieces") else ()))
+                                                   query.get("pieces", "").split(",") if query.get("pieces") else (),
+                                                   query.get("takes", "").split(",")))
 
 
 def register_routes(app):

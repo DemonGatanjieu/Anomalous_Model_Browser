@@ -160,9 +160,9 @@ export function groupWires(g, made, nodes) {
 }
 
 /** Validate final topology, including replacements, before the first node/link is touched. */
-export function validateWires(g, proposed, replace = false) {
+export function validateWires(g, proposed, replace = false, most = 32) {
     const plan = proposed.filter((p, i) => !proposed.slice(0, i).some(other => same(p, other)));
-    if (plan.length > 32) throw new Error('Too many links in one change (maximum 32). Select fewer branches.');
+    if (plan.length > most) throw new Error(`Too many links in one change (maximum ${most}). Select fewer branches.`);
     const targets = new Map();
     for (const p of plan) {
         if (!typesFit(p.from.outputs[p.slot]?.type, p.to.inputs[p.target]?.type)) throw new Error('Incompatible sockets.');

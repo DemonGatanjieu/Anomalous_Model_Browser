@@ -1,7 +1,8 @@
-// What Tab puts beside a node (web/modules/tab_plan.js): the wires come off the canvas, a missing source is made once,
-// where several would do nothing is guessed, and no plan touches the graph.
+// What Tab puts beside a node (web/modules/tab_plan.js, and tab_combos.js for the user's own combos): the wires come off the
+// canvas, a missing source is made once, where several would do nothing is guessed, and no plan touches the graph.
 import assert from 'node:assert/strict';
-import { isSampler, planJoin, planLora, planMissing, plansNext, samplerOf, savedValues } from '../web/modules/tab_plan.js';
+import { goTogether, isWhole, planCombo, planWhole } from '../web/modules/tab_combos.js';
+import { isSampler, planJoin, planLora, planMissing, planStart, plansNext, samplerOf, savedValues, takesClip } from '../web/modules/tab_plan.js';
 import { planLoraInsertion } from '../web/modules/graph_splice.js';
 
 const SPECS = {
@@ -9,14 +10,15 @@ const SPECS = {
     UNETLoader: { out: ['MODEL'], widgets: [['unet_name', ['moss.safetensors', 'other.safetensors']]] },
     CLIPLoader: { out: ['CLIP'] }, VAELoader: { out: ['VAE'], widgets: [['vae_name', ['one.safetensors', 'two.safetensors']]] },
     LoraLoader: { in: [['model', 'MODEL'], ['clip', 'CLIP']], out: ['MODEL', 'CLIP'] },
+    LoraLoaderModelOnly: { in: [['model', 'MODEL']], out: ['MODEL'] }, Sharpen: { in: [['image', 'IMAGE']], out: ['IMAGE'] },
     CLIPTextEncode: { in: [['clip', 'CLIP']], out: ['CONDITIONING'] },
     EmptyLatentImage: { out: ['LATENT'], widgets: [['width', 512], ['height', 512]] },
     KSampler: { in: [['model', 'MODEL'], ['positive', 'CONDITIONING'], ['negative', 'CONDITIONING'], ['latent_image', 'LATENT']], out: ['LATENT'] },
     VAEDecode: { in: [['samples', 'LATENT'], ['vae', 'VAE']], out: ['IMAGE'] },
-    SaveImage: { in: [['images', 'IMAGE']], out: [] }, PreviewImage: { in: [['images', 'IMAGE']], out: [] },
+    SaveImage: { in: [['images', 'IMAGE']], out: ['IMAGE'], ends: true }, PreviewImage: { in: [['images', 'IMAGE']], out: [], ends: true },
 };
 const made = type => !SPECS[type] ? null : {
-    constructor: { nodeData: { input: { required: Object.fromEntries((SPECS[type].in || []).map(([name, kind]) => [name, [kind]])) } } },
+    constructor: { nodeData: { output_node: SPECS[type].ends, input: { required: Object.fromEntries((SPECS[type].in || []).map(([name, kind]) => [name, [kind]])) } } },
     id: -1, type, title: type, mode: 0, pos: [0, 0], size: [200, 100],
     inputs: (SPECS[type].in || []).map(([name, kind]) => ({ name, type: kind, link: null })),
     outputs: (SPECS[type].out || []).map(kind => ({ name: kind, type: kind, links: [] })),
@@ -167,5 +169,102 @@ function started() {
     assert.deepEqual([sampler, save, good, latent, loader].map(node => samplerOf(g, node).side), ['at', 'after', 'before', '', '']);
     assert.deepEqual(savedValues(made('VAELoader'), ['two.safetensors']).map(([, value]) => value), ['two.safetensors']);
     assert.deepEqual([savedValues(made('VAELoader'), ['gone']), savedValues(made('EmptyLatentImage'), [1]), savedValues(made('VAELoader'), undefined)], [[], [], []]);
+}
+
+/** A combo as it is kept, with its nodes off the canvas: `nodes` { key: type }, `links` "a.0>b.model", `open` "a.model", `texts` { key: role }. */
+function combo(nodes, links, open = [], texts = {}) {
+    const off = Object.fromEntries(Object.entries(nodes).map(([key, type]) => [key, made(type)]));
+    const socket = (at) => { const [key, name] = at.split('.'); return [off[key], off[key].inputs.findIndex(input => input.name === name), name, key]; };
+    const structure = {
+        open: open.map((at) => { const [node, index, name, key] = socket(at); return { node: key, name, type: node.inputs[index].type }; }),
+        slots: Object.entries(texts).map(([node, role]) => ({ node, kind: 'text', role })),
+    };
+    const wires = links.map((link) => { const [from, to] = link.split('>'), [key, slot] = from.split('.'), [node, target] = socket(to); return { from: off[key], slot: Number(slot), to: node, target }; });
+    return [structure, { nodes: off, wires, spots: Object.fromEntries(Object.keys(nodes).map((key, at) => [key, [at * 250, 0]])) }];
+}
+const replaced = plan => plan.wires.filter(wire => wire.replace).map(({ to, target }) => `${to.type}#${to.id}.${to.inputs[target].name}`).sort();
+const loras = () => combo({ a: 'LoraLoaderModelOnly', b: 'LoraLoaderModelOnly', c: 'LoraLoaderModelOnly' }, ['a.0>b.model', 'b.0>c.model'], ['a.model']);
+
+// Three LoRAs kept as a combo go into the model's line, whole and in their own order: after the loader, or before the sampler.
+{
+    const g = new Graph(), loader = g.add('UNETLoader'), sampler = g.add('KSampler', [900, 0]);
+    g.wire(loader, 0, sampler, 'model');
+    const before = frozen(g);
+    for (const at of [loader, sampler]) {
+        const [structure, group] = loras(), plan = planCombo(g, at, structure, group);
+        assert.deepEqual(said(plan), ['LoraLoaderModelOnly.0>KSampler.model', 'LoraLoaderModelOnly.0>LoraLoaderModelOnly.model', 'LoraLoaderModelOnly.0>LoraLoaderModelOnly.model',
+            'UNETLoader#1.0>LoraLoaderModelOnly.model']);
+        assert.deepEqual(replaced(plan), ['KSampler#2.model']);
+        assert.ok(plan.wires.some(wire => wire.from === loader && wire.to === group.nodes.a) && plan.wires.some(wire => wire.from === group.nodes.c && wire.to === sampler));
+        assert.deepEqual([plan.focus, plan.values], [group.nodes.c, {}]);
+        assert.deepEqual([plan.spots.b[0] - plan.spots.a[0], plan.spots.c[1] - plan.spots.a[1]], [250, 0], 'laid out as it was kept');
+    }
+    assert.equal(frozen(g), before);
+}
+
+// After the LoRA that is there; with a CLIP the prompts go through it too, without one they stay where they are.
+{
+    const { g, lora, sampler } = started();
+    const [structure, group] = loras();
+    assert.deepEqual(replaced(planCombo(g, lora, structure, group)), [`KSampler#${sampler.id}.model`]);
+    const [both, two] = combo({ a: 'LoraLoader', b: 'LoraLoader' }, ['a.0>b.model', 'a.1>b.clip'], ['a.model', 'a.clip']), plan = planCombo(g, lora, both, two);
+    assert.deepEqual(replaced(plan), ['CLIPTextEncode#3.clip', 'CLIPTextEncode#4.clip', `KSampler#${sampler.id}.model`]);
+    assert.ok(['0>LoraLoader.model', '1>LoraLoader.clip'].every(wire => said(plan).includes(`LoraLoader#${lora.id}.${wire}`)));
+}
+
+// A piece for pictures goes between the decode and the save, from either side; one that ends in a save is a branch of its own.
+{
+    const g = new Graph(), decode = g.add('VAEDecode'), save = g.add('SaveImage');
+    g.wire(decode, 0, save, 'images');
+    for (const at of [decode, save]) {
+        const plan = planCombo(g, at, ...combo({ a: 'Sharpen', b: 'Sharpen' }, ['a.0>b.image'], ['a.image']));
+        assert.deepEqual([said(plan), replaced(plan)], [['Sharpen.0>SaveImage.images', 'Sharpen.0>Sharpen.image', 'VAEDecode#1.0>Sharpen.image'], ['SaveImage#2.images']]);
+    }
+    const kept = () => combo({ a: 'Sharpen', b: 'SaveImage' }, ['a.0>b.images'], ['a.image']);
+    const branch = planCombo(g, decode, ...kept());
+    assert.deepEqual([replaced(branch), branch.focus.type], [[], 'SaveImage']);
+    assert.equal(planCombo(g, save, ...kept()), null, 'nothing would come back to the save');
+    assert.equal(planCombo(g, decode, ...loras()), null, 'a picture is no model');
+}
+
+// What a combo of a sampler still needs comes off the canvas; what is not there stays open and is named.
+{
+    const { g, loader } = started();
+    const plan = planCombo(g, loader, ...combo({ s: 'KSampler' }, [], ['s.model', 's.positive', 's.negative', 's.latent_image']));
+    assert.ok(said(plan).includes('LoraLoader#2.0>KSampler.model') || said(plan).includes('CheckpointLoaderSimple#1.0>KSampler.model'));
+    assert.deepEqual([types(plan), replaced(plan)], [['KSampler'], []]);
+}
+
+// Two prompts that wait for nothing feed a sampler, each on its side, and no input that has a wire; a whole workflow is no feed.
+{
+    const g = new Graph(), sampler = g.add('KSampler');
+    const words = () => combo({ t: 'CLIPLoader', n: 'CLIPTextEncode', p: 'CLIPTextEncode' }, ['t.0>n.clip', 't.0>p.clip'], [], { n: 'negative', p: 'positive' });
+    const [structure, group] = words(), plan = planCombo(g, sampler, structure, group);
+    assert.ok(plan.wires.some(wire => wire.from === group.nodes.p && wire.target === 1) && plan.wires.some(wire => wire.from === group.nodes.n && wire.target === 2));
+    assert.deepEqual([plan.focus, isWhole(group)], [sampler, false]);
+    assert.equal(planCombo(started().g, started().sampler, ...words()), null);
+    const [kept, whole] = combo({ v: 'VAEDecode', s: 'SaveImage', p: 'CLIPTextEncode' }, ['v.0>s.images'], [], { p: 'positive' });
+    assert.ok(isWhole(whole) && planCombo(g, sampler, kept, whole) === null);
+    assert.equal(planWhole(g, { pos: [0, 0], size: [0, 0] }, kept, whole).focus, whole.nodes.p, 'the prompt to write in');
+}
+
+// Base models: SDXL's kin go together, others do not, an unknown one is not ruled out.
+assert.deepEqual([goTogether('Illustrious', 'Pony'), goTogether('Anima', 'Anima'), goTogether('Anima', 'SDXL'), goTogether('', 'SDXL')], [true, true, false, true]);
+
+// Which LoRA node Tab shows: as those on the line are; with none there, as the main model has a CLIP or not.
+{
+    const { g, loader, sampler } = started();
+    assert.ok(takesClip(g, loader) && takesClip(g, sampler));
+    const bare = new Graph(), unet = bare.add('UNETLoader'), only = bare.add('LoraLoaderModelOnly'), last = bare.add('KSampler');
+    assert.equal(takesClip(bare, unet), false);
+    bare.wire(unet, 0, only, 'model'); bare.wire(only, 0, last, 'model');
+    assert.ok(!takesClip(bare, unet) && !takesClip(bare, last));
+}
+
+// A node to begin with, as the user last had it, where the canvas was pressed.
+{
+    const g = new Graph(), plan = planStart(g, 'UNETLoader', { pos: [500, 300], size: [0, 0] }, DATA, made);
+    assert.deepEqual([types(plan), plan.wires, Object.values(plan.values)[0].map(([, value]) => value)], [['UNETLoader'], [], ['other.safetensors']]);
+    assert.equal(planStart(g, 'Gone', { pos: [0, 0], size: [0, 0] }, DATA, made), null);
 }
 console.log('tab_plan ok');

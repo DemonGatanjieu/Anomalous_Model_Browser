@@ -151,11 +151,11 @@ function nativeChoice(widget, value) {
 }
 
 /**
- * Makes the structure's nodes on the canvas with `values` in its slots: { made: [{ node, relX,
- * relY }], problems: [{ kind, … }] }. Throws { code: 'missing_nodes', missing } when a node type
- * is not installed, before making anything.
+ * Makes the structure's nodes with `values` in its slots, each given to `add` as it is made: { made (key -> node),
+ * placed: [{ node, relX, relY }], problems: [{ kind, … }] }. Throws { code: 'missing_nodes', missing } when a node
+ * type is not installed, before making anything.
  */
-export function buildStructure(structure, values = {}) {
+function makeNodes(structure, values, add) {
     const missing = missingTypes(structure);
     if (missing.length) {
         const error = new Error('missing_nodes');
@@ -168,7 +168,7 @@ export function buildStructure(structure, values = {}) {
     const placed = [];
     for (const item of structure.nodes) {
         const node = globalThis.LiteGraph.createNode(item.type);
-        app.graph.add(node);
+        add(node);
         if (item.title) node.title = item.title;
         if (Number.isInteger(item.mode)) node.mode = item.mode;
         made.set(item.key, node);
@@ -189,16 +189,36 @@ export function buildStructure(structure, values = {}) {
             problems.push({ kind: 'slot_missing', label: slot.label, widget: slot.widget, type: node?.title || node?.type || '' });
             continue;
         }
-        const value = Object.hasOwn(values, slot.id) ? values[slot.id] : slot.field ? widget.value?.[slot.field] : widget.value;
+        if (!Object.hasOwn(values, slot.id)) continue; // it stays as ComfyUI makes it
+        const value = values[slot.id];
         if (slot.field) widget.value = { ...widget.value, [slot.field]: nativeLora(value) };
         else restoreWidget(node, widget, slot.kind === 'model' ? nativeChoice(widget, value) : String(value ?? ''), app.canvas);
     }
+    return { made, placed, problems };
+}
+
+/** The ends of a saved link on the nodes `made`; a socket that is not there is -1. */
+function wireOf(made, link) {
+    const from = made.get(link.from), to = made.get(link.to);
+    return { from, slot: findPort(from?.outputs, link.fromName, link.fromSlot, link.type), to, target: findPort(to?.inputs, link.toName, link.toSlot, link.type) };
+}
+
+/** The structure's nodes off the canvas, for a plan to show and put (tab_combos.js): { nodes, spots, wires }; null when a wire finds no socket. */
+export function detachedGroup(structure, values = {}) {
+    const { made, placed } = makeNodes(structure, values, () => {});
+    const wires = structure.links.map(link => wireOf(made, link));
+    if (!made.size || wires.some(wire => wire.slot < 0 || wire.target < 0)) return null;
+    const least = ['relX', 'relY'].map(side => Math.min(...placed.map(item => item[side])));
+    const spots = placed.map(({ relX, relY }) => [relX - least[0], relY - least[1]]);
+    return { nodes: Object.fromEntries(made), spots: Object.fromEntries([...made.keys()].map((key, at) => [key, spots[at]])), wires };
+}
+
+/** Puts the structure on the canvas with `values` in its slots: { made: [{ node, relX, relY }], problems }; throws as makeNodes does. */
+export function buildStructure(structure, values = {}) {
+    const { made, placed, problems } = makeNodes(structure, values, node => app.graph.add(node));
     for (const link of structure.links) {
-        const from = made.get(link.from);
-        const to = made.get(link.to);
-        const out = findPort(from?.outputs, link.fromName, link.fromSlot, link.type);
-        const into = findPort(to?.inputs, link.toName, link.toSlot, link.type);
-        if (out < 0 || into < 0 || !from.connect(out, to, into)) {
+        const { from, slot, to, target } = wireOf(made, link); // one by one: a wire can bring the next one's socket
+        if (slot < 0 || target < 0 || !from.connect(slot, to, target)) {
             problems.push({ kind: 'link_missing', from: from?.title || from?.type || link.from, to: to?.title || to?.type || link.to, type: link.type });
         }
     }

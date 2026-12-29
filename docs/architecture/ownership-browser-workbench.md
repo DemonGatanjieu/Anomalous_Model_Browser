@@ -245,14 +245,17 @@
   `ui_canvas_menu_settings.js` is its card in Settings -> Look & Interaction (two placement cards drawing a small
   menu each, a preview line per list, Enable all and Reset).
 - `tab_complete.js` is Tab on the canvas (`watchTabComplete`, browser_entry.js; AD-050): the keys, the list of choices for the one
-  picked node, and putting the chosen one on (`putPlan`) as one undo step, logged like any change AMB makes; its switch is in
+  picked node or for the empty place that was pressed, and putting the chosen one on (`putPlan`) as one undo step, logged like any change AMB makes; its switch is in
   localStorage. `tab_plan.js` (no DOM, tested on its own) works out each choice as a plan: new nodes still off the canvas, their
-  places and the wires, the graph untouched. `tab_ghost.js` shows the plan over the canvas, half clear in dashed frames,
+  places and the wires, the graph untouched. `tab_combos.js` (no DOM either) does the same for the user's
+  own combos: the wires a combo waits for say where it goes (into a line, at its end, before a node's empty inputs, or by itself);
+  `combo_structure.js` makes its nodes off the canvas (`detachedGroup`). `tab_ghost.js` shows the plan over the canvas, half clear in dashed frames,
   and the list by the node; `tab_paint.js` has ComfyUI draw the nodes (`LGraphCanvas.drawNode`) on a sheet of AMB's before they are
   on the graph; `tab_view.js` says where the view goes (it stays while what is chosen is in sight, and never needs to go back) and
   glides there; style `97-tab-complete.css`. `api/next_nodes.py` (`GET /anomalous/next_nodes`)
   counts what usually follows a node, says what feeds a missing input, how the user last had a loader, and which ready pieces
-  (`reference_blocks.py`) can run on the canvas's model or what they lack.
+  (`reference_blocks.py`) can run on the canvas's model or what they lack, and hands over the combos that may fit; `?start=1` is
+  what a canvas begins with.
 - `ui_quick_search.js` is the canvas's quick search (Alt+B, the command
   `Anomalous.ModelBrowser.QuickSearch`, or the empty canvas's menu): a bar that finds combos,
   models and saved prompts as you type and puts the chosen one where the pointer was (a combo

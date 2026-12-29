@@ -592,6 +592,12 @@ Looking at the rest of the canvas to weigh the count was tried on 656 templates 
 the first three, no better for the first. One plain rule stands instead: nodes for a video, a sound or a 3D model come last unless
 the canvas has one. The pieces are three; more come only when people miss them.
 
+A combo is a part of a workflow that is not finished yet, and that is why Tab can use it: the wires it was cut from say where it
+goes. The user's own combos therefore stand before what is counted. They go in as they were kept, no value changed (AD-021). One
+whose models are for another base model than the canvas's is shown last and says so; when either is not known, it stays with the
+others. The cards of the Characters page are not offered: a card is a person to look up, a combo a piece to build with, and neither
+replaces the other. On an empty place Tab offers the combos that wait for no wire, then the loaders a workflow begins with.
+
 ## AD-051 — AMB and ComfyUI give each other copies of workflows; nothing is kept in step
 
 ComfyUI keeps workflows as plain files in its own list; an AMB card is more than that (a cover, presets, versions, its pictures).

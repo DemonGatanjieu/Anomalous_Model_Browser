@@ -126,6 +126,8 @@ A workflow short of a node or two needs no searching and wiring: click its last 
 
 - **↑ ↓** changes the choice, **Esc** leaves, **Ctrl+Z** undoes. While the frame is dashed the canvas has not changed.
 - What comes next is counted from the workflows you saved and ComfyUI's own templates, so it grows closer to your habits. Nothing goes online, no AI is used.
+- **Your own combos come first.** Say you kept a set of LoRAs: click the main model, press Tab, and the whole set goes in with its strengths.
+- **An empty canvas works too.** Click an empty spot and press Tab to pick a whole set of yours, or begin with a model loader.
 - Beside the next node there are ready pieces: a LoRA, an upscale, a picture whose pose or depth to follow. When a pack or a model is missing, it says which.
 - With a lone sampler, Tab adds the model, the prompts and the empty picture together. Where several wires are possible it does not guess and leaves the input to you.
 

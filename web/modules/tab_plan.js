@@ -10,7 +10,7 @@
  */
 
 import { checkedValue, freeSpot, layered } from './canvas_build.js';
-import { placeNodes } from './graph_splice.js';
+import { loraChain, modelLineStart, placeNodes } from './graph_splice.js';
 import { fedBy, linkOf, needed } from './mcp_canvas_brief.js';
 
 const GAP = 80;
@@ -19,12 +19,12 @@ const MAX_NEW = 8;    // new nodes in one plan
 const DEPTH = 3;      // how far back a missing input is followed
 // What a run works on, not what it shares: taken from the canvas only where nothing has it yet.
 const WORK = new Set(['IMAGE', 'LATENT', 'MASK', 'VIDEO', 'AUDIO']);
-const NEGATIVE = /negative|\bneg\b|负|反向|反面/i;
-const OPPOSITE = { positive: 'negative', negative: 'positive' };
+export const NEGATIVE = /negative|\bneg\b|负|反向|反面/i;
+export const OPPOSITE = { positive: 'negative', negative: 'positive' };
 
 const off = node => node.mode === 2 || node.mode === 4;
 const concrete = type => typeof type === 'string' && type.trim() !== '' && !/[*,]/.test(type);
-const isEmpty = (node, input) => !input.widget && input.link == null && concrete(input.type) && needed(node, input);
+export const isEmpty = (node, input) => !input.widget && input.link == null && concrete(input.type) && needed(node, input);
 const same = (a, b) => a.from === b.from && a.slot === b.slot;
 
 function takers(g, { from, slot }) {
@@ -140,6 +140,22 @@ function draft(g, data, make) {
     return { plan, wire, add, fill };
 }
 
+/** The wires from the canvas for what `nodes` (new ones, or one there) still need beside `wires`: { wires, open }. No node is made for them. */
+export function feedRest(g, anchor, nodes, wires) {
+    const { plan, fill } = draft(g, {}, () => null);
+    plan.wires.push(...wires);
+    for (const node of nodes) fill(node, anchor, { create: false });
+    return plan;
+}
+
+/** `nodes` ({ key: node }), laid out at `spots`, as one block in the free place right of `node`, or (`left`) before it. */
+export function stand(g, nodes, spots, node, left = false) {
+    const size = [0, 1].map(at => Math.max(...Object.entries(spots).map(([key, spot]) => spot[at] + nodes[key].size[at])));
+    const near = left ? { pos: [node.pos[0] - size[0] - 2 * GAP, node.pos[1]], size: [0, 0] } : node;
+    const [x, y] = freeSpot({ size }, g._nodes || [], near);
+    return Object.fromEntries(Object.entries(spots).map(([key, spot]) => [key, [spot[0] + x, spot[1] + y]]));
+}
+
 /** Where the new nodes of `plan` stand, as one block: right of `node`, what feeds `next` lower so the wire to it runs free, or (`left`) before it. */
 export function place(g, plan, node, { next = null, left = false } = {}) {
     const keyOf = new Map(Object.entries(plan.nodes).map(([key, made]) => [made, key]));
@@ -150,10 +166,7 @@ export function place(g, plan, node, { next = null, left = false } = {}) {
         const column = spots[keyOf.get(next)][0];
         for (const spot of Object.values(spots)) if (spot[0] < column) spot[1] += next.size[1] + BELOW;
     }
-    const size = [0, 1].map(at => Math.max(...Object.entries(spots).map(([key, spot]) => spot[at] + plan.nodes[key].size[at])));
-    const near = left ? { pos: [node.pos[0] - size[0] - 2 * GAP, node.pos[1]], size: [0, 0] } : node;
-    const [x, y] = freeSpot({ size }, g._nodes || [], near);
-    return { ...plan, spots: Object.fromEntries(Object.entries(spots).map(([key, spot]) => [key, [spot[0] + x, spot[1] + y]])) };
+    return { ...plan, spots: stand(g, plan.nodes, spots, node, left) };
 }
 
 /** `node`'s empty inputs fed: with what is on the canvas, and new nodes for what is not. Null when nothing is missing or nothing helps. */
@@ -225,6 +238,19 @@ export function planLora(g, node, way, make) {
     ]);
     placeNodes(g, node, [lora], way.direction);
     return { nodes: { lora }, wires, values: {}, open: [], spots: { lora: [...lora.pos] } };
+}
+
+/** The LoRA Tab shows on a line: one that takes a CLIP too, unless the LoRAs there take none, or there are none and the main model has none. */
+export function takesClip(g, node) {
+    const start = modelLineStart(g, node), loras = loraChain(g, start, 'MODEL');
+    return (loras.length ? loras : [start]).some(at => [...(at.inputs || []), ...(at.outputs || [])].some(socket => socket.type === 'CLIP'));
+}
+
+/** A node of `type` to begin with at `anchor`, its boxes as the user last had them; null when ComfyUI has none. */
+export function planStart(g, type, anchor, data, make) {
+    const { plan, add } = draft(g, data, make);
+    const node = add(type);
+    return node && { ...place(g, plan, anchor), focus: node };
 }
 
 const SAMPLER_INPUTS = ['model', 'positive', 'negative', 'latent_image'];
