@@ -2,11 +2,11 @@
 
 # Anomalous Model Browser
 
-**Make ComfyUI less annoying.**  
-*A local helper for ComfyUI's everyday chores.*
+**Your local creative studio & asset manager inside ComfyUI.**  
+*Zero custom nodes. Turn messy model folders, past outputs, character sheets, and workflows into a searchable, ready-to-draw workspace.*
 
-**让 ComfyUI 玩起来顺手点。**  
-*一个装在你自己电脑上的帮手，专门接走 ComfyUI 的日常琐事。*
+**装在 ComfyUI 里的本地素材管家与创作工作台。**  
+*零自定义节点，把散落的模型、过往好图、角色设定与工作流管得明明白白；不想连线也能写一句直接出图。*
 
 [![ComfyUI Manager](https://img.shields.io/badge/ComfyUI-Manager-green?style=flat-square)](https://github.com/ltdrdata/ComfyUI-Manager)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
@@ -16,7 +16,7 @@
 
 [**English**](#english) · [**中文**](#中文)
 
-<sub>Installed but can't find it? <a href="#where-en">Here is where it is</a> · 装好了找不到入口？<a href="#where-zh">看这里</a></sub>
+<sub>Installed but can't find it? <a href="#where-en">Start here</a> · 装好了找不到入口？<a href="#where-zh">看这里</a></sub>
 
 </div>
 
@@ -24,22 +24,20 @@
 
 <h2 id="english">English</h2>
 
-<p align="center"><img src="docs/images/en-models.webp" width="880" alt="The Models page: covers, names, versions and base models"></p>
+<p align="center"><img src="docs/images/en-models.webp" width="880" alt="The Models page: covers, real names, folded versions, base model filters and subfolder tree"></p>
 
-- **Your ComfyUI stays as it is.** No custom nodes. Your pictures and workflows open on any ComfyUI, with this plugin or without. Remove it any time and nothing breaks.
-- **It stays on your computer.** The plugin itself uses no VRAM and never phones home. It goes online only for what needs it: looking up models, downloading them, translating.
-- **You can take it back.** Whatever it changes on your canvas is written down, with **Undo** beside it.
+- **Zero custom nodes, zero lock-in.** Everything uses native ComfyUI nodes; exported PNGs and workflows open cleanly anywhere. Remove the plugin and nothing breaks.
+- **100% local, 0 VRAM overhead.** Uses no GPU memory, needs no cloud account, and never phones home in the background. Browsing models and gallery works offline.
+- **Every change logged & undoable.** Auto-restores and optional AI edits are written down in Activity with one-click **Undo**.
 
 ### 📦 Install
 
-1. In **ComfyUI Manager**, search `Anomalous Model Browser`, install it, restart ComfyUI.
-2. <a id="where-en"></a>Press the small **cube** at the top left of the canvas, or **Shift + B**.
-3. On **Home**, **Getting started** takes you to your first picture in five steps.
-
-<p align="center"><img src="docs/images/en-entry.webp" width="560" alt="The cube button at the canvas's top left, and the way in through ComfyUI's C menu"></p>
+1. In **ComfyUI Manager**, search `Anomalous Model Browser`, install it, and restart ComfyUI.
+2. <a id="where-en"></a>Click the small **cube** at the top left of the canvas, or press **Shift + B**. ([Can't find it?](docs/guides/handbook.en.md#install-and-find-it-afterwards))
+3. On **Home**, follow the 5-step **Getting started** checklist to your first picture.
 
 <details>
-<summary>Installing without the Manager</summary>
+<summary>Installing without Manager</summary>
 
 ```bash
 cd custom_nodes
@@ -50,92 +48,86 @@ Then restart ComfyUI. No extra Python packages are needed.
 
 </details>
 
-### ✨ What it does for you
+### ✨ Why creators keep it open
 
-#### Files called `download (3)` get their real names back
-Press **Scan models** once. Each file is looked up on Civitai by its fingerprint, and its name, cover, trigger words and base model appear. Versions of one model share a card. Got a new model? Drop it on the page: the plugin sees what kind it is and puts it in the right folder.
+#### 1. Turn `download (3)` into real names & end missing-model red boxes
+Press **Scan** once: each file is matched by SHA-256 fingerprint for its real title, cover, trigger words, and base model. Multiple versions of one model fold into a single card, and dropping a new model file onto the page sorts it into the right folder automatically. Renamed or moved a model later? **Model Check** matches the fingerprint, puts it back as the workflow opens, and finds downloads for what is truly missing — never silently swapping a look-alike by name alone. [How it decides](docs/guides/model-check-rules.en.md)
 
-#### Red boxes for missing models go away
-You renamed a model, or moved it to another folder. When you open a workflow that remembers the file's fingerprint, the plugin finds the same file, puts it back, and tells you. For one you really don't have, it looks for a download. A file that only has the same name is never swapped in without asking. [How it decides](docs/guides/model-check-rules.en.md)
+<p align="center"><img src="docs/images/en-model-check.webp" width="820" alt="Model Check matching two renamed models by SHA-256 fingerprint and listing one missing model to download"></p>
 
-<p align="center"><img src="docs/images/en-model-check.webp" width="820" alt="Model Check put two renamed models back and says so over the canvas"></p>
+#### 2. "How did I make this picture?" Search, inspect, drag back
+Search your entire `output` folder by prompt words, checkpoint, LoRA, seed, or model hash. Open any image to inspect full settings and fingerprint-checked models, or drag it straight onto the canvas to restore the exact workflow. Sharing your screen or recording a demo? Flip the top-bar shield to **Green** to hide unconfirmed or sensitive items in one click.
 
-#### "How did I make this picture?"
-Search your pictures by words, model, LoRA or seed. Press one to see its settings. Drag it onto the canvas and its whole workflow is back.
+<p align="center"><img src="docs/images/en-gallery.webp" width="820" alt="The Gallery with diverse outputs and the right-hand parameter and fingerprint inspector open"></p>
 
-<p align="center"><img src="docs/images/en-gallery.webp" width="820" alt="The gallery: pictures from the output folder, searched by words, model, LoRA or seed"></p>
+#### 3. No more walls of commas: tags, meanings & Tab wiring
+Dock **Prompt Studio** beside the canvas to turn raw prompt text into draggable tag pills with bilingual meanings underneath, click to adjust weights, type in your own language for instant English tags, and drop in LoRA trigger words with one click. Three time-savers come built in:
+- **Home one-sentence Draw it**: write a sentence in any language and generate straight away—no wiring required.
+- **Job sheet**: run a series of frames (like a comic strip) on a copy of one canvas and come back to results grouped by frame.
+- **Tab wiring**: click the last node and press **Tab** to preview and snap in the next likely node or your saved combos.
 
-#### One sentence, one picture
-On **Home**, write what you want, in any language, and press **Draw it**. Nothing to wire. If you have a pose control model, pick a pose from the library and the person in the picture takes it.
+<p align="center"><img src="docs/images/en-prompt-studio.webp" width="820" alt="Prompt Studio docked beside the canvas with tag pills, bilingual meanings underneath, and grouped LoRA trigger words"></p>
 
-<p align="center"><img src="docs/images/en-home.webp" width="820" alt="Home: a box to write what to draw, and what you have gathered"></p>
+#### 4. Keep what works: Characters (beta), Compare, Combos & Saves
+Turn winning setups into reusable assets instead of losing them in old tabs:
+- **Characters (beta)**: a Character Bible with bio, core prompt, dedicated LoRAs plus pitfall notes (e.g. max safe weight), and **Outfits / Poses / Styles / Scenes** tabs. Click **Put on canvas** or **Hand to AI** when you are ready.
+- **Workflows & Compare**: save workflows with presets and test changes side by side from the exact same seed.
+- **Combos**: save a cluster of nodes or a model + LoRA + prompt setup and drop it wired anywhere.
+- **Canvas Saves**: snapshot iterations on one tab, jump back instantly (previews included), and run them all for comparison.
 
-#### Long prompts stop being a wall of commas
-Prompts become tags: press to weigh them, drag to reorder, type in your own language and get English. Each LoRA's trigger words go in with one press. For many prompts in a row, like the frames of a comic, there is the **Job sheet**: write them all, press **Start**, come back later.
+<p align="center"><img src="docs/images/en-characters.webp" width="820" alt="Characters (beta) showing a character bible with bio, core prompt chips, LoRA pitfall notes, and outfit/pose/style tabs"></p>
 
-<p align="center"><img src="docs/images/en-job-sheet.webp" width="820" alt="A job sheet with three frames; the third is open and the Prompts page edits it"></p>
+#### 5. Connect your own AI (optional — AMB keeps the rules)
+Nothing above needs an AI. If you use Claude, Cursor, Antigravity, or any MCP client, connect it locally and direct your own ComfyUI in plain words while watching it work.
 
-#### What works is kept, and easy to find again
-- **Workflows**: keep one with its pictures and settings. **Compare** draws from the same seed, so you see which change did what.
-- **Characters (beta)**: a picture and a name, and someone you like is kept. Choose an outfit, a pose and a style, and put it all on the canvas or hand it to your AI.
-- **Combos**: a few nodes, or a model with its LoRAs and prompt, put on the canvas already wired.
-- **Saves**: keep the canvas as it is now, try something else, jump back with one press.
+- **Copy tab by default**: your open workflow stays untouched unless you say otherwise, and every change can be undone.
+- **Ask first permissions**: decide what the AI may do alone (canvas edits, GPU runs, downloads, file moves) and what requires approval.
+- **Privacy codes**: when enabled, prompts, pictures, and model/workflow names are replaced with codes (`[P1]`, `[img1]`, `[M1]`) before leaving your PC.
+- **Transparent advice cards**: see the exact tested workflows and advice cards the AI relied on—click any card to read it yourself.
+- **Pick from drafts**: when words fall short, let the AI sketch 4 drafts side by side first so you pick the shot before the full render.
 
-<p align="center"><img src="docs/images/en-workflows.webp" width="820" alt="Saved workflows as cards with their pictures"></p>
+<p align="center"><img src="docs/images/en-ai-workbench.webp" width="820" alt="The AI co-pilot beside the canvas showing four distinct drafts to choose from"></p>
+
+<sub>Beta: the AI can also build 3D shots first with the free, optional [Anomalous Stage](https://github.com/DemonGatanjieu/Anomalous_Stage).</sub>
 
 ### 🧭 Where things are
 
 | Page | What it is for |
 | :--- | :--- |
 | **Home** | Write a sentence and draw; everything you have gathered |
-| **Models** | Find, sort and import models |
-| **Gallery** | Find a picture, and the way it was made |
-| **Workflows** | Saved workflows, characters, combos and canvas saves |
-| **Prompts** | Write and keep prompts |
-| **Poses** | Poses, depth maps and drafts to steer a picture |
-| **AI** | Let your own AI do it (optional) |
+| **Models** | Find, sort, scan, and import models |
+| **Gallery** | Search past outputs, inspect fingerprints, restore workflows |
+| **Workflows** | Saved workflows, Characters, Combos, and Canvas Saves |
+| **Prompts** | Tag pills, bilingual meanings, translations, and saved prompts |
+| **Poses** | Skeletons, depth maps, and composition drafts |
+| **AI** | Connect and supervise your own AI (optional) |
 
-Every page is explained in the [handbook](docs/guides/handbook.en.md).
-
-### 🤖 Your own AI (optional)
-
-Nothing above needs an AI. If you use Claude, Cursor, Antigravity or another app that speaks MCP, you can connect it and say what you want in plain words. It works in your ComfyUI, with your models, while you watch.
-
-- **It works on a copy.** Unless you say otherwise, your open workflow is not touched, and each change can be undone.
-- **You set the limits.** Under **Ask first** you choose what it may do alone and what it must ask.
-- **Privacy, if you want it.** Turned on, your prompts, pictures and model names are replaced with codes before the AI sees them.
-- **You see what it relies on.** The task names the advice cards the AI has read; press one to read it yourself.
-
-<p align="center"><img src="docs/images/en-ai-workbench.webp" width="820" alt="The AI beside the canvas, four drafts to pick from"></p>
-
-<sub>Beta: the AI can also sketch a draft first, or build the scene in 3D with the free [Anomalous Stage](https://github.com/DemonGatanjieu/Anomalous_Stage).</sub>
+Every page is covered in the [handbook](docs/guides/handbook.en.md).
 
 ### 📖 More to read
 
 - [Handbook](docs/guides/handbook.en.md): every page and feature
 - [Connecting an AI app](docs/guides/mcp.md) · [Advice cards for the AI](docs/guides/cards.md)
 - [On a cloud server](docs/guides/cloud-server.md) · [How Model Check decides](docs/guides/model-check-rules.en.md)
-- [Anomalous_TTS](https://github.com/DemonGatanjieu/Anomalous_TTS): an optional add-on that gives your characters a voice
+- [Anomalous_TTS](https://github.com/DemonGatanjieu/Anomalous_TTS): optional add-on that gives your characters a voice
 - Videos (Chinese): [features](https://www.bilibili.com/video/BV1boHx61Enc/) · [voices](https://www.bilibili.com/video/BV1bkpZ6uEZQ/)
-- [Talk about it on Reddit](https://www.reddit.com/r/comfyui/comments/1y21nko/i_built_a_free_100_local_workspace_for_comfyui/) · [What's new](CHANGELOG.md)
+- [Reddit discussion](https://www.reddit.com/r/comfyui/comments/1y21nko/i_built_a_free_100_local_workspace_for_comfyui/) · [What's new](CHANGELOG.md)
 
 ---
 
 <h2 id="中文">中文</h2>
 
-<p align="center"><img src="docs/images/models.webp" width="880" alt="模型页：封面、名字、版本和底模"></p>
+<p align="center"><img src="docs/images/models.webp" width="880" alt="模型页：封面、真名、折叠版本、底模筛选和子文件夹树"></p>
 
-- **ComfyUI 还是原来的 ComfyUI。** 不加任何自定义节点。你出的图、存的工作流，没装这个插件的人照样能打开。哪天不想用了，删掉就行，什么都不会坏。
-- **东西都在你自己电脑上。** 插件本身不占显存，也不会偷偷联网。只有查模型、下模型、翻译这类事才需要网络。
-- **改了能反悔。** 它在画布上动过什么都记着，旁边就是 **撤销**。
+- **零自定义节点，随时能卸载。** 全是 ComfyUI 原生节点；导出的图片和工作流发给谁都能直接打开，卸载插件什么都不会坏。
+- **100% 本地运行，0 显存占用。** 不占显卡显存、不用登录云账号、不会后台偷偷联网；日常逛模型库和图库断网照常用。
+- **改过哪步都记着，一键撤销。** 自动换回模型和可选 AI 的每一步画布改动都记在 **记录** 里，随时一键 **撤销**。
 
 ### 📦 安装
 
 1. 在 **ComfyUI Manager** 里搜 `Anomalous Model Browser`，安装，重启 ComfyUI。
-2. <a id="where-zh"></a>点画布左上角的 **小立方体**，或者按 **Shift + B**。
-3. 第一次用，**主页** 上有一张 **起步清单**，五步带你出第一张图。
-
-<p align="center"><img src="docs/images/entry.webp" width="560" alt="画布左上角的立方体按钮，以及从 ComfyUI 的 C 菜单进去的路"></p>
+2. <a id="where-zh"></a>点画布左上角的 **小立方体**，或者按 **Shift + B**。（[找不到入口？](docs/guides/handbook.md#安装和打开)）
+3. 打开 **主页**，跟着 5 步 **起步清单** 就能出第一张图。
 
 <details>
 <summary>不用 Manager，手动装</summary>
@@ -149,65 +141,61 @@ git clone https://github.com/DemonGatanjieu/Anomalous_Model_Browser.git
 
 </details>
 
-### ✨ 它帮你做什么
+### ✨ 它真正省掉你哪些麻烦
 
-#### 叫 `download (3)` 的模型，认得出是谁了
-点一次 **扫描模型**，它按文件指纹去 C 站查，名字、封面、触发词、底模全都补上。同一个模型的几个版本收在一张卡里。新下的模型直接拖进页面，它自己认出是哪一类，放进对的文件夹。
+#### 1. 乱码模型一扫归位，打开工作流不再一片红框
+点一次 **扫描**，每个模型按文件 SHA-256 指纹认领真名、封面、触发词和底模。同一模型的多个版本自动折成一张卡，新下的文件直接拖进页面就自动归进对的文件夹。以后模型改了名、挪了目录？**模型检查** 打开工作流时按指纹认回原文件自动换好，真缺的帮你找下载；只是名字一样的绝不瞎换。[它怎么判断](docs/guides/model-check-rules.md)
 
-#### 打开工作流，不再一片红框
-模型改了名、换了文件夹？只要工作流里记着它的指纹，打开时就自动找回同一个文件，并告诉你换了哪几个。真没有的，帮你找下载。只是名字一样的文件，不问你绝不换上。[它怎么判断](docs/guides/model-check-rules.md)
+<p align="center"><img src="docs/images/model-check.webp" width="820" alt="模型检查：按 SHA-256 指纹自动认回两个改名模型，并列出真正缺失的模型待下载"></p>
 
-<p align="center"><img src="docs/images/model-check.webp" width="820" alt="模型检查换回了两个改过名的模型，画布上方写着"></p>
+#### 2. “这张图当时怎么出的？” 搜词秒找回，拖进画布还原整套连线
+按提示词、大模型、LoRA、种子或模型哈希秒搜整个 `output` 文件夹。点开就能看完整参数和指纹核对结果，拖进画布整套工作流原样回来。录屏或演示怕翻车？点顶部安全盾切换到 **绿色** 模式，一键防社死，只露出确认安全的内容。
 
-#### “这张图我当时怎么出的？”
-按提示词、模型、LoRA 或种子搜你出过的图。点一下看参数，拖到画布上，整套工作流就回来了。
+<p align="center"><img src="docs/images/gallery.webp" width="820" alt="图库：多样的出图网格，右侧展开参数与指纹详情栏"></p>
 
-<p align="center"><img src="docs/images/gallery.webp" width="820" alt="图库：output 文件夹里的图，按词、模型、LoRA、种子搜"></p>
+#### 3. 告别逗号长咒语：词块调权重、中文直译、按 Tab 顺手接节点
+把 **提示词工坊** 停到画布旁，长串咒语立刻拆成能拖拽的词块，底下直接带 **中文释义**；点一下调权重，打中文自动变英文词块，LoRA 触发词一键加上。还有三个省心小利器：
+- **主页写一句直接画**：不用连线，中文写一句就能出图。
+- **任务单**：一张画布批量换提示词（比如漫画分镜），在副本里连着跑，图按格归拢。
+- **按 Tab 接节点**：点一下最后一个节点按 **Tab**，半透明预览并自动接好下一个常用节点或你的搭配。
 
-#### 写一句话，就出一张图
-在 **主页** 写想画什么，中文也行，点 **直接画**，不用接线。装了姿势控制模型的话，还能从姿势库里挑一个动作，画出来的人就摆这个动作。
+<p align="center"><img src="docs/images/prompt-studio.webp" width="820" alt="停靠在画布旁的提示词工坊：词块、中文释义与成组 LoRA 触发词"></p>
 
-<p align="center"><img src="docs/images/home.webp" width="820" alt="主页：写一句要画什么，下面是你攒下的东西"></p>
+#### 4. 调好的角色和配方留得住：设定集（Beta）、工作流比一比、搭配与存档
+好不容易调出来的效果，不再淹没在旧标签页里：
+- **设定集（Beta）**：给角色建一份设定卡——人设小传、核心提示词、专用 LoRA 与避坑注释（如“超多少会崩”），外加 **服装 / 动作 / 画风 / 场景** 分栏装配台，选好右上角点 **放到画布** 或 **交给 AI**。
+- **工作流与比一比**：连图带预设保存，**比一比** 用同一个种子并排看哪处改动最有效。
+- **搭配**：圈几个节点，或一套模型 + LoRA + 提示词，下次一下接好线放进画布。
+- **画布存档**：同一张画布存多版快照，点数字秒切（连预览图一起切换），也能排队一起跑对比。
 
-#### 提示词不再是一长串逗号
-提示词拆成一个个词块：点一下调权重，拖一下换位置，打中文自动变英文。LoRA 的触发词点一下就加上。要连着跑很多条，比如一格格的漫画分镜，用 **任务单**：一次写好，点 **开始**，回头来看图。
+<p align="center"><img src="docs/images/characters.webp" width="820" alt="设定集（Beta）：角色人设、核心提示词、专用 LoRA 注释与服装动作画风分栏"></p>
 
-<p align="center"><img src="docs/images/job-sheet.webp" width="820" alt="三格的任务单；第 3 格开着，左边的提示词页正在改它"></p>
+#### 5. 接上你自己的 AI 副驾驶（完全可选，规矩由 AMB 守住）
+上面所有功能都不需要 AI。如果你在用 Claude、Cursor、Antigravity 等支持 MCP 的客户端，把它接在本机，就能用人话指挥自己的 ComfyUI 干活。
 
-#### 调好的东西留得住，找得到
-- **工作流**：连图带参数一起存。**比一比** 用同一个种子画，看得出是哪处改动起了作用。
-- **设定集（Beta）**：挑张图、起个名字，喜欢的角色就留下来了。选好服装、动作和画风，一下放到画布，或者交给你的 AI。
-- **搭配**：圈几个节点，或者一套模型、LoRA 和提示词，下次一下接好线放到画布上。
-- **存档**：先把现在的画布存一下，放心去试别的，点一下就回来。
+- **默认只动副本**：你开着的画布它不碰，每一组改动都能一键撤销。
+- **权限「先问我」**：改画布、跑显卡、下载、挪文件，哪些自己做、哪些先问，全由你定。
+- **隐私代号替换**：开启后，提示词、图片和模型/工作流名都先换成代号（`[P1]`、`[img1]`、`[M1]`）再给 AI 看。
+- **透明经验卡**：清清楚楚标出 AI 参考了哪几张实测流程与经验卡，点开就能看原文。
+- **四张草稿先挑**：构图说不清时，先让 AI 画 4 张草稿并排给你挑，满意再接画布精绘。
 
-<p align="center"><img src="docs/images/workflows.webp" width="820" alt="存下的工作流，一张张带图的卡片"></p>
+<p align="center"><img src="docs/images/ai-workbench.webp" width="820" alt="画布旁的 AI 副驾驶：四张不同构图草稿并排供挑选"></p>
+
+<sub>Beta：还能接上免费选装的 [异常片场（Anomalous Stage）](https://github.com/DemonGatanjieu/Anomalous_Stage)，让 AI 先搭好 3D 镜头再出图。</sub>
 
 ### 🧭 东西都在哪
 
 | 页面 | 用来做什么 |
 | :--- | :--- |
 | **主页** | 写一句就画；你攒下的东西都在这 |
-| **模型** | 找模型、整理模型、导入模型 |
-| **图库** | 找图，看它当时怎么出的 |
+| **模型** | 找模型、整理、扫描和导入模型 |
+| **图库** | 搜过往好图、核对指纹、拖回工作流 |
 | **工作流** | 存下的工作流、设定集、搭配、画布存档 |
-| **提示词** | 写提示词，存提示词 |
-| **姿势** | 姿势、深度图、草稿，用来定画面 |
-| **AI 工作台** | 让你自己的 AI 来做（可选） |
+| **提示词** | 词块、中文释义、翻译和常用提示词 |
+| **姿势** | 骨架、深度图和构图草稿 |
+| **AI 工作台** | 接上并看管你自己的 AI（可选） |
 
 每个页面怎么用，看 [使用手册](docs/guides/handbook.md)。
-
-### 🤖 接上你自己的 AI（可选）
-
-上面这些都不需要 AI。如果你在用 Claude、Cursor、Antigravity 这类支持 MCP 的软件，可以把它接上，用平常说话的方式告诉它想要什么。它就在你的 ComfyUI 里、用你的模型干活，你在旁边看着。
-
-- **默认只动副本。** 你开着的工作流它不碰，每一处改动都能撤销。
-- **权限你来定。** 哪些事它能自己做、哪些要先问，在 **先问我** 里选。
-- **可以开隐私。** 开了以后，提示词、图片、模型名都换成代号，再给 AI 看。
-- **看得到它参考了什么。** 任务里写着 AI 看过哪几张经验卡，点开就能看原文。
-
-<p align="center"><img src="docs/images/ai-workbench.webp" width="820" alt="AI 在画布旁边，四张草图等你挑"></p>
-
-<sub>Beta：AI 还能先画一张草稿，或者用免费的 [异常片场（Anomalous Stage）](https://github.com/DemonGatanjieu/Anomalous_Stage) 先搭好 3D 场景。</sub>
 
 ### 📖 想看更多
 

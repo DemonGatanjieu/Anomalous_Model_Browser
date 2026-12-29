@@ -245,7 +245,9 @@ Every task at the left (the ones waiting for you first), at the right the conver
 
 #### Characters
 
-**Characters**, **styles** and **scenes** as large pictures with a name. An opened one has its picture and references on the left, traits and a note on the right, and below a row of small pictures each for outfits, poses, styles and scenes; choose, write a few words at the foot and draw. It says beforehand when a model is missing or a LoRA is for another base. **⋯** has the prompt and models, Put on canvas, Hand to AI, what kind of card it is, and Delete (to the Recycle Bin).
+<p align="center"><img src="../images/en-characters.webp" width="820" alt="Characters (beta): bio, core prompt, dedicated LoRA notes, and outfit stage"></p>
+
+**Characters**, **styles** and **scenes** as large pictures with a name. Open a card to see its full sheet: the current assembly summary, cover, and references on the left; bio, core prompt, models and LoRAs (with pitfall notes and trigger-word toggles), and the **Outfits**, **Poses**, **Styles** and **Scenes** stage on the right. This page keeps and combines—it does not draw; take what you chose from the top right with **Put on canvas** or **Hand to AI** (or **Copy it**). It warns beforehand when a model is missing or a LoRA targets another base model. **⋯** at the top right has **Export the card as JSON**, card type switching, and Delete (to the Recycle Bin).
 
 #### Combos
 
