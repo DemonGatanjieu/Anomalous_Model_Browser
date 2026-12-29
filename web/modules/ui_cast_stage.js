@@ -1,21 +1,23 @@
 /**
  * The stage of an opened card (ui_cast_sheet.js): outfits, poses, styles and scenes, one kind in sight at a time, a tile each;
- * a press takes one or lets it go. Under them what is chosen: its picture, its words to change where they stand, what of the
+ * a press takes one or lets it go; a row with nothing in it shows pictures of the card, each made into one by a press. Under them what is chosen: its picture, its words to change where they stand, what of the
  * control library a pose is bound to, the notes on its models, and a word when it is for another base model than the card. A style
  * and a scene ask here whom to draw.
  */
 
-import { NOTE_CHARS, controlOf, itemWords, noteOf, setControl, setNote, traitsOf } from './cast_cards.js';
+import { controlOf, itemWords, noteOf, setControl, setNote, traitsOf } from './cast_cards.js';
 import { modelRefs } from './combo_cards.js';
 import { translate as t } from './locales.js';
 import { modelName } from './model_names.js';
 import { controlPicture, pickControl } from './ui_control_pick.js';
+import { shownAs } from './ui_cast_make.js';
 import { castPart, castTabs, castTag, castTile, growing, noteStrip, plusTile, stillIn } from './ui_cast_tiles.js';
 import { keptPictureUrl, paintComboCover } from './ui_combo_cover.js';
 import { button, el, namedButton } from './ui_dom.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 
 const WORDS_CHARS = 2000;
+const OWN = ['outfits', 'poses']; // rows of the character's own; the others are cards
 
 const shown = new Map(); // a card's file → the row in sight
 
@@ -33,18 +35,20 @@ function paintEntry(box, { name, item, card }, index) {
 
 /**
  * The stage of card `note`. `choice`: castChoice's; `index`: modelIndex's; `family(refs)`: the base model of [[folder, path]]; `mine()`: the
- * one the card is for, '' when not known. `on`: { chosen(row), kept(), typed(), add(kind, entry), change(kind, item, row),
- * newCard(part), open(file) }. { element, draw(), show(row) }.
+ * one the card is for, '' when not known. `on`: { chosen(row), kept(), typed(), add(kind, { picture, control }), change(kind, item, row),
+ * newCard(part, picture), open(file), pictures(): those of the card to begin a row with }. { element, draw(), show(row), pictures(): they
+ * were read anew }.
  */
 export function castStage(owner, note, { choice, index, family, mine, on }) {
     const { data, filename } = note;
     const { about } = data;
     const word = row => t(row === 'character' ? `castWho_${about}` : `castTab_${row}`);
-    const element = castPart(t(`castStage_${about}`), t('castStageSub'));
+    const element = castPart(t(`castStage_${about}`));
     const tabs = castTabs({ label: t(`castStage_${about}`), tabs: choice.rows.map(id => ({ id, label: word(id) })), pick: show, className: 'is-stage' });
+    const lead = el('p', 'amb-cast-quiet amb-cast-tiles-lead');
     const grid = el('div', 'amb-cast-tiles');
     const under = el('div', 'amb-cast-chosen');
-    element.append(tabs.element, grid, under);
+    element.append(tabs.element, lead, grid, under);
     const row = () => (choice.rows.includes(shown.get(filename)) ? shown.get(filename) : choice.rows[0]);
 
     function show(id) {
@@ -68,9 +72,24 @@ export function castStage(owner, note, { choice, index, family, mine, on }) {
         return { text: says.join(' · ') || (item ? t('castBadgeWords') : ''), warn };
     }
 
+    /** The tile of `picture` in a row with nothing in it yet; a press makes the first one of it. */
+    function beginTile(id, picture, make) {
+        const tile = castTile({ title: t(OWN.includes(id) ? `castItemNew_${id}` : `castNew_${id}`), paint: box => stillIn(box, shownAs(picture)), press: () => make(picture) });
+        tile.classList.add('is-begin');
+        tile.querySelector('img').onerror = () => { // cleared from the gallery since
+            tile.remove();
+            lead.hidden = !grid.querySelector('.is-begin');
+        };
+        return tile;
+    }
+
     function drawTiles() {
-        const id = row();
-        const tiles = choice.entries(id).map((entry) => {
+        const id = row(), entries = choice.entries(id);
+        const make = picture => (OWN.includes(id) ? on.add(id, { picture }) : on.newCard(id, picture));
+        const begin = entries.length ? [] : on.pictures().map(picture => beginTile(id, picture, make));
+        lead.hidden = !begin.length;
+        lead.textContent = t(`castBegin_${id}`);
+        const tiles = entries.map((entry) => {
             const picked = choice.chosen(id)?.value === entry.value;
             return castTile({ name: entry.name, title: (entry.item ? itemWords(entry.item) : entry.card.note) || entry.name, picked, badge: badge(entry), paint: box => paintEntry(box, entry, index),
                 press: () => {
@@ -79,13 +98,13 @@ export function castStage(owner, note, { choice, index, family, mine, on }) {
                     under.scrollIntoView({ block: 'nearest' }); // what it is, in sight at once
                 } });
         });
-        const label = t(`castPlus_${id}`);
+        const label = t(begin.length && id === 'outfits' ? 'castPlusOwn' : `castPlus_${id}`);
         const plus = id === 'poses' ? plusTile(label, node => openPopupMenu(node, [
             { label: t('castPoseControl'), title: t('castPoseControlHint'), run: () => pickControl(owner, control => on.add('poses', { control })) },
             { label: t('castPoseWords'), title: t('castPoseWordsHint'), run: () => on.add('poses') },
-        ])) : plusTile(label, () => (id === 'outfits' ? on.add(id) : on.newCard(id)));
+        ])) : plusTile(label, () => make(null));
         const at = [...grid.querySelectorAll('button')].indexOf(document.activeElement); // the one pressed keeps the keyboard
-        grid.replaceChildren(...tiles, plus);
+        grid.replaceChildren(...begin, ...tiles, plus);
         if (at >= 0) grid.querySelectorAll('button')[at]?.focus({ preventScroll: true });
     }
 
@@ -114,11 +133,11 @@ export function castStage(owner, note, { choice, index, family, mine, on }) {
         } });
         words.onchange = drawTiles; // a tile without a picture shows its words
         const models = [...(item.mainModel ? [[item.mainModel, t('mainModel')]] : []), ...(item.loras || []).map(lora => [lora, lora.strength ?? 1])];
-        const strips = models.map(([model, said]) => noteStrip({ lead: `${modelName(model.metadata, model.filename)} (${said})`, value: noteOf(model), most: NOTE_CHARS, label: t('castNoteLabel'), hint: t('castNoteHint'), typed: (text) => {
+        const strips = models.map(([model, said]) => noteStrip({ lead: `${modelName(model.metadata, model.filename)} (${said})`, value: noteOf(model), hint: t('castNoteHint'), typed: (text) => {
             setNote(model, text);
             on.typed();
         } }));
-        if (kind === 'styles') strips.push(noteStrip({ value: noteOf(item), most: NOTE_CHARS, label: t('castNoteLabel'), hint: t('castNoteHintStyle'), typed: (text) => {
+        if (kind === 'styles') strips.push(noteStrip({ value: noteOf(item), hint: t('castNoteHintStyle'), typed: (text) => {
             setNote(item, text);
             on.typed();
         } }));
@@ -162,5 +181,5 @@ export function castStage(owner, note, { choice, index, family, mine, on }) {
         drawChosen();
     }
 
-    return { element, draw, show };
+    return { element, draw, show, pictures: () => { if (!choice.entries(row()).length) drawTiles(); } };
 }

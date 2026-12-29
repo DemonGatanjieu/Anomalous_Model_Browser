@@ -676,4 +676,10 @@ Rules that hold it together:
   that is said. A skeleton shows the pose, so the pose's name stays out of the prompt unless words are written.
 - An AI gets the card in words the user can read first. What it answers is offered on the card and goes in with a press, only where
   the card has nothing like it, and comes out again with another. No tool of the AI's writes to a card by itself.
+- What is not there yet is quiet, so that what is there can be seen (the maintainer's decision of 2026-12-29). A note not written is two pale words,
+  not a yellow strip; nothing chosen shows no summary; an empty row of the stage shows pictures the card has, one press away from being
+  its first outfit or pose. Titles are names, without numbers or remarks. A model's base is shown only where it is not the card's.
+- The buttons that change a model or take it off show while its card is pointed at, as the cover's does, and always on a touch screen. Pressing the
+  card itself does nothing: a note and a strength are written there. A model this computer does not have keeps its button in sight, because
+  that one has to be changed.
 - The page stays where it is, the second tab of Workflows; the rail does not change (AD-048).

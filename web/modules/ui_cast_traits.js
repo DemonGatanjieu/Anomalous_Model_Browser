@@ -47,7 +47,7 @@ export function castCore(data, { file, changed, extract, signal }) {
     }, t('aiTagsMeaningHint'));
     gloss.hidden = !lang;
     const ask = button('amb-cast-tool is-ai', `✦ ${t('castExtract')}`, extract, t('castExtractHint'));
-    const element = castPart(t(`castCore_${data.about}`), t(`castCoreSub_${data.about}`), switches, gloss, ask);
+    const element = castPart(t(`castCore_${data.about}`), '', switches, gloss, ask);
     const body = el('div', 'amb-cast-core'), others = el('div', 'amb-cast-besides');
     element.append(body, others);
 

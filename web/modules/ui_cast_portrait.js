@@ -1,6 +1,6 @@
 /**
  * The left side of an opened card (ui_cast_sheet.js), in sight while the right scrolls: the picture large; what is put together
- * for the canvas or an AI, a line for each thing chosen, let go by its ×; and a few of the pictures to look at. Also the soft
+ * for the canvas or an AI, a line for each thing chosen, let go by its ×, and nothing while none is; and a few of the pictures to look at. Also the soft
  * light behind the page, in the colour of the picture.
  */
 
@@ -55,7 +55,7 @@ export function castPortrait(owner, note, { choice, index, on }) {
     function side(title, way, ...content) {
         const card = el('section', 'amb-cast-side');
         const head = el('div', 'amb-cast-side-head');
-        head.append(el('h3', '', title), ...(way ? [way] : []));
+        head.append(el('h3', '', title), way);
         card.append(head, ...content);
         return card;
     }
@@ -63,7 +63,7 @@ export function castPortrait(owner, note, { choice, index, on }) {
     const put = el('div');
     function paintChosen() {
         const picked = choice.rows.map(row => [row, choice.chosen(row)]).filter(([, entry]) => entry);
-        if (!picked.length) return void put.replaceChildren(side(t('castPutTitle'), null, el('p', 'amb-cast-side-note', t(`castPutHint_${data.about}`))));
+        if (!picked.length) return void put.replaceChildren();
         const list = el('dl', 'amb-cast-put');
         for (const [row, entry] of picked) {
             const control = controlOf(entry.item);

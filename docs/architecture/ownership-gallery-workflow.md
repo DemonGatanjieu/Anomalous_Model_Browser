@@ -50,9 +50,9 @@
   ⋯ on each, a card as a file, and an opened card's head: two tabs, 「放到画布」, 「交给 AI」 and ⋯. Nothing is drawn here (AD-054). `ui_cast_sheet.js` puts the opened card together, saves it
   and says to each part what changed; it owns the name, the base model it is for and the words about it, and `placeCards`, which puts what is
   chosen on the canvas through `placeCombo` (asks once for a main model when LoRAs have none, says what stays out). Its parts: `ui_cast_portrait.js` the left side (picture, what is
-  chosen, a few references, the light behind the page), `ui_cast_traits.js` the core prompt by word or as text and under it the negative one, `ui_cast_models.js` the models with
+  chosen if anything is, a few references, the light behind the page), `ui_cast_traits.js` the core prompt by word or as text and under it the negative one, `ui_cast_models.js` the models with
   strengths and the user's notes, each changed for another where it stands (in a node group: the file its slot loads, `modelSlots`), also in the window of one outfit, pose or style, `ui_cast_stage.js` the stage (a kind at a time, a tile
-  each, what is chosen under them), `ui_cast_board.js` the other tab (references, drawn pictures), `ui_cast_ai.js` the card handed to the user's AI and its answer offered back, `ui_cast_tiles.js` what they are built of (cards, tabs,
+  each, what is chosen under them; a kind with nothing in it begins with pictures of the card), `ui_cast_board.js` the other tab (references, drawn pictures), `ui_cast_ai.js` the card handed to the user's AI and its answer offered back, `ui_cast_tiles.js` what they are built of (cards, tabs,
   tiles, notes, tags); `ui_cast_make.js` the one window that makes a card, an outfit, a pose or a style. Without DOM: `cast_cards.js` says
   what such a card holds beside a combo's words and models (`bio`, a model's `note`, a node group's `model_notes`, a pose's `control_ref`, `ecosystem`; a card without
   them reads as before) and which part of a prompt is about what; `cast_choice.js` is what is chosen, as long as the page lasts, and what it adds

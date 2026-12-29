@@ -15,7 +15,7 @@ const MODELS = {
 const all = Object.values(MODELS).flat();
 const server = recordingFetch(call => {
     if (call.url.startsWith('/anomalous/type_models')) return { models: MODELS[new URL(call.url, 'http://x').searchParams.get('type')] || [] };
-    if (call.url.startsWith('/anomalous/quick_index')) return { models: all.map(({ metadata, ...item }) => ({ ...item, name: metadata.custom_name })) };
+    if (call.url.startsWith('/anomalous/quick_index')) return { models: all.map(({ metadata, ...item }) => ({ ...item, name: metadata.custom_name, base: metadata.baseModel })) };
     if (!call.url.startsWith('/anomalous/resolve_paths_to_previews')) return {};
     const { paths } = JSON.parse(call.body);
     return { models: Object.fromEntries(paths.map(path => [path, all.find(item => item.filename === path)]).filter(([, found]) => found)) };
@@ -172,11 +172,21 @@ const theirs = castModels(older, { main: true, changed: () => { kept += 1; }, wo
 document.body.append(theirs.element);
 await wait();
 assert.deepEqual([theirs.element.querySelector('input').value, theirs.element.querySelector('.amb-cast-note-words').value], ['0.65', '别超 0.7'], 'a LoRA that does not say it is one is shown as one');
-await press(theirs.element, t('comboPick'));
+assert.ok(!theirs.element.querySelector('.amb-cast-note').classList.contains('is-empty'), 'a note that is written stands out');
+await press(theirs.element, t('castModelsChange'));
 fire(choice('线稿'), 'click'); await wait();
 assert.deepEqual([older.loras.map(lora => [lora.type, lora.filename, lora.strength, lora.clip, lora.note]), kept], [[['loras', 'line.safetensors', 0.65, 0.4, undefined]], 1], 'the other one is as strong, the note was about the first');
+assert.ok(theirs.element.querySelector('.amb-cast-note').classList.contains('is-empty'), 'nothing written: a quiet line');
 await press(document.querySelector('.anomalous-mixer-toast'), t('activityUndo'));
 assert.deepEqual([older.loras.length, older.loras[0].filename, older.loras[0].note, kept], [1, 'ink.safetensors', '别超 0.7', 2]);
+
+// Its base model is said where the card is for another, and nowhere else.
+for (const [base, said] of [['', false], ['Anima', false], ['Krea', true]]) {
+    const beside = castModels({ mainModel: null, loras: [{ type: 'loras', subfolder: '', filename: 'glow.safetensors', strength: 1 }] }, { base: () => base, words: { text: () => '', add() {} } });
+    document.body.append(beside.element);
+    await wait();
+    assert.equal(!beside.element.querySelector('.amb-cast-tag').hidden, said, base);
+}
 
 console.log('combo editor: ok');
 process.exit(0);

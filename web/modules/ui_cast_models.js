@@ -1,10 +1,11 @@
 /**
  * The models that go with a card of the Characters page, or with one outfit, pose or style of a character: a small card each with
- * cover, name, base model, how strong a LoRA goes in, the words it knows, and what the user noted on it, always in sight. Another one
- * goes in its place by a press. A node group's are nodes: which model one loads is changed here, its numbers and wires stay as they are.
+ * cover, name, how strong a LoRA goes in, the words it knows, and what the user noted on it, always in sight; its base model where it
+ * is not the card's. The buttons that put another in its place or take it off show while it is pointed at. A node group's are nodes:
+ * which model one loads is changed here, its numbers and wires stay as they are.
  */
 
-import { NOTE_CHARS, noteAt, noteOf, setNote, setNoteAt } from './cast_cards.js';
+import { noteAt, noteOf, setNote, setNoteAt } from './cast_cards.js';
 import { MAIN_FOLDERS, modelSlots, piecesOf } from './combo_cards.js';
 import { STRUCTURED } from './combo_slots.js';
 import { translate as t } from './locales.js';
@@ -14,6 +15,7 @@ import { typeLabel } from './model_type_labels.js';
 import { UNLABELED_BASE_MODEL } from './notebook_canvas.js';
 import { packsOf, readModels } from './prompt_model_packs.js';
 import { tagWeight } from './prompt_tags.js';
+import { icon } from './ui_ai_icons.js';
 import { castTag, noteStrip, writtenIn } from './ui_cast_tiles.js';
 import { keptModel, strengthFields } from './ui_combo_card.js';
 import { pickComboModel } from './ui_combo_dialog.js';
@@ -25,40 +27,47 @@ import { showWorkbenchToast } from './ui_prompt_toast.js';
 const PACKS_SHOWN = 3; // sets of words offered for one model
 const same = (one, two) => one?.type === two?.type && samePath(modelPath(one), modelPath(two));
 
-/** The card of the model at `path` in `folder`: `facts` under its name, `rest` below. What AMB knows of it is filled in once read. */
-function modelCard({ folder, path, meta, cover = '', facts, rest = [], out = null }) {
+/**
+ * The card of the model at `path` in `folder`: `facts` at its foot, `rest` between them and its name; `base()`: the base model of what it
+ * goes with; `swap`: another in its place, `out`: takes it off. What AMB knows of it is filled in once read.
+ */
+function modelCard({ folder, path, meta, cover = '', base, facts, rest, swap, out = null }) {
     const node = el('div', 'amb-cast-model');
     const picture = el('div', 'amb-cast-model-cover');
-    fillCover(picture, cover, shortType(folder));
-    const tag = castTag('');
-    tag.hidden = true;
-    const missing = el('span', 'amb-combo-item-missing', t('readingModelMissing'));
-    missing.hidden = true;
+    const show = (url) => {
+        picture.replaceChildren();
+        fillCover(picture, url, shortType(folder));
+    };
+    show(cover);
+    const tag = castTag('', 'warn'), missing = el('span', 'amb-combo-item-missing', t('readingModelMissing'));
+    tag.hidden = missing.hidden = true;
     modelIndex().then((index) => {
-        const entry = modelInFolder(index, path, folder), family = entryFamily(entry);
+        const entry = modelInFolder(index, path, folder), family = entryFamily(entry), wanted = base();
         missing.hidden = Boolean(entry);
+        node.classList.toggle('is-missing', !entry);
         tag.textContent = family;
-        tag.hidden = !family;
-        if (!cover && entry?.preview_url) fillCover(picture, entry.preview_url, shortType(folder));
+        tag.hidden = !family || !wanted || family === wanted;
+        tag.title = t('castModelsOther', { base: family, family: wanted });
+        if (!cover && entry?.preview_url) show(entry.preview_url);
     }, () => { /* the list could not be read: nothing is said of it */ });
     const name = el('div', 'amb-cast-model-head');
-    name.append(ingredientName(path, folder, meta, 'amb-cast-model-name'), tag, ...(out ? [namedButton('amb-cast-out', '×', out, t('castModelsOut'))] : []));
+    name.append(ingredientName(path, folder, meta, 'amb-cast-model-name'), ...(out ? [namedButton('amb-cast-out', '×', out, t('castModelsOut'))] : []));
+    const change = button('amb-cast-model-change', '', swap);
+    change.append(icon('swap', 13), el('span', '', t('castModelsChange')));
     const line = el('div', 'amb-cast-model-facts');
-    line.append(...facts);
+    line.append(...facts, change);
     const copy = el('div', 'amb-cast-model-copy');
-    copy.append(name, line, missing);
-    const top = el('div', 'amb-cast-model-top');
-    top.append(picture, copy);
-    node.append(top, ...rest);
-    return { node, copy };
+    copy.append(name, tag, missing, ...rest, line);
+    node.append(picture, copy);
+    return node;
 }
 
 /** The strip for the user's note on a model; `typed(text)` hears every change. */
-const modelNote = (value, main, typed) => noteStrip({ value, most: NOTE_CHARS, label: t('castNoteLabel'), hint: t(main ? 'castNoteHintMain' : 'castNoteHint'), typed });
+const modelNote = (value, main, typed) => noteStrip({ value, hint: t(main ? 'castNoteHintMain' : 'castNoteHint'), typed });
 
 /**
  * The models of `holder` ({ loras, mainModel }, or a node group), changed in place. `main`: one that draws can be among them; `base()`:
- * the base model the picker begins with; `changed(typing)`: after every change; `words`: { text(), add(text) }, where the words a model
+ * the base model of what they go with, the picker begins with it; `changed(typing)`: after every change; `words`: { text(), add(text) }, where the words a model
  * knows go; `none`: said while there are none. Returns { element, add: the button for one more (null in a node group), draw(), look():
  * reads anew which words are in already, take(loras): puts these in }.
  */
@@ -152,11 +161,11 @@ export function castModels(holder, { main = false, base = () => '', changed = ()
             else setNote(model, text);
             changed(true);
         });
-        const { node, copy } = modelCard({ folder, path, meta: model.metadata, cover: model.preview_url,
-            facts: [...facts, button('amb-cast-link', t('comboPick'), () => void swap(model))], out: group ? null : () => takeOut(model), rest: draws(model) || isLora ? [note] : [] });
+        const told = draws(model) || isLora; // an encoder or a VAE is of whatever base it was made for, that says nothing here
+        const node = modelCard({ folder, path, meta: model.metadata, cover: model.preview_url, base: told ? base : () => '', facts, rest: [...(told ? [note] : []), offer],
+            swap: () => void swap(model), out: group ? null : () => takeOut(model) });
         node.querySelectorAll('.amb-cast-model-facts input').forEach(writtenIn);
         offers.push({ node: offer, model });
-        copy.append(offer);
         return node;
     }
 

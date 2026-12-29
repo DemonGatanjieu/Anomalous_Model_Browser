@@ -25,7 +25,7 @@ const NAME_CHARS = 60;
 const WORDS_CHARS = 2000;
 
 /** What a picture is shown as: one kept already ({ pic }), one of output ({ image }) or a file ({ data }). */
-const shownAs = ({ pic, image, data }) => (pic ? keptPictureUrl(pic) : image ? thumbUrl(image) : data);
+export const shownAs = ({ pic, image, data }) => (pic ? keptPictureUrl(pic) : image ? thumbUrl(image) : data);
 
 /**
  * The window itself. `picture`: the one there is; `first`: ask for one at once; `seen(picture, say, words)` hears a picture that
@@ -108,10 +108,10 @@ function openWindow({ title, go, hint, name = '', words = null, wordsLabel = '',
 const copyOf = async picture => (!picture ? '' : picture.pic || keepPicture(picture));
 
 /**
- * A new card of `about`. `image`: the picture of output it is from, else one is picked first; `choose`: the user says what it is
+ * A new card of `about`. `picture`: the one it is from (shownAs), else one is picked first; `choose`: the user says what it is
  * a card of. `made({ filename, name, about })` hears it.
  */
-export function makeCard({ about = PARTS[0], image = null, choose = false, made }) {
+export function makeCard({ about = PARTS[0], picture: first = null, choose = false, made }) {
     let kind = about;
     let read = null; // a promise of what the picture says
     const kinds = el('div', 'amb-cast-kinds');
@@ -131,7 +131,7 @@ export function makeCard({ about = PARTS[0], image = null, choose = false, made 
     mark();
     openWindow({
         title: choose ? t('castMakeTitle') : t(`castNew_${about}`), go: t('castMakeGo'), hint: t('castNameHint'),
-        picture: image && { image }, first: !image, extra: choose ? [kinds] : [],
+        picture: first, first: !first, extra: choose ? [kinds] : [],
         seen(picture, say) {
             const mine = read = picture.image ? readPicture(picture.image) : Promise.resolve(null);
             tell = () => mine.then((found) => {

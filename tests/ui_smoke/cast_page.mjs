@@ -1,8 +1,8 @@
 /** The Characters page as a person uses it (ui_cast.js): a character made out of a gallery picture with nothing but a name, who she
  * is written down, traits by word and as text, an outfit with a LoRA and a note, a pose bound to a skeleton of the library, a
  * reference; a combo of before brought over as a style; what an AI gets and what it answers; all of it put on the canvas as one
- * group; a card that is a group of nodes, with notes on its models, another LoRA in one of them and a picture of hers kept as a
- * pose; and a card opened from the details of a model it uses. */
+ * group; a card that is a group of nodes, with notes on its models, another LoRA in one of them, a picture of hers kept as a
+ * pose and one made into the first outfit; and a card opened from the details of a model it uses. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -51,7 +51,7 @@ export async function exerciseCast(page, { check }) {
     assert.deepEqual([made.about, made.promptEn, made.outfits.map(item => item.words), made.cover_image.filename], ['character', 'red hair', ['white dress'], 'amb-smoke.png']);
     assert.match(made.cover_pic, /^[0-9a-f]{24}\.webp$/, 'a copy of its own, so the gallery can be cleared');
     // Everything about her is in sight, nothing folded away and no empty boxes.
-    assert.deepEqual(await loc('.amb-cast-who .amb-cast-part-title').evaluateAll(nodes => nodes.map(node => node.firstChild.textContent)), ['1. 人物核心提示词', '2. 角色专属模型 & LoRA', '3. 剧场装配台']);
+    assert.deepEqual(await loc('.amb-cast-who .amb-cast-part-title').evaluateAll(nodes => nodes.map(node => node.firstChild.textContent)), ['核心提示词', '模型和 LoRA', '装配台']);
     assert.equal(await loc('.amb-cast-sheet details, .amb-cast-mini').count(), 0);
 
     // Who she is, then what never changes about her: typed, taken from what the picture said, or written as text.
@@ -74,7 +74,15 @@ export async function exerciseCast(page, { check }) {
     // Another main model goes in where the first one was, and comes back with Undo.
     const models = loc('.amb-cast-who .amb-cast-model'), undo = loc('.amb-toast, .anomalous-prompt-toast, [role="status"]').getByRole('button', { name: '撤销' });
     const swap = async (at, name) => {
-        await models.nth(at).getByRole('button', { name: '换一个', exact: true }).click();
+        const change = models.nth(at).getByRole('button', { name: '更换', exact: true }), seen = () => change.evaluate(node => getComputedStyle(node).opacity);
+        await page.evaluate(() => document.activeElement.blur()); // a note being written keeps the card's buttons in sight
+        await loc('.amb-cast-title').hover();
+        await page.waitForTimeout(300);
+        assert.equal(await seen(), '0', 'the card is quiet while it is not pointed at');
+        await models.nth(at).hover();
+        await page.waitForTimeout(300);
+        assert.equal(await seen(), '1');
+        await change.click();
         const choice = loc('.is-picker .anomalous-structure-model').filter({ hasText: name }), every = loc('.is-picker .anomalous-structure-bases button').first();
         await loc('.is-picker .anomalous-structure-model').first().waitFor();
         if (!await choice.count()) await every.click();
@@ -177,9 +185,11 @@ export async function exerciseCast(page, { check }) {
     const nodes = { name: NODES, about: 'character', kind: 'nodes', structure, values: { l: 'style.safetensors' }, traits: '', made: [{ filename: 'amb-smoke.png', subfolder: '', type: 'output' }] };
     await post('/anomalous/save_notebook', { filename: `${NODES}.json`, name: NODES, data: nodes });
     await open(NODES);
-    await side('当前装配摘要').filter({ hasText: '带去画布或 AI' }).waitFor();
-    assert.equal(await side('当前装配摘要').locator('button, dt').count(), 0, 'nothing chosen: one line, nothing to clear');
+    await side('灵感参考图').waitFor();
+    assert.equal(await side('当前装配摘要').count(), 0, 'nothing chosen: nothing said of it');
+    assert.equal(await loc('.amb-cast-model .amb-cast-note.is-empty').count(), 1, 'a note not written yet is quiet');
     await loc('.amb-cast-model .amb-cast-note-words').fill('超 0.7 会糊');
+    assert.equal(await loc('.amb-cast-model .amb-cast-note.is-empty').count(), 0);
     await until(data => data.model_notes?.['style.safetensors'] === '超 0.7 会糊', 'the note is saved', NODES);
     const kept = await saved(NODES);
     assert.deepEqual([kept.structure, kept.values], [structure, nodes.values], 'no node and no number is touched');
@@ -220,6 +230,19 @@ export async function exerciseCast(page, { check }) {
     assert.deepEqual((await placed()).map(({ type }) => type), ['CheckpointLoaderSimple', 'LoraLoader', 'CLIPTextEncode', 'CLIPTextEncode']);
     await page.keyboard.press('Escape');
     assert.equal((await saved(NODES)).mainModel, undefined, 'the card stays without one');
+
+    // She has no outfit yet: the row begins with the pictures she has, and one of them is made into the first.
+    await open(NODES);
+    await stage('服装').click();
+    await loc('.amb-cast-tiles-lead').filter({ hasText: '还没有服装' }).waitFor();
+    await check('.amb-cast-opened');
+    await loc('.amb-cast-tile.is-begin button').first().click();
+    await make.locator('.amb-cast-make-said').filter({ hasText: '从图里认出来的' }).waitFor();
+    await make.locator('.amb-cast-make-name').fill('dress');
+    await make.locator('.anomalous-draw-go').click();
+    await loc('.amb-cast-tile.is-picked').filter({ hasText: 'dress' }).waitFor();
+    assert.equal(await loc('.amb-cast-tile.is-begin, .amb-cast-tiles-lead:visible').count(), 0, 'and the pictures make room for it');
+    await until(data => data.outfits?.[0]?.words === 'white dress' && data.outfits[0].pic, 'with its words and its picture', NODES);
     await open(HER);
 
     // The outfit is deleted where it is changed.

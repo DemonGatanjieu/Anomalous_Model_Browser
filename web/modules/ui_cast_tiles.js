@@ -3,6 +3,8 @@
  * walked with the arrow keys, a tile, a field that grows with its words, a note on warm paper, a small tag.
  */
 
+import { NOTE_CHARS } from './cast_cards.js';
+import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { el, namedButton } from './ui_dom.js';
 
@@ -107,10 +109,26 @@ export function growing(className, { value, label, hint = '', most = 6000, typed
     return field;
 }
 
-/** A line on warm paper, what the user wrote down about a model or a style: `lead` before it; read-only without `typed`. */
-export function noteStrip({ value, label = '', hint = '', most, lead = '', typed = null }) {
+/**
+ * A line on warm paper, what the user wrote down about a model or a style: `lead` before it; read-only without `typed`. While there is
+ * nothing in it, it is two quiet words that say one can be written, and `hint`, an example, once the cursor is there.
+ */
+export function noteStrip({ value, hint = '', lead = '', typed = null }) {
     const strip = el(typed ? 'label' : 'div', 'amb-cast-note');
-    strip.append(icon('pencil', 13), ...(lead ? [el('strong', '', lead)] : []), typed ? growing('amb-cast-note-words', { value, label, hint, most, typed }) : el('span', '', value));
+    strip.append(icon('pencil', 13), ...(lead ? [el('strong', '', lead)] : []));
+    if (!typed) {
+        strip.append(el('span', '', value));
+        return strip;
+    }
+    const mark = text => strip.classList.toggle('is-empty', !text.trim());
+    const field = growing('amb-cast-note-words', { value, label: t('castNoteLabel'), hint: t('castNoteAdd'), most: NOTE_CHARS, typed: (text) => {
+        mark(text);
+        typed(text);
+    } });
+    field.onfocus = () => { field.placeholder = hint; };
+    field.onblur = () => { field.placeholder = t('castNoteAdd'); };
+    mark(value);
+    strip.append(field);
     return strip;
 }
 

@@ -36,14 +36,16 @@
 .amb-cast-view { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .amb-cast-view.has-light { background: radial-gradient(70% 90% at 14% 0%, rgb(var(--amb-cast-light) / .17), transparent 72%); }
 .amb-cast-sheet { flex: 1; min-height: 0; padding: 16px 24px 32px; overflow-y: auto; clip-path: inset(0); scrollbar-width: thin; container: amb-cast-sheet / size; }
-.amb-cast-who { display: grid; grid-template-columns: 272px minmax(0, 1fr); align-items: start; gap: 22px; max-width: 1320px; margin: 0 auto; }
+.amb-cast-who { display: grid; grid-template-columns: clamp(272px, min(42cqh, 26cqi), 340px) minmax(0, 1fr); align-items: start; gap: 22px; max-width: 1320px; margin: 0 auto; }
 .amb-cast-left, .amb-cast-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.amb-cast-left { position: sticky; top: 0; }
 
-/* The left side: the picture, what is put together, a few references. The picture takes what the two under it leave of the sheet's
-   height (four things chosen and all), so that the references are in sight without scrolling. */
-.amb-cast-picture { position: relative; overflow: hidden; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-panel); background: var(--amb-bg-card); box-shadow: 0 18px 40px -24px rgba(var(--amb-shadow-rgb), .7); }
-.amb-cast-picture-shown { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; max-height: max(200px, 100cqh - 264px); padding: 0; overflow: hidden; border: 0; background: transparent; color: var(--amb-text-muted); font: inherit; font-size: 13px; cursor: zoom-in; }
+/* The left side: the picture, what is put together, a few references. It is as tall as the sheet, and the picture takes what the two
+   under it leave, so that the references are in sight without scrolling; in a low window it is as tall as all three need. */
+.amb-cast-left { position: sticky; top: 0; max-height: max(480px, 100cqh); }
+.amb-cast-left > :empty { display: none; }
+.amb-cast-left > :not(.amb-cast-picture) { flex: none; }
+.amb-cast-picture { position: relative; flex: 0 1 auto; aspect-ratio: 3 / 4; min-height: 200px; overflow: hidden; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-panel); background: var(--amb-bg-card); box-shadow: 0 18px 40px -24px rgba(var(--amb-shadow-rgb), .7); }
+.amb-cast-picture-shown { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; overflow: hidden; border: 0; background: transparent; color: var(--amb-text-muted); font: inherit; font-size: 13px; cursor: zoom-in; }
 .amb-cast-picture-shown :is(img, video), .amb-cast-picture-shown .anomalous-cover-clip { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 18%; }
 .amb-cast-picture-shown.is-pose { background: #000; }
 .amb-cast-picture-shown.is-pose img { object-fit: contain; }
@@ -71,6 +73,7 @@
 .amb-cast-out { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--amb-text-muted); font: inherit; font-size: 14px; line-height: 1; cursor: pointer; }
 .amb-cast-out:hover { background: rgba(var(--amb-ink-rgb), .13); color: var(--amb-text-main); }
 .amb-cast-tag { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; padding: 1px 9px; border: 1px solid var(--amb-border); border-radius: 999px; background: rgba(var(--amb-ink-rgb), .05); color: var(--amb-text-muted); font-size: 12px; font-weight: 400; line-height: 1.6; }
+.amb-cast-tag.is-warn { border-color: color-mix(in srgb, var(--amb-warn) 45%, transparent); background: transparent; color: var(--amb-warn-text); }
 .amb-cast-tag.is-accent { border-color: color-mix(in srgb, var(--amb-link) 35%, transparent); background: color-mix(in srgb, var(--amb-link) 12%, transparent); color: var(--amb-current-text); }
 .amb-cast-tool { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 3px 10px; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-control); background: transparent; color: var(--amb-text-soft); font: inherit; font-size: 12.5px; cursor: pointer; }
 .amb-cast-tool:hover { border-color: var(--amb-link); color: var(--amb-text-main); }
@@ -137,28 +140,34 @@
 
 /* The models with the user's notes (ui_cast_models.js), also in the window that makes an outfit. */
 .amb-cast-models { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 10px; min-width: 0; }
-.amb-cast-model { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 9px 10px; border: 1px solid var(--amb-border); border-radius: var(--amb-radius-card); background: rgba(var(--amb-ink-rgb), .03); }
-.amb-cast-model-top { display: flex; align-items: flex-start; gap: 10px; }
-.amb-cast-model-cover { flex: none; display: grid; place-items: center; width: 40px; height: 52px; overflow: hidden; border-radius: var(--amb-radius-control); background: rgba(var(--amb-ink-rgb), .07); color: var(--amb-text-muted); font-size: 11px; }
+.amb-cast-model { display: flex; align-items: flex-start; gap: 11px; min-width: 0; padding: 10px; border: 1px solid var(--amb-border); border-radius: var(--amb-radius-card); background: rgba(var(--amb-ink-rgb), .03); }
+.amb-cast-model-cover { flex: none; display: grid; place-items: center; width: 66px; height: 88px; overflow: hidden; border-radius: var(--amb-radius-control); background: rgba(var(--amb-ink-rgb), .07); color: var(--amb-text-muted); font-size: 11px; }
 .amb-cast-model-cover :is(img, video), .amb-cast-model-cover .anomalous-cover-clip { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 18%; }
 .amb-cast-model-cover > .anomalous-cover-play { display: none; }
 .amb-cast-model-cover > .amb-combo-placeholder { margin: 0; font-size: 11px; }
-.amb-cast-model-copy { display: grid; flex: 1; gap: 5px; min-width: 0; }
-.amb-cast-model-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.amb-cast-model-head > .amb-cast-tag { flex: none; }
-.amb-cast-model-name { flex: 1; min-width: 0; overflow: hidden; color: var(--amb-text-main); font-size: 13.5px; font-weight: 600; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
-.amb-cast-model-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--amb-text-muted); font-size: 12.5px; }
-.amb-cast-model-facts > .amb-cast-link { margin-inline-start: auto; }
+.amb-cast-model-copy { display: flex; flex: 1; flex-direction: column; align-self: stretch; gap: 5px; min-width: 0; }
+.amb-cast-model-copy > .amb-cast-tag { align-self: flex-start; }
+.amb-cast-model-head { display: flex; align-items: flex-start; gap: 7px; min-width: 0; }
+.amb-cast-model-name { display: -webkit-box; flex: 1; min-width: 0; overflow: hidden; color: var(--amb-text-main); font-size: 13.5px; font-weight: 600; line-height: 1.45; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.amb-cast-model-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 26px; margin-top: auto; color: var(--amb-text-muted); font-size: 12.5px; }
+.amb-cast-model-change { display: inline-flex; align-items: center; gap: 5px; height: 26px; margin-inline-start: auto; padding: 0 9px; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-control); background: var(--amb-bg-card); color: var(--amb-text-main); font: inherit; font-size: 12.5px; cursor: pointer; }
+.amb-cast-model-change:hover { border-color: var(--amb-link); }
+.amb-cast-model :is(.amb-cast-model-change, .amb-cast-out) { opacity: 0; transition: opacity var(--amb-motion-enter) var(--amb-ease-out); }
+.amb-cast-model:is(:hover, :focus-within) :is(.amb-cast-model-change, .amb-cast-out), .amb-cast-model.is-missing .amb-cast-model-change { opacity: 1; }
 .amb-cast-model-facts > label { display: flex; align-items: center; gap: 6px; }
 .amb-cast-model-facts input { width: 62px; padding: 2px 6px; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-control); background: var(--amb-bg-input); color: var(--amb-text-main); font: inherit; font-variant-numeric: tabular-nums; }
 .amb-cast-note { display: flex; align-items: flex-start; gap: 7px; min-width: 0; padding: 6px 9px; border: 1px solid var(--amb-note-border); border-radius: var(--amb-radius-control); background: var(--amb-note-bg); color: var(--amb-note-text); font-size: 12.5px; line-height: 1.55; overflow-wrap: anywhere; }
 .amb-cast-note:focus-within { border-color: var(--amb-note-accent); }
-.amb-cast-note > svg { flex: none; margin-top: 3px; color: var(--amb-note-accent); }
+.amb-cast-note.is-empty:not(:focus-within) { align-self: flex-start; justify-self: start; padding: 0; border-color: transparent; background: transparent; color: var(--amb-text-muted); cursor: text; }
+.amb-cast-note.is-empty:not(:focus-within):hover { color: var(--amb-text-main); }
+.amb-cast-note.is-empty:not(:focus-within) > .anomalous-tb-icon { color: inherit; }
+.amb-cast-note > .anomalous-tb-icon { flex: none; margin-top: 3px; color: var(--amb-note-accent); }
 .amb-cast-note > strong { flex: 0 1 auto; max-width: 45%; font-weight: 600; }
 .amb-cast-note-words { flex: 1; min-width: 0; min-height: 0; padding: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; line-height: inherit; resize: none; field-sizing: content; } /* scroll-clip: none */
-.amb-cast-note-words::placeholder { color: color-mix(in srgb, var(--amb-note-text) 72%, transparent); }
+.amb-cast-note-words::placeholder { color: color-mix(in srgb, currentColor 78%, transparent); }
 
 /* The stage: tiles, and what is chosen. */
+.amb-cast-tiles-lead { margin-bottom: 10px; }
 .amb-cast-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 124px), 140px)); gap: 14px 12px; }
 .amb-cast-tile { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .amb-cast-tile-picture { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-card); background: var(--amb-bg-input); color: var(--amb-text-soft); font: inherit; cursor: pointer; }
@@ -200,7 +209,7 @@
 .amb-cast-board-out { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgb(12 14 20 / .8); color: #f3f4f6; opacity: 0; cursor: pointer; }
 .amb-cast-board-tile:is(:hover, :focus-within) > :is(.amb-cast-board-ways, .amb-cast-board-out) { opacity: 1; pointer-events: auto; }
 @media (hover: none) {
-    .amb-cast-board-ways, .amb-cast-board-out, .amb-cast-picture-change, .amb-cast-name > .anomalous-node-btn { opacity: 1; pointer-events: auto; }
+    .amb-cast-board-ways, .amb-cast-board-out, .amb-cast-picture-change, .amb-cast-name > .anomalous-node-btn, .amb-cast-model :is(.amb-cast-model-change, .amb-cast-out) { opacity: 1; pointer-events: auto; }
 }
 
 /* What goes to an AI, and its answer. */
@@ -240,13 +249,13 @@
 .amb-cast-kind { height: 34px; padding: 0 15px; border: 1px solid var(--amb-border-strong); border-radius: 999px; background: transparent; color: var(--amb-text-soft); font: inherit; font-size: 13.5px; cursor: pointer; }
 .amb-cast-kind[aria-checked="true"] { border-color: transparent; background: var(--amb-current-bg); color: var(--amb-current-text); font-weight: 600; }
 
-:is(.amb-cast-card-more, .amb-cast-card.is-plus, .amb-cast-link, .amb-cast-out, .amb-cast-offer, .amb-cast-tool, .amb-cast-base, .amb-cast-tile-picture, .amb-cast-make-picture, .amb-cast-kind, .amb-cast-picture-change):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+:is(.amb-cast-card-more, .amb-cast-card.is-plus, .amb-cast-link, .amb-cast-out, .amb-cast-offer, .amb-cast-tool, .amb-cast-base, .amb-cast-tile-picture, .amb-cast-make-picture, .amb-cast-kind, .amb-cast-picture-change, .amb-cast-model-change):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
 :is(.amb-cast-card-open, .amb-cast-picture-shown, .amb-cast-tab, .amb-cast-switch > button, .amb-cast-put button, .amb-cast-mini > button, .amb-cast-board-tile button):focus-visible { outline: 2px solid var(--amb-link); outline-offset: -2px; }
 
 @media (width < 920px) {
     .amb-cast-who { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    .amb-cast-left { position: static; }
-    .amb-cast-picture { max-width: 260px; }
+    .amb-cast-left { position: static; max-height: none; }
+    .amb-cast-picture { width: min(260px, 100%); max-height: max(200px, 50cqh); }
 }
 @media (width < 620px) {
     .amb-cast-sheet { padding-inline: 14px; }

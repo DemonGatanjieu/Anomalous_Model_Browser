@@ -38,6 +38,7 @@ import { openPopupMenu } from './ui_popup_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const FAMILIES_SHOWN = 14; // base models in the menu, the ones the user has most of
+const BEGIN_SHOWN = 5, BEGIN_REFS = 3; // pictures an empty row of the stage begins with, a line of them; references among them
 
 /**
  * Puts `cards` ([{ about, name, data }]) with the words `extra` on the canvas as one wired group; a card alone goes down as it was
@@ -74,6 +75,12 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
     const family = () => chosenFamily(data) || familyOf(modelRefs(data));
     let found = []; // of the gallery, made with its words; a card of before may name some it made itself (`made`)
     const madeOf = () => uniquePictures([...(Array.isArray(data.made) ? data.made : []), ...found].map(outputPicture).filter(Boolean));
+    /** Pictures of the card to make an outfit, a pose or a style of: references and drawn ones, else its cover. */
+    function beginWith() {
+        const made = madeOf().map(image => ({ image })), refs = (data.refs || []).map(pic => ({ pic }));
+        const own = [...refs.slice(0, Math.max(BEGIN_REFS, BEGIN_SHOWN - made.length)), ...made].slice(0, BEGIN_SHOWN);
+        return own.length || !data.cover_pic ? own : [{ pic: data.cover_pic, image: data.cover_image || null }];
+    }
 
     // ---- the picture, and those to look at ----
     function pickAnother() {
@@ -119,7 +126,7 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
         },
     } });
     const board = castBoard(owner, note, { on: {
-        made: madeOf, addRef, cover: picture => void keepAs('cover', picture), ref: image => void keepAs('refs', { image }), item: (kind, image) => addItem(kind, { image }),
+        made: madeOf, addRef, cover: picture => void keepAs('cover', picture), ref: image => void keepAs('refs', { image }), item: (kind, image) => addItem(kind, { picture: { image } }),
         dropRef(name) {
             data.refs = data.refs.filter(other => other !== name);
             keep();
@@ -145,6 +152,7 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
             chooseFamily(data, name);
             keep();
             paintTitle();
+            models.draw();
             stage.draw();
         };
         return [{ heading: t('castEcoWhich') }, { label: own ? t('castEcoAuto', { family: own }) : t('castEcoAutoNone'), checked: !said, run: () => say('') }, ...names.map(name => ({ label: name, checked: said === name, run: () => say(name) }))];
@@ -187,11 +195,11 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
         paintTitle();
         stage.draw();
     } });
-    const carried = castPart(t(`castModels_${about}`), t('castModelsSub'), ...(models.add ? [models.add] : []));
+    const carried = castPart(t('castModels'), '', ...(models.add ? [models.add] : []));
     carried.append(models.element);
 
     // ---- what goes with them ----
-    function addItem(kind, { image = null, control = null } = {}) {
+    function addItem(kind, { picture = null, control = null } = {}) {
         const put = (item) => {
             data[kind] = [...itemsOf(data, kind), item];
             choice.choose(kind, item.id);
@@ -199,13 +207,13 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
             stage.show(kind);
             chosen();
         };
-        if (!control) return makeItem({ kind, picture: image && { image }, base: family, made: put });
+        if (!control) return makeItem({ kind, picture, base: family, made: put });
         const item = newItem({ name: control.name || t(`castControl_${control.kind}`), words: control.words, pic: '' });
         setControl(item, control);
         put(item);
     }
     const stage = castStage(owner, note, { choice, index, family: familyOf, mine: family, on: {
-        chosen, typed, kept() { keep(); chosen(); }, add: addItem, open: file => void owner.showCast({ file }),
+        chosen, typed, kept() { keep(); chosen(); }, add: addItem, pictures: beginWith, open: file => void owner.showCast({ file }),
         change(kind, item, row) {
             const put = (list) => {
                 data[kind] = list;
@@ -215,7 +223,7 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
             makeItem({ kind, item, base: family, made: changed => put(itemsOf(data, kind).map(other => (other.id === item.id ? changed : other))),
                 removed: () => put(itemsOf(data, kind).filter(other => other.id !== item.id)) });
         },
-        newCard: part => makeCard({ about: part, async made({ filename: file }) {
+        newCard: (part, picture) => makeCard({ about: part, picture, async made({ filename: file }) {
             await readCards();
             choice.choose(part, file);
             chosen();
@@ -281,6 +289,7 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
     function paintPictures() {
         left.refs();
         board.draw();
+        stage.pictures();
         tabs.count('board', (data.refs?.length || 0) + madeOf().length);
     }
 

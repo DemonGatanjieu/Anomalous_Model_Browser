@@ -140,7 +140,7 @@ Open a card, and all of it is there from top to bottom:
 
 - **Who they are**: write a few lines. When you want a story, your AI goes by them.
 - **Core prompt**: the words that go into every picture. Show them **Word by word** or **As text** to change them; **Meanings** shows them in your language.
-- **Their own models & LoRAs**: add with **Models / LoRA**. Under each you can note what to watch for, such as "eyes break above 0.85".
+- **Models and LoRAs**: add with **Models / LoRA**. **Add a note** on each says what to watch for, such as "eyes break above 0.85".
 - **The stage**: **Outfits**, **Poses**, **Styles** and **Scenes**; press one of each to choose it. Add outfits and poses as you think of them, a name alone will do. A LoRA made for one outfit goes with that outfit and is used only while it is chosen.
 
 What is chosen stands at the left. Take it along from the top right:
@@ -156,7 +156,7 @@ This page keeps and combines; it does not draw. To write a sentence and get a pi
 
 The base model beside the name says what the card is for. You are told when something you chose is for another one; nothing is changed for you. **Styles** and **scenes** are kept the same way; open a scene and choose **Who is here?** to put someone in it. Covers and references are copies of their own, so clearing the gallery does not lose them.
 
-To use another model, press **Change** on its card: the strength stays, and Undo brings the old one back. A negative prompt stands under the core prompt when the card has one. **⋯** at the top right has **Export the card as JSON**. A combo that is really a character comes over from its card's **⋯**, nothing in it changed.
+To use another model, point at its card and press **Change** at the lower right: the strength stays, and Undo brings the old one back. While there is no outfit yet, the stage shows the pictures the card has; press one to make it the first. A negative prompt stands under the core prompt when the card has one. **⋯** at the top right has **Export the card as JSON**. A combo that is really a character comes over from its card's **⋯**, nothing in it changed.
 
 <!-- guide:combos -->
 ### Combos

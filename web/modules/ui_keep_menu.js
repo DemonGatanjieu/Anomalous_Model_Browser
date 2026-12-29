@@ -267,7 +267,7 @@ export async function openKeepMenu(owner, anchor, sourceImage, options = {}) {
     card.append(icon, copy, el('span', 'anomalous-keep-row-mark'));
     card.onclick = () => {
         close();
-        makeCard({ image: sourceImage, choose: true, made: ({ filename, name }) => showWorkbenchToast(t('castMade_toast', { name }), { label: t('keepOpen'), run() {
+        makeCard({ picture: { image: sourceImage }, choose: true, made: ({ filename, name }) => showWorkbenchToast(t('castMade_toast', { name }), { label: t('keepOpen'), run() {
             options.beforeOpen?.();
             void owner.openComboByFilename(filename);
         } }) });
