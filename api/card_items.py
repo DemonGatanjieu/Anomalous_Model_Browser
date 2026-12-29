@@ -30,7 +30,12 @@ def bio_of(data):
 
 
 def model_notes(holder):
-    """The user's notes on the models of a card, or of one item of it: {file name: note}."""
+    """The user's notes on the models of a card, or of one item of it: {file name: note}. A node group has them beside its nodes, by
+    path; one on a model that is no longer in it is left out."""
+    if holder.get("kind") == "nodes":
+        noted, values = holder.get("model_notes"), holder.get("values")
+        there = {str(value).replace("\\", "/") for value in values.values()} if isinstance(values, dict) else set()
+        return {path.rsplit("/", 1)[-1]: said(note) for path, note in noted.items() if path in there and said(note)} if isinstance(noted, dict) else {}
     loras = holder.get("loras") if isinstance(holder.get("loras"), list) else []
     records = [record for record in (holder.get("mainModel"), *loras) if isinstance(record, dict)]
     return {record["filename"]: said(record["note"]) for record in records if said(record.get("note")) and isinstance(record.get("filename"), str)}

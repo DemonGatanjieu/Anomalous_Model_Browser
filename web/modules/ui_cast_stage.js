@@ -1,7 +1,8 @@
 /**
  * The stage of an opened card (ui_cast_sheet.js): outfits, poses, styles and scenes, one kind in sight at a time, a tile each;
  * a press takes one or lets it go. Under them what is chosen: its picture, its words to change where they stand, what of the
- * control library a pose is bound to, and the notes on its models. A style and a scene ask here whom to draw.
+ * control library a pose is bound to, the notes on its models, and a word when it is for another base model than the card. A style
+ * and a scene ask here whom to draw.
  */
 
 import { NOTE_CHARS, controlOf, itemWords, noteOf, setControl, setNote, traitsOf } from './cast_cards.js';
@@ -32,14 +33,14 @@ function paintEntry(box, { name, item, card }, index) {
 
 /**
  * The stage of card `note`. `choice`: castChoice's; `index`: modelIndex's; `family(refs)`: the base model of [[folder, path]]; `mine()`: the
- * one the card is drawn with, '' when not known. `on`: { chosen(row), kept(), typed(), add(kind, entry), change(kind, item, row),
+ * one the card is for, '' when not known. `on`: { chosen(row), kept(), typed(), add(kind, entry), change(kind, item, row),
  * newCard(part), open(file) }. { element, draw(), show(row) }.
  */
 export function castStage(owner, note, { choice, index, family, mine, on }) {
     const { data, filename } = note;
     const { about } = data;
     const word = row => t(row === 'character' ? `castWho_${about}` : `castTab_${row}`);
-    const element = castPart(t(`castStage_${about}`), t('castStageSub'), castTag(t('castStageHint')));
+    const element = castPart(t(`castStage_${about}`), t('castStageSub'));
     const tabs = castTabs({ label: t(`castStage_${about}`), tabs: choice.rows.map(id => ({ id, label: word(id) })), pick: show, className: 'is-stage' });
     const grid = el('div', 'amb-cast-tiles');
     const under = el('div', 'amb-cast-chosen');
@@ -51,11 +52,17 @@ export function castStage(owner, note, { choice, index, family, mine, on }) {
         draw();
     }
 
+    const refsOf = ({ item, card }) => (card ? card.model_refs || [] : modelRefs({ loras: item.loras, mainModel: item.mainModel }));
+    /** The base model an entry is of, and whether the card is for another. */
+    function baseOf(entry) {
+        const base = entry.card?.ecosystem || family(refsOf(entry));
+        return { base, other: Boolean(base && mine() && base !== mine()) };
+    }
+
     /** What goes with an entry, on its tile: a control, LoRAs, the base model it is of, in amber when the card is of another. */
-    function badge({ item, card }) {
-        const refs = card ? card.model_refs || [] : modelRefs({ loras: item.loras, mainModel: item.mainModel });
-        const control = controlOf(item), count = refs.filter(([folder]) => folder === 'loras').length;
-        const base = card?.ecosystem || family(refs), warn = Boolean(base && mine() && base !== mine());
+    function badge(entry) {
+        const { item, card } = entry, { base, other: warn } = baseOf(entry);
+        const control = controlOf(item), count = refsOf(entry).filter(([folder]) => folder === 'loras').length;
         const says = [control && t(`castControl_${control.kind}`), item && count > 0 && (control ? `${count} LoRA` : t('castBadgeLora', { count })), (card || warn || item.mainModel) && base,
             (noteOf(item) || item?.loras?.some(noteOf)) && t('castBadgeNote')].filter(Boolean);
         return { text: says.join(' · ') || (item ? t('castBadgeWords') : ''), warn };
@@ -143,7 +150,8 @@ export function castStage(owner, note, { choice, index, family, mine, on }) {
         }));
         head.append(el('strong', '', t('castChosen', { name: entry.name })), does);
         const copy = el('div', 'amb-cast-chosen-copy');
-        copy.append(head, ...rest);
+        const { base, other } = baseOf(entry);
+        copy.append(head, ...(other ? [el('p', 'amb-cast-other', `⚠ ${t('castOtherBase', { name: entry.name, base, family: mine() })}`)] : []), ...rest);
         under.replaceChildren(picture, copy);
     }
 

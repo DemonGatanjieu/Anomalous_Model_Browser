@@ -6,7 +6,7 @@ import { installPage } from './fake_page/dom.mjs';
 installPage({});
 const { STRUCTURED } = await import('../web/modules/combo_slots.js');
 const { joinWords } = await import('../web/modules/prompt_composition.js');
-const { clashes, partsOf, pictureTerms, piecesOf, putTogether, wordsOf } = await import('../web/modules/combo_cards.js');
+const { partsOf, pictureTerms, piecesOf, putTogether, wordsOf } = await import('../web/modules/combo_cards.js');
 
 const file = (type, filename, subfolder = '') => ({ type, filename, subfolder });
 const girl = { about: 'character', mainModel: file('diffusion_models', 'castle.safetensors', '/Anima'), promptEn: '1girl, red hair,',
@@ -45,16 +45,9 @@ assert.equal(all.loras[2].strength, 0.65);
 assert.deepEqual([all.promptNegative, all.loraNode], ['blurry', 'core']);
 assert.equal(putTogether([{ about: 'scene', data: street }]).mainModel.filename, 'other.safetensors');
 
-// ---- what to know before they are drawn ----
-const here = { 'Anima/castle.safetensors': 'Anima', 'people/girl.safetensors': 'Anima', 'plain.safetensors': '', 'ink.safetensors': 'SDXL', 'row.safetensors': 'Anima' };
-const ask = { find: (folder, path) => (path in here ? { path } : null), familyOf: entry => here[entry.path] };
-const named = [{ name: 'Girl', about: 'character', data: girl }, { name: 'Ink', about: 'style', data: group }, { name: 'Street', about: 'scene', data: street }];
-assert.deepEqual(clashes(named, 'Anima', ask), [{ kind: 'lora', name: 'Ink', base: 'SDXL' }, { kind: 'missing', name: 'Street', count: 1 }, { kind: 'lora', name: 'Street', base: 'SDXL' }]);
-assert.deepEqual(clashes([{ name: 'Girl', data: { ...girl, loras: [] } }], 'SDXL', ask), [{ kind: 'words', name: 'Girl', base: 'Anima' }], 'tried on another base');
-assert.deepEqual(clashes(named.slice(0, 1), '', ask), [], 'a model of no known family says nothing');
+// ---- what a node group holds besides stays out of it ----
 const more = { ...group, structure: { ...group.structure, nodes: [...group.structure.nodes, { key: 'z', type: 'ModelSampling', widgets: [['shift', 3]] }] } };
-assert.deepEqual(clashes([{ name: 'Ink', data: more }], 'SDXL', ask).map(item => item.kind), ['lora'], 'alone it goes down whole');
-assert.ok(clashes([{ name: 'Ink', data: more }, named[0]], 'Anima', ask).some(item => item.kind === 'nodes'));
+assert.deepEqual([partsOf(group).more, partsOf(more).more], [false, true]);
 assert.equal(joinWords(['a, ', '', null, 'b。', 'c']), 'a, b。 c');
 
 // ---- a prompt in pieces ----

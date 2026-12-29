@@ -143,14 +143,18 @@ Open a card, and all of it is there from top to bottom:
 - **Their own models & LoRAs**: add with **Models / LoRA**. Under each you can note what to watch for, such as "eyes break above 0.85".
 - **The stage**: **Outfits**, **Poses**, **Styles** and **Scenes**; press one of each to choose it. Add outfits and poses as you think of them, a name alone will do. A LoRA made for one outfit goes with that outfit and is used only while it is chosen.
 
-The bar at the foot says what is chosen. Add a few words and press **Draw**: the picture appears on the left.
+What is chosen stands at the left. Take it along from the top right:
 
-- **Follow a pose**: when you add a pose, press **A skeleton, depth map or draft from the library**, and the picture follows it. This needs a ControlNet model for it; when it is missing you are told where to get it.
-- **Take it to AI**: hands the whole card to your AI. You see what it gets first, and **Copy it** takes it anywhere else.
+- **Put on canvas**: a wired group of nodes, laid out where you click. When the card has LoRAs and no main model, you are asked which one to use this time.
+- **Hand to AI**: gives the card and what you chose to your AI. You can add what you want from it, you see what it gets first, and **Copy it** takes it anywhere else.
+
+This page keeps and combines; it does not draw. To write a sentence and get a picture, use **What shall we draw?** on Home.
+
+- **Follow a pose**: when you add a pose, press **A skeleton, depth map or draft from the library**, and your AI is told which one to follow. The nodes put on the canvas are without it; add it from the library as well.
 - **Let AI look at the picture**: your AI writes down traits, outfit and pose from the cover; they go in only when you press **Fill it in**, and come out again with Undo.
 - **References and pictures**: references and everything drawn with the card. Point at a picture to make it the cover, a reference, an outfit or a pose. References are for you and your AI; most models that draw do not read them. For a face that stays the same you still need that character's own LoRA.
 
-The base model beside the name says what the card is for: with no main model on the card, one of that base draws. You are told when a LoRA is for another one; nothing is changed for you. **Styles** and **scenes** are kept the same way; open a scene and choose **Who is here?** to draw it. Covers and references are copies of their own, so clearing the gallery does not lose them.
+The base model beside the name says what the card is for. You are told when something you chose is for another one; nothing is changed for you. **Styles** and **scenes** are kept the same way; open a scene and choose **Who is here?** to put someone in it. Covers and references are copies of their own, so clearing the gallery does not lose them.
 
 **⋯** at the top right has **Open the combo editor** and **Export the card as JSON**. A combo that is really a character comes over from its card's **⋯**, nothing in it changed.
 

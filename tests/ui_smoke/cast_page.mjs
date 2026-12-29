@@ -1,17 +1,15 @@
 /** The Characters page as a person uses it (ui_cast.js): a character made out of a gallery picture with nothing but a name, who she
  * is written down, traits by word and as text, an outfit with a LoRA and a note, a pose bound to a skeleton of the library, a
- * reference; a combo of before brought over as a style; what an AI gets and what it answers; all of it drawn as one picture and
- * what was drawn kept; and a card for MOSS with no main model, drawn by a MOSS model. No model runs: the queue answers here. */
+ * reference; a combo of before brought over as a style; what an AI gets and what it answers; all of it put on the canvas as one
+ * group; and a card that is a group of nodes, with notes on its models and a picture of hers kept as a pose. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const example = JSON.parse(readFileSync(new URL('../../api/examples/text_to_picture.json', import.meta.url), 'utf8')).workflow;
-example.nodes.find(node => node.type === 'CheckpointLoaderSimple').widgets_values[0] = 'alpha.safetensors';
-const moss = JSON.parse(readFileSync(new URL('../../api/examples/text_to_picture_moss.json', import.meta.url), 'utf8')).workflow;
-const picture = structuredClone(example); // what the gallery's picture says it was made by
+const picture = JSON.parse(readFileSync(new URL('../../api/examples/text_to_picture.json', import.meta.url), 'utf8')).workflow; // what the gallery's picture says it was made by
+picture.nodes.find(node => node.type === 'CheckpointLoaderSimple').widgets_values[0] = 'alpha.safetensors';
 const sampler = picture.nodes.find(node => node.type === 'KSampler'), [, encoder] = picture.links.find(([id]) => id === sampler.inputs.find(input => input.name === 'positive').link);
 picture.nodes.find(node => node.id === encoder).widgets_values[0] = 'test tag, rainy street, red hair, white dress';
-const OLD = '走查 旧搭配', HER = '走查 红伞女孩', MOSSY = '走查 MOSS 女孩';
+const OLD = '走查 旧搭配', HER = '走查 红伞女孩', NODES = '走查 节点组女孩';
 
 export async function exerciseCast(page, { check }) {
     const loc = selector => page.locator(selector);
@@ -22,9 +20,9 @@ export async function exerciseCast(page, { check }) {
     const window_ = loc('.anomalous-ai-connect-dialog');
     const post = (route, body) => page.evaluate(([to, json]) => fetch(to, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(json) }).then(answer => answer.ok), [route, body]);
     const saved = name => page.evaluate(async of => (await (await fetch('/anomalous/notebooks')).json()).notebooks.find(note => note.name === of)?.data, name);
-    const until = async (test, why) => {
+    const until = async (test, why, name = HER) => {
         for (let tries = 0; tries < 40; tries += 1) {
-            if (test(await saved(HER) || {})) return;
+            if (test(await saved(name) || {})) return;
             await page.waitForTimeout(100);
         }
         assert.fail(why);
@@ -32,20 +30,8 @@ export async function exerciseCast(page, { check }) {
     const menu = label => loc('.anomalous-popup-menu').getByText(label, { exact: true });
     const lora = { type: 'loras', path_idx: 0, subfolder: '', filename: 'style.safetensors', strength: 0.65, clip: 0.4 };
     await post('/anomalous/save_notebook', { filename: `${OLD}.json`, name: OLD, data: { name: OLD, mainModel: null, baseModel: '', promptEn: 'ink wash', loras: [lora] } });
-    let queued = null, history = {};
-    const mocks = {
-        '**/anomalous/draw_here*': route => route.fulfill({ json: new URL(route.request().url()).searchParams.has('model')
-            ? { name: 'text_to_picture', workflow: /moss/.test(route.request().url()) ? moss : example } : { models: [{ value: 'alpha.safetensors', base: 'Illustrious', family: 'SDXL' }, { value: 'moss.safetensors', base: 'MOSS Image', family: 'moss image' }] } }),
-        '**/api/prompt': (route) => {
-            if (route.request().method() !== 'POST') return route.continue();
-            queued = route.request().postDataJSON();
-            return route.fulfill({ json: { prompt_id: 'smoke-cards', number: 1, node_errors: {} } });
-        },
-        '**/anomalous/inspect_image_material': route => route.fulfill({ json: { workflow: picture, resolved_prompt_texts: {} } }),
-        '**/history/smoke-cards': route => route.fulfill({ json: history }),
-    };
-    for (const [route, answer] of Object.entries(mocks)) await page.route(route, answer);
-
+    const inspect = '**/anomalous/inspect_image_material';
+    await page.route(inspect, route => route.fulfill({ json: { workflow: picture, resolved_prompt_texts: {} } }));
 
     // Nobody here yet: the page says how one comes about. A picture, a name, and the card is open.
     await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'cast' }));
@@ -125,12 +111,16 @@ export async function exerciseCast(page, { check }) {
     await card(HER).locator('.amb-cast-card-open').click();
     await stage('画风盘').click();
     await tile(OLD).locator('.amb-cast-tile-picture').click();
-    await side('当前装配摘要').locator('.is-there').filter({ hasText: OLD }).waitFor();
-    assert.equal(await loc('.amb-cast-draw-what .amb-cast-tag').count(), 4, 'she, the outfit, the pose and the style');
+    const put = side('当前装配摘要');
+    await put.locator('dd').filter({ hasText: OLD }).waitFor();
+    assert.deepEqual(await put.locator('dt').allInnerTexts(), ['衣', '动', '风'], 'what is chosen and nothing else');
+    // Two ways out of the card, at the top and nowhere else; only one of them is solid.
+    assert.deepEqual([await loc('.amb-cast-opened .is-main').allInnerTexts(), await loc('.amb-cast-opened').getByText('交给 AI', { exact: false }).count()], [['✦ 交给 AI'], 1]);
 
     // What an AI gets can be read before it goes; what it answers goes in at a press and out again.
-    await loc('.amb-cast-draw .is-ai').click();
-    for (const part of ['住在河边的姑娘', 'red hair, freckles, test tag', '超 0.8 会糊', '照着骨架画', OLD]) assert.ok((await window_.innerText()).includes(part), part);
+    await loc('.amb-cast-head .is-main').click();
+    await window_.locator('.amb-cast-ai-wish').fill('换个夜景');
+    for (const part of ['这次还想要：换个夜景', '住在河边的姑娘', 'red hair, freckles, test tag', '超 0.8 会糊', '照着骨架画', OLD]) assert.ok((await window_.innerText()).includes(part), part);
     await check('.anomalous-ai-connect-dialog');
     await page.keyboard.press('Escape');
     await loc('.amb-cast-part-tools .is-ai').click();
@@ -140,32 +130,64 @@ export async function exerciseCast(page, { check }) {
     await loc('.amb-toast, .anomalous-prompt-toast, [role="status"]').getByRole('button', { name: '撤销' }).click();
     await until(data => data.promptEn === 'red hair, freckles, test tag' && data.outfits.length === 2, 'and taken back');
 
-    // Drawn: she, in it, after the skeleton, a few words more, in that style with its LoRA as strong as it was kept.
-    await loc('.amb-cast-draw-words').fill('running');
-    await page.waitForFunction(() => !document.querySelector('.amb-cast-draw .anomalous-draw-go').disabled);
-    await loc('.amb-cast-draw .anomalous-draw-go').click();
-    await page.waitForFunction(() => /^(?!正在准备)./.test(document.querySelector('.amb-cast-draw .anomalous-draw-say').textContent));
-    assert.ok(queued, (await loc('.amb-cast-draw').innerText()).replace(/\s+/g, ' '));
-    const of = type => Object.values(queued.prompt).filter(node => node.class_type === type).map(node => node.inputs);
-    assert.ok(of('CLIPTextEncode').some(({ text }) => /^red hair, freckles, test tag, sailor uniform, .+, running, ink wash$/.test(text)), JSON.stringify(of('CLIPTextEncode')));
+    // On the canvas: she, in it, in that style, one wired group with each LoRA as strong as it was kept. Esc takes the
+    // group off again.
+    const onCanvas = () => page.evaluate(() => window.app.graph.serialize().nodes.map(({ type, widgets_values: values }) => ({ type, values })));
+    const before = await onCanvas(), toast = loc('.anomalous-mixer-toast');
+    const placed = async () => (await onCanvas()).slice(before.length);
+    await loc('.amb-cast-head').getByRole('button', { name: '放到画布', exact: true }).click();
+    await toast.filter({ hasText: '这组节点不带骨架' }).waitFor();
+    const group = await placed(), of = type => group.filter(node => node.type === type).map(node => node.values);
+    assert.deepEqual([of('CheckpointLoaderSimple'), of('CLIPTextEncode')[0][0]], [[['alpha.safetensors']], 'red hair, freckles, test tag, sailor uniform, relaxed stance, ink wash']);
     const worn = (await saved(HER)).outfits[1].loras[0].filename;
-    assert.deepEqual(of('LoraLoader').map(node => [node.lora_name, node.strength_model, node.strength_clip]), [['style.safetensors', 0.65, 0.4], ...(worn === 'style.safetensors' ? [] : [[worn, 0.7, 0.7]])]);
-    assert.equal(Object.values(queued.prompt).filter(node => /ControlNetApply/.test(node.class_type)).length, 1, 'it follows the skeleton');
-    history = { 'smoke-cards': { status: { status_str: 'success' }, outputs: { 9: { images: [{ filename: 'amb-smoke.png', subfolder: '', type: 'output' }] } } } };
-    await page.evaluate(() => window.app.api.dispatchCustomEvent('execution_success', { prompt_id: 'smoke-cards' }));
-    await loc('.amb-cast-fresh').getByRole('button', { name: '进参考板' }).waitFor();
+    assert.deepEqual(of('LoraLoader'), [['style.safetensors', 0.65, 0.4], ...(worn === 'style.safetensors' ? [] : [[worn, 0.7, 0.7]])]);
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await onCanvas(), before);
+    const open = async (name) => {
+        await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'cast' }));
+        await card(name).locator('.amb-cast-card-open').click();
+        await loc('.amb-cast-title .amb-combo-title-name').filter({ hasText: name }).waitFor();
+    };
 
-    // It is on the board too, from where it becomes a pose; a press away from her again.
+    // One that is a group of nodes: the notes on its models stand beside the nodes, which stay as they are.
+    const structure = { links: [], open: [], nodes: [{ key: 'a', type: 'LoraLoader', pos: [0, 0], widgets: [['lora_name', 'style.safetensors'], ['strength_model', 0.65], ['strength_clip', 0.4]] }, { key: 'b', type: 'KSampler', pos: [400, 0], widgets: [['steps', 28]] }],
+        slots: [{ id: 'l', node: 'a', widget: 'lora_name', kind: 'model', folder: 'loras', label: 'LoRA' }] };
+    const nodes = { name: NODES, about: 'character', kind: 'nodes', structure, values: { l: 'style.safetensors' }, traits: '', made: [{ filename: 'amb-smoke.png', subfolder: '', type: 'output' }] };
+    await post('/anomalous/save_notebook', { filename: `${NODES}.json`, name: NODES, data: nodes });
+    await open(NODES);
+    await side('当前装配摘要').filter({ hasText: '带去画布或 AI' }).waitFor();
+    assert.equal(await side('当前装配摘要').locator('button, dt').count(), 0, 'nothing chosen: one line, nothing to clear');
+    await loc('.amb-cast-model .amb-cast-note-words').fill('超 0.7 会糊');
+    await until(data => data.model_notes?.['style.safetensors'] === '超 0.7 会糊', 'the note is saved', NODES);
+    const kept = await saved(NODES);
+    assert.deepEqual([kept.structure, kept.values], [structure, nodes.values], 'no node and no number is touched');
+    await check('.amb-cast-opened');
+    await loc('.amb-cast-head').getByRole('button', { name: '放到画布', exact: true }).click();
+    await page.waitForFunction(count => window.app.graph.nodes.length === count, before.length + 2);
+    assert.deepEqual((await placed()).map(({ type }) => type), ['LoraLoader', 'KSampler'], 'alone it goes down whole');
+    await page.keyboard.press('Escape');
+
+    // A picture of hers becomes a pose from the board, chosen at once. Put together with it, the other nodes stay out, and that is said;
+    // the LoRA needs a main model to go behind, asked for this once.
+    await open(NODES);
+    await loc('.amb-cast-model .amb-cast-note-words').waitFor();
+    assert.equal(await loc('.amb-cast-model .amb-cast-note-words').inputValue(), '超 0.7 会糊');
     await loc('.amb-cast-head [data-tab="board"]').click();
     const drawn = loc('.amb-cast-part').filter({ hasText: '画出来的图' }).locator('.amb-cast-board-tile').first();
     await drawn.hover();
     await drawn.getByRole('button', { name: '存为动作' }).click();
     await make.locator('.amb-cast-make-name').fill('running');
     await make.locator('.anomalous-draw-go').click();
-    await until(data => data.poses?.length === 2 && data.made?.length === 1, 'what was drawn is kept with her');
     await check('.amb-cast-opened');
     await loc('.amb-cast-head [data-tab="who"]').click();
-    await side('当前装配摘要').locator('.is-there').filter({ hasText: 'running' }).waitFor();
+    await put.locator('dd').filter({ hasText: 'running' }).waitFor();
+    await loc('.amb-cast-head').getByRole('button', { name: '放到画布', exact: true }).click();
+    await loc('.is-picker').filter({ hasText: '这次用哪个主模型' }).locator('.anomalous-structure-model').filter({ hasText: 'alpha' }).click();
+    await toast.filter({ hasText: `「${NODES}」里的其他节点没放` }).waitFor();
+    assert.deepEqual((await placed()).map(({ type }) => type), ['CheckpointLoaderSimple', 'LoraLoader', 'CLIPTextEncode', 'CLIPTextEncode']);
+    await page.keyboard.press('Escape');
+    assert.equal((await saved(NODES)).mainModel, undefined, 'the card stays without one');
+    await open(HER);
 
     // Behind ⋯ the combo's editor, and back to her; the outfit is deleted where it is changed.
     await loc('.amb-cast-head').getByRole('button', { name: '更多' }).click();
@@ -178,28 +200,9 @@ export async function exerciseCast(page, { check }) {
     await tile('sailor uniform').waitFor({ state: 'detached' });
     await until(data => data.outfits.length === 1, 'gone from her card');
 
-    // One for MOSS that brings LoRAs and no main model: a MOSS model draws it, not whatever drew last.
-    await post('/anomalous/save_notebook', { filename: `${MOSSY}.json`, name: MOSSY, data: { name: MOSSY, about: 'character', ecosystem: 'MOSS', mainModel: null, baseModel: '', promptEn: 'silver hair', loras: [lora] } });
-    queued = null;
     await loc('.amb-cast-head .anomalous-wfd-back').click();
     await card(HER).waitFor();
-    await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'home' }));
-    await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'cast' }));
-    await card(MOSSY).click();
-    await loc('.amb-cast-draw .anomalous-draw-way').filter({ hasText: 'moss' }).waitFor();
-    await loc('.amb-cast-draw .anomalous-draw-go').click();
-    await page.waitForFunction(() => /^(?!正在准备)./.test(document.querySelector('.amb-cast-draw .anomalous-draw-say').textContent));
-    assert.ok(queued, (await loc('.amb-cast-draw').innerText()).replace(/\s+/g, ' '));
-    assert.deepEqual(of('EmptyFlux2LatentImage').map(node => [node.width, node.height]), [[832, 1216]]);
-    assert.equal(of('CLIPLoader')[0].type, 'moss_image');
-    assert.deepEqual(of('LoraLoader').map(node => [node.lora_name, node.strength_model]), [['style.safetensors', 0.65]]);
-    assert.deepEqual(of('CLIPTextEncode').map(node => node.text).sort(), ['', 'silver hair']);
-    await page.evaluate(() => window.app.api.dispatchCustomEvent('execution_success', { prompt_id: 'smoke-cards' }));
-    await loc('.amb-cast-fresh').getByRole('button', { name: '进参考板' }).waitFor();
-
-    await loc('.amb-cast-head .anomalous-wfd-back').click();
-    await card(HER).waitFor();
-    for (const name of [HER, OLD, MOSSY]) await post('/anomalous/delete_notebook', { filename: `${name}.json` });
-    for (const [route, answer] of Object.entries(mocks)) await page.unroute(route, answer);
+    for (const name of [HER, OLD, NODES]) await post('/anomalous/delete_notebook', { filename: `${name}.json` });
+    await page.unroute(inspect);
     await loc('#anomalous-close').click();
 }

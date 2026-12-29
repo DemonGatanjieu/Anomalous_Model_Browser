@@ -2,13 +2,14 @@
  * What the cards of the Characters page (设定集) hold beside a combo's words and models: a character's `outfits`, `poses` and
  * `styles`, each [{ id, name, words, pic, loras?, mainModel?, negative?, note?, control_ref? }], the `refs` anyone's card has to
  * look at, `bio`, who it is of in the user's words, `ecosystem`, the base model it is for when the user said so, a `note` on each
- * model, and `said`, the prompt of the picture it was made from. All of these may be missing: a card of before is one without
+ * model (`model_notes`, { path: note }, where the card is a group of nodes, which stay as they are), and `said`, the prompt of
+ * the picture it was made from. All of these may be missing: a card of before is one without
  * them. A card's own words are its traits, shown one by one; one added goes behind them, one taken out leaves the rest as
  * written. Also what a piece of a prompt is about, which is how a picture becomes a card. No DOM.
  */
 
-import { MAIN_FOLDERS, PARTS, piecesOf, wordSlots } from './combo_cards.js';
-import { STRUCTURED } from './combo_slots.js';
+import { MAIN_FOLDERS, PARTS, pathOf, piecesOf, wordSlots } from './combo_cards.js';
+import { STRUCTURED, slashes } from './combo_slots.js';
 import { isQualityTag, joinWords } from './prompt_composition.js';
 import { tagWeight } from './prompt_tags.js';
 
@@ -37,6 +38,19 @@ export const noteOf = thing => textOf(thing?.note);
 export function setNote(thing, text) {
     if (text.trim()) thing.note = text;
     else delete thing.note;
+}
+/** The user's note on the model at `path` of `holder`, a card or an item of one; '' for none. */
+export function noteAt(holder, path) {
+    const at = slashes(path);
+    if (holder.kind === STRUCTURED) return textOf(holder.model_notes?.[at]);
+    return noteOf([holder.mainModel, ...(Array.isArray(holder.loras) ? holder.loras : [])].find(model => slashes(pathOf(model)) === at));
+}
+/** `text` as the note on the model at `path` of node group `data`, beside its nodes. */
+export function setNoteAt(data, path, text) {
+    const notes = { ...data.model_notes, [slashes(path)]: text };
+    if (!text.trim()) delete notes[slashes(path)];
+    if (Object.keys(notes).length) data.model_notes = notes;
+    else delete data.model_notes;
 }
 
 const CONTROLS = ['pose', 'depth', 'draft'];

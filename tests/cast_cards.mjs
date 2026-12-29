@@ -8,10 +8,10 @@ import { installPage } from './fake_page/dom.mjs';
 
 installPage({});
 const { STRUCTURED } = await import('../web/modules/combo_slots.js');
-const { addTraits, bioOf, chooseFamily, chosenFamily, controlOf, dropTrait, familyOfRefs, isCast, itemWords, itemsOf, leftOver, noteOf, setBio, setControl, setNote,
+const { addTraits, bioOf, chooseFamily, chosenFamily, controlOf, dropTrait, familyOfRefs, isCast, itemWords, itemsOf, leftOver, noteAt, noteOf, setBio, setControl, setNote, setNoteAt,
     sortPrompt, traitsOf } = await import('../web/modules/cast_cards.js');
 const { cardData, lorasOf } = await import('../web/modules/cast_from_picture.js');
-const { clashes, modelRefs, partsOf, putTogether, wordsOf } = await import('../web/modules/combo_cards.js');
+const { modelRefs, partsOf, putTogether, wordsOf } = await import('../web/modules/combo_cards.js');
 
 assert.deepEqual([{ about: 'character' }, { about: 'other' }, {}, null].map(isCast), [true, false, false, false]);
 
@@ -121,12 +121,30 @@ setBio(again, '');
 assert.equal(bioOf(again), '', 'emptied is empty, not the older note again');
 for (const control_ref of ['sit', { id: 3, kind: 'pose' }, { id: 'a', kind: 'lora' }, { kind: 'pose' }]) assert.equal(controlOf({ control_ref }), null);
 
+// A group of nodes has the notes on its models beside its nodes: neither a node nor a value of it changes, and an older one has none.
+const nodes = { kind: STRUCTURED, about: 'style', values: { m: 'Anima\\castle.safetensors', l: 'ink\\wash.safetensors', r: 'plain.safetensors' }, structure: { links: [], open: [],
+    nodes: [{ key: 'a', type: 'UNETLoader', widgets: [['unet_name', '']] }, { key: 'b', type: 'LoraLoader', widgets: [['lora_name', ''], ['strength_model', 0.65], ['strength_clip', 0.4]] }, { key: 'c', type: 'LoraLoaderModelOnly', widgets: [['lora_name', ''], ['strength_model', 0.3]] }],
+    slots: [{ id: 'm', node: 'a', widget: 'unet_name', kind: 'model', folder: 'diffusion_models' }, { id: 'l', node: 'b', widget: 'lora_name', kind: 'model', folder: 'loras' }, { id: 'r', node: 'c', widget: 'lora_name', kind: 'model', folder: 'loras' }] } };
+const asKept = JSON.stringify(nodes), brought = partsOf(nodes);
+assert.deepEqual([modelRefs(nodes).map(([, path]) => noteAt(nodes, path)), JSON.stringify(nodes)], [['', '', ''], asKept], 'reading one of before writes nothing');
+setNoteAt(nodes, 'ink/wash.safetensors', '超 0.7 会糊');
+setNoteAt(nodes, 'Anima/castle.safetensors', '28 步最稳');
+const { model_notes: noted, ...untouchedNodes } = JSON.parse(JSON.stringify(nodes));
+assert.deepEqual([noted, JSON.stringify(untouchedNodes)], [{ 'ink/wash.safetensors': '超 0.7 会糊', 'Anima/castle.safetensors': '28 步最稳' }, asKept]);
+assert.deepEqual([noteAt(nodes, 'ink\\wash.safetensors'), noteAt(nodes, 'plain.safetensors'), partsOf(nodes)], ['超 0.7 会糊', '', brought]);
+setNoteAt(nodes, 'ink/wash.safetensors', ' ');
+assert.deepEqual(nodes.model_notes, { 'Anima/castle.safetensors': '28 步最稳' });
+setNoteAt(nodes, 'Anima/castle.safetensors', '');
+assert.equal(JSON.stringify(nodes), asKept, 'emptied, they leave no trace');
+for (const model_notes of ['x', null, { 'plain.safetensors': 3 }]) assert.equal(noteAt({ ...nodes, model_notes }, 'plain.safetensors'), '');
+assert.equal(noteAt({ loras: [{ filename: 'wash.safetensors', subfolder: 'ink', note: 'own' }] }, 'ink/wash.safetensors'), 'own', 'any other card has them on the model');
+assert.equal(noteAt({ loras: [{ filename: 'wash.safetensors', note: 'own' }, { filename: 'big_wash.safetensors' }] }, 'big_wash.safetensors'), '', 'and never that of a file whose name ends alike');
+
 // The base model a card is for: its main model's, else the one its LoRAs agree on; two that disagree say nothing.
 const bases = { 'a.safetensors': 'Anima', 'b.safetensors': 'Anima', 'c.safetensors': 'MOSS', 'main.safetensors': 'MOSS' };
 const baseOf = (folder, path) => bases[path] || '';
 const familyWith = (...names) => familyOfRefs(modelRefs({ mainModel: names.includes('main') ? model('checkpoints', 'main.safetensors') : null, loras: names.filter(name => name !== 'main').map(name => ({ filename: `${name}.safetensors` })) }), baseOf);
 assert.deepEqual([familyWith(), familyWith('a', 'b'), familyWith('a', 'c'), familyWith('a', 'main'), familyWith('a', 'unknown')], ['', 'Anima', '', 'MOSS', 'Anima']);
-assert.deepEqual(clashes([{ name: 'her', data: { loras: [{ filename: 'a.safetensors' }] } }], 'MOSS', { find: (folder, path) => ({ path }), familyOf: ({ path }) => bases[path] }), [{ kind: 'lora', name: 'her', base: 'Anima' }]);
 
 // ---- what is chosen: one of a row, as long as the page; a card is read whole before its words go in ----
 const { castChoice } = await import('../web/modules/cast_choice.js');
@@ -141,7 +159,7 @@ choice.toggle('scene', 'sea.json');
 assert.deepEqual([choice.unread(), choice.now().cards.length], [['sea.json'], 3], 'a scene not read yet has no words to give');
 choice.whole.set('sea.json', { data: { about: 'scene', promptEn: 'beach' } });
 assert.deepEqual(wordsOf(choice.now().cards, choice.now().extra), ['silver hair', 'sailor uniform', 'beach', 'pale'], 'the skeleton shows the pose: its name is no word');
-assert.deepEqual([choice.now().control.id, choice.now().chips.map(chip => chip.name)], ['wave', ['林汐', '水手服', '挥手', '清透', '海边']]);
+assert.deepEqual([choice.now().control.id, choice.now().cards.map(card => card.name)], ['wave', ['林汐', '清透', '海边', '水手服']]);
 assert.deepEqual(putTogether(choice.now().cards).loras.map(lora => [lora.filename, lora.strength]), [['a.safetensors', 0.7]]);
 assert.equal(castChoice(lin).chosen('poses').name, '挥手', 'the same when the card is opened again');
 choice.toggle('outfits', 'o1');
@@ -156,6 +174,9 @@ setBio(lin.data, '在海边长大，\n喜欢汽水');
 const chosenNow = [['服装', { name: '水手服', item: lin.data.outfits[0] }], ['动作', { name: '挥手', item: lin.data.poses[0] }]].map(([label, entry]) => ({ label, entry }));
 const brief = castBrief(lin, { entries: chosenNow, extra: '黄昏', family: 'Anima', nameOf: (folder, path) => `<${path}>` });
 for (const part of ['林汐', 'Anima', '在海边长大， 喜欢汽水', 'silver hair', 'sailor uniform', '<a.safetensors>', '0.7', '别超 0.8', 'wave', '黄昏']) assert.ok(brief.includes(part), `${part} in\n${brief}`);
+const ofNodes = castBrief({ name: '水墨', data: { ...nodes, model_notes: { 'ink/wash.safetensors': '超 0.7 会糊' } } }, { entries: [], nameOf: (folder, path) => `<${path}>` }).split('\n');
+assert.ok(ofNodes.some(line => line.includes('<ink/wash.safetensors>') && line.includes('0.65') && line.includes('超 0.7 会糊')), ofNodes.join('\n'));
+assert.equal(ofNodes.filter(line => line.includes('会糊')).length, 1, 'on the one it is about');
 assert.ok(castBrief({ ...lin, data: { ...lin.data, promptEn: 'word, '.repeat(900), outfits: [] } }, { entries: [], nameOf: () => '' }).length < 1900, 'it fits a message');
 const answered = readAnswer('好的，看完了：\n- **特征**：freckles, silver hair\n1. 服装：舞台装 | idol costume, ribbons\n服装：水手服 | navy sailor uniform\nPose: running\n画风：无\n小传：另一个说法\n提示：别太暗');
 assert.deepEqual(answered, { traits: 'freckles, silver hair', outfits: [{ name: '舞台装', words: 'idol costume, ribbons' }, { name: '水手服', words: 'navy sailor uniform' }], poses: [{ name: 'running', words: '' }], styles: [], bio: '另一个说法' });

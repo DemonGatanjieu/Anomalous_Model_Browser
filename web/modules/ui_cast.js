@@ -1,6 +1,6 @@
 /**
  * The Characters page (设定集, the second tab of Workflows): characters, styles and scenes as cards, a picture with a name, who it is
- * in a line or two, the base model it is for and what it has. A press opens one (ui_cast_sheet.js), to look at and to draw; the last
+ * in a line or two, the base model it is for and what it has. A press opens one (ui_cast_sheet.js), to look at and to add to; the last
  * tile makes a new one from a picture and a name (ui_cast_make.js). They are combos the user made a card of (`about` in their
  * file), so what a combo does stays behind ⋯: on the canvas, its editor, a copy as a file, back among the combos, deleted.
  */
@@ -11,11 +11,10 @@ import { fileCombo, getCombo, readCombos } from './image_keep.js';
 import { translate as t } from './locales.js';
 import { entryFamily } from './model_bases.js';
 import { modelIndex, modelInFolder } from './model_names.js';
-import { placeCombo } from './notebook_canvas.js';
 import { handComboToAi } from './ui_ai_handoff.js';
 import { icon } from './ui_ai_icons.js';
 import { makeCard } from './ui_cast_make.js';
-import { renderCastSheet } from './ui_cast_sheet.js';
+import { placeCards, renderCastSheet } from './ui_cast_sheet.js';
 import { comboCover, picturesWith, pickComboCover } from './ui_combo_cover.js';
 import { deleteCombo } from './ui_combos.js';
 import { anomalousAlert } from './ui_dialog.js';
@@ -60,7 +59,7 @@ function castCard(owner, { filename, name, card }, index, again) {
     copy.append(el('strong', '', name), ...(card.note ? [el('span', '', card.note)] : []), ...(has ? [el('small', '', has)] : []));
     const more = namedButton('amb-cast-card-more', '⋯', () => openPopupMenu(more, [
         { label: t('coverChange'), run: async () => { const note = await whole(filename); if (note) pickComboCover(note, picturesWith(note.data), again); } },
-        { label: t('comboUse'), title: t('comboUseHint'), run: async () => { const note = await whole(filename); if (note) await placeCombo(owner, note.data); } },
+        { label: t('comboUse'), title: t('comboUseHint'), run: async () => { const note = await whole(filename); if (note) await placeCards(owner, { cards: [{ about: note.data.about, name, data: note.data }], extra: [] }, base); } },
         { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handComboToAi({ filename, name }) },
         ...filing(filename, card.about, again),
         { label: t('deleteNotebook'), danger: true, run: async () => { if (await deleteCombo({ filename, name })) again(); } },
@@ -138,7 +137,7 @@ function exportCard({ name, data }) {
     URL.revokeObjectURL(link.href);
 }
 
-/** Fills the page's bar over the opened card `note`: back, its two tabs, to an AI, and ⋯ with the rest. */
+/** Fills the page's bar over the opened card `note`: back, its two tabs, the two ways out of it (the canvas and an AI), and ⋯ with the rest. */
 function sheetHead(owner, note, sheet, inside) {
     const head = el('div', 'amb-cast-head');
     const back = button('anomalous-wfd-back anomalous-nb-back', t('castBack'), async () => {
@@ -163,7 +162,8 @@ function sheetHead(owner, note, sheet, inside) {
     ]), t('notebookMore'));
     more.setAttribute('aria-haspopup', 'menu');
     const ends = el('div', 'amb-cast-head-ends');
-    ends.append(button('amb-cast-tool is-ai is-large', `✦ ${t('aiHand')}`, () => sheet.toAi(), t('castWithAiHint')), more);
+    ends.append(button('amb-cast-tool is-large', t('comboUse'), () => void sheet.place(), t('deckPlaceHint')),
+        button('amb-cast-tool is-large is-main', `✦ ${t('aiHand')}`, () => void sheet.toAi(), t('castWithAiHint')), more);
     head.append(back, sheet.tabs, ends);
     return head;
 }

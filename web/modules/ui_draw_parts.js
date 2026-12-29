@@ -1,6 +1,6 @@
 /**
- * What Home's box (ui_home_draw.js) and an opened card (ui_cast_draw.js) share of drawing on this computer (draw_here.js):
- * the button that says what draws and its menu to change it, and the line that says how the run goes or why it came to nothing.
+ * Parts of Home's box (ui_home_draw.js) for drawing on this computer (draw_here.js): the button that says what draws and its menu
+ * to change it, and the line that says how the run goes or why it came to nothing.
  */
 
 import { drawAsWritten, drawing } from './draw_here.js';

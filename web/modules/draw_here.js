@@ -1,6 +1,6 @@
 /**
- * Drawing from Home's box (ui_home_draw.js) and from an opened card (ui_cast_draw.js): the user's words, and a draft or a
- * pose when they put one in, or the LoRAs of the cards, become a picture on a model or a workflow of theirs, with no AI app and no canvas to know. A model draws with AMB's one-pass example for its
+ * Drawing from Home's box (ui_home_draw.js): the user's words, and a draft or a pose when they put one in, become a picture on a
+ * model or a workflow of theirs, with no AI app and no canvas to know. A model draws with AMB's one-pass example for its
  * family (api/draw_here.py); a saved workflow and the canvas in front draw as they are. Each run is made on a graph of its own
  * (detached_graph.js), so the open canvas and its seeds stay; the picture carries the whole workflow as any other does.
  * Words the model cannot read go to English first, and the box shows what was sent. What draws is remembered in this
@@ -12,9 +12,6 @@ import { readStarters } from './ai_start_scenes.js';
 import { readDetached } from './detached_graph.js';
 import { json, jsonOrNull } from './http_json.js';
 import { outcomeOf, refusal } from './job_sheet_plan.js';
-import { mainModelLoaders } from './graph_splice.js';
-import { insertLoras } from './lora_insert.js';
-import { loraNodeKind, nativeLora } from './lora_nodes.js';
 import { translate as t } from './locales.js';
 import { kindWords } from './locales_control.js';
 import { fillPlan } from './mcp_fill.js';
@@ -23,9 +20,7 @@ import { indexedModel, modelIndex, nameForValue } from './model_names.js';
 import { followRun, picturesOf, queueGraph, recordOf, takeBack } from './off_canvas_runs.js';
 import { pageWatchers } from './page_watchers.js';
 import { controlOnto, draftOnto, kindOf, problemText } from './pose_library.js';
-import { joinWords } from './prompt_composition.js';
 import { languageProblem } from './prompt_language.js';
-import { nodeLoras } from './recipe_loras.js';
 import { withoutSaves } from './recipe_parser.js';
 import { applySeeds } from './snapshot_plan.js';
 import { needsEnglish, translatePromptText } from './translation_service.js';
@@ -87,8 +82,9 @@ export async function readWays() {
         workflows: starters?.workflows || [], any: starters?.models || 0, canvas: takesWords(canvas()) };
 }
 
-/** What draws now: `way`, the one chosen while it is still there, else the first model, the canvas in front, the newest workflow; null: nothing can. */
-export function wayNow(ways, way = drawBox.way) {
+/** What draws now: the one chosen while it is still there, else the first model, the canvas in front, the newest workflow; null: nothing can. */
+export function wayNow(ways) {
+    const way = drawBox.way;
     const model = way?.kind === 'model' && ways.models.find(item => item.value === way.value);
     if (model) return { ...way, model };
     const saved = way?.kind === 'recipe' && ways.workflows.find(item => item.file === way.file);
@@ -101,29 +97,6 @@ export function wayNow(ways, way = drawBox.way) {
     return card ? { kind: 'recipe', file: card.file, name: card.name } : null;
 }
 
-/** What draws the LoRAs and words of base family `family` when no main model comes with them: what draws now when it is of it, else the first model,
- * else the newest workflow that is, else what draws now all the same. `familyOf(way)`: the base family `way` draws with, '' when unknown. */
-export function wayFor(ways, family, familyOf) {
-    const now = wayNow(ways);
-    if (!family || familyOf(now) === family) return now;
-    return [...ways.models.map(model => ({ kind: 'model', value: model.value, model })), ...ways.workflows.map(({ file, name }) => ({ kind: 'recipe', file, name }))]
-        .find(way => familyOf(way) === family) || now;
-}
-
-const pathKey = path => String(path || '').replace(/\\/g, '/').toLowerCase();
-
-/** What draws on the main model at `path`: AMB's example when one suits it, else the newest of the user's workflows with that model
- * (`recipes`: Map(file → saved workflow), as ui_workflow_pick.js reads them); null: nothing yet. */
-export function wayOn(ways, path, recipes) {
-    const model = ways.models.find(item => pathKey(item.value) === pathKey(path));
-    if (model) return { kind: 'model', value: model.value, model };
-    const card = ways.workflows.find(({ file }) => {
-        const { params, workflow_scope: scope } = recipes.get(file)?.data || {};
-        return scope !== 'partial' && pathKey(params?.baseModel) === pathKey(path);
-    });
-    return card ? { kind: 'recipe', file: card.file, name: card.name } : null;
-}
-
 async function workflowOf(way) {
     const made = way.kind === 'model' ? (await json('/anomalous/draw_here?' + new URLSearchParams({ model: way.value }))).workflow
         : way.kind === 'recipe' ? (await json('/anomalous/recipe_full?' + new URLSearchParams({ filename: way.file }))).data?.workflow
@@ -132,27 +105,22 @@ async function workflowOf(way) {
     return withoutSaves(made);
 }
 
-/** `text` as it goes to the model: in English when it reads nothing else. */
-async function wordsFor(graph, text, way) {
-    if (!needsEnglish(text) || !(way.kind === 'model' || await languageProblem(graph, [text]))) return text;
-    const answer = await translatePromptText(text, { targetLang: 'en' });
+/** `words` as they go to the model: in English when it reads nothing else. */
+async function wordsFor(graph, words, way) {
+    if (!needsEnglish(words) || !(way.kind === 'model' || await languageProblem(graph, [words]))) return words;
+    const answer = await translatePromptText(words, { targetLang: 'en' });
     if (!answer.ok || !answer.translated) throw Object.assign(new Error(t('drawNotTranslated')), { untranslated: true });
     return answer.translated;
 }
 
-function fill(graph, words) {
-    for (const { plan } of fillPlan(graph, words).plans) for (const [widget, value] of plan) widget.value = value;
-}
-
-/** Puts `loras` ([{path, strength, clip}]) behind the model that draws; one the workflow has already stays as it is there. */
-function addLoras(graph, loras) {
-    const has = new Set(graph._nodes.flatMap(node => nodeLoras(node, node.type || '')).map(lora => pathKey(lora.name)));
-    const fresh = loras.filter(lora => !has.has(pathKey(lora.path)));
-    if (!fresh.length) return;
-    const [anchorNode] = mainModelLoaders(graph);
-    if (!anchorNode) throw new Error(t('drawNoLoraPlace'));
-    insertLoras({ graph, anchorNode, direction: 'after', kind: loraNodeKind('core'), loras: fresh, textEncoder: true,
-        setPath: (node, path) => { node.widgets.find(widget => widget.name === 'lora_name').value = nativeLora(path); } });
+function fill(graph, prompt) {
+    let plans;
+    try {
+        ({ plans } = fillPlan(graph, { prompt }));
+    } catch {
+        throw new Error(t('drawNoPromptBox'));
+    }
+    for (const { plan } of plans) for (const [widget, value] of plan) widget.value = value;
 }
 
 /** Wires `draft` in: a draft where the picture begins, a pose or a depth map as its control. A model's own example takes a pose's
@@ -169,33 +137,27 @@ async function followed(graph, draft, way) {
     }
 }
 
-/** Puts the run asked for in ComfyUI's queue: {id, sent}; `sent`: what was put in English, as the model got it. */
-async function send({ words, negative, loras, draft, way, asWritten }) {
+/** Puts the run asked for in ComfyUI's queue: {id, sent}. */
+async function send({ words, draft, way, asWritten }) {
     return readDetached(await workflowOf(way), async (graph) => {
-        const texts = [].concat(words);
-        const said = asWritten ? texts : await Promise.all(texts.map(text => wordsFor(graph, text, way)));
-        const sent = joinWords(said.filter((text, at) => text !== texts[at]));
-        if (!takesWords(graph)) throw new Error(t('drawNoPromptBox'));
-        fill(graph, { prompt: joinWords(said) });
-        if (negative) try { fill(graph, { negative }); } catch { /* a model without one: its workflow has no box for it */ }
-        addLoras(graph, loras);
+        const sent = asWritten ? words : await wordsFor(graph, words, way);
+        fill(graph, sent);
         if (draft) await followed(graph, draft, way);
         applySeeds(graph);
         return { id: await queueGraph(graph), sent };
     });
 }
 
-/** Draws `words` (a text, or several that go in one after another) with `way`, with a `negative`, `loras` and after `draft` when there are any;
- * `asWritten`: not translated. What stops it is told in the run. */
-export async function draw({ words, negative = '', loras = [], draft = null, way, asWritten = false }) {
+/** Draws `words` with `way`, after `draft` when there is one; `asWritten`: not translated. What stops it is told in the run. */
+export async function draw({ words, draft = null, way, asWritten = false }) {
     if (drawing()) return;
-    last = { words, negative, loras, draft, way, asWritten };
+    last = { words, draft, way, asWritten };
     const mine = run = { state: 'sending', share: null, sent: '', why: '' };
     tell();
     try {
         const { id, sent } = await send(last);
         if (mine.state === 'stopped') return void takeBack(id);
-        Object.assign(mine, { id, state: 'waiting', sent });
+        Object.assign(mine, { id, state: 'waiting', sent: sent === words ? '' : sent });
         follow(mine);
     } catch (error) {
         if (mine.state === 'stopped') return;

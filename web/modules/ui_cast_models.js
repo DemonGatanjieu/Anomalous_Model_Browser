@@ -1,10 +1,10 @@
 /**
  * The models that go with a card of the Characters page, or with one outfit, pose or style of a character: a small card each with
  * cover, name, base model, how strong a LoRA goes in, the words it knows, and what the user noted on it, always in sight.
- * A node group's are nodes: those are shown as they are and changed in its editor.
+ * A node group's are nodes: those are shown as they are and changed in its editor, only the notes on them are written here.
  */
 
-import { NOTE_CHARS, noteOf, setNote } from './cast_cards.js';
+import { NOTE_CHARS, noteAt, noteOf, setNote, setNoteAt } from './cast_cards.js';
 import { MAIN_FOLDERS, modelRefs, partsOf, piecesOf } from './combo_cards.js';
 import { translate as t } from './locales.js';
 import { entryFamily } from './model_bases.js';
@@ -51,12 +51,18 @@ function modelCard({ folder, path, meta, cover = '', facts, rest = [], out = nul
     return { node, copy };
 }
 
-/** The models of `data` as they are, for a node group. */
-export function fixedModels(data) {
+/** The strip for the user's note on a model; `typed(text)` hears every change. */
+const modelNote = (value, main, typed) => noteStrip({ value, most: NOTE_CHARS, label: t('castNoteLabel'), hint: t(main ? 'castNoteHintMain' : 'castNoteHint'), typed });
+
+/** The models of node group `data` as they are, each with the user's note on it; `changed()` after every change of one. */
+export function fixedModels(data, changed) {
     const root = el('div', 'amb-cast-models');
     const { main, loras } = partsOf(data), [mainRef] = main ? modelRefs(data) : [];
-    root.append(...(mainRef ? [modelCard({ folder: mainRef[0], path: mainRef[1], facts: [t('mainModel')] }).node] : []),
-        ...loras.map(lora => modelCard({ folder: 'loras', path: lora.path, facts: [`${t('comboFixedStrength')} ${lora.strength ?? 1}`, castTag('LoRA')] }).node));
+    const card = (folder, path, said) => modelCard({ folder, path, facts: [said], rest: [modelNote(noteAt(data, path), folder !== 'loras', (text) => {
+        setNoteAt(data, path, text);
+        changed();
+    })] }).node;
+    root.append(...(mainRef ? [card(...mainRef, t('mainModel'))] : []), ...loras.map(lora => card('loras', lora.path, `${t('comboFixedStrength')} ${lora.strength ?? 1}`)));
     return root;
 }
 
@@ -117,12 +123,10 @@ export function castModels(holder, { main = false, base = () => '', changed = ()
     function card(model) {
         const draws = model === holder.mainModel;
         const offer = el('div', 'amb-cast-offered');
-        const facts = draws ? [t('mainModel')] : [...strengthFields(model, () => changed(true)), castTag('LoRA')];
-        const { node, copy } = modelCard({ folder: model.type, path: modelPath(model), meta: model.metadata, cover: model.preview_url, facts, out: () => takeOut(model), rest: [noteStrip({
-            value: noteOf(model), most: NOTE_CHARS, label: t('castNoteLabel'), hint: t(draws ? 'castNoteHintMain' : 'castNoteHint'), typed: (text) => {
-                setNote(model, text);
-                changed(true);
-            },
+        const facts = draws ? [t('mainModel')] : strengthFields(model, () => changed(true));
+        const { node, copy } = modelCard({ folder: model.type, path: modelPath(model), meta: model.metadata, cover: model.preview_url, facts, out: () => takeOut(model), rest: [modelNote(noteOf(model), draws, (text) => {
+            setNote(model, text);
+            changed(true);
         })] });
         node.querySelectorAll('.amb-cast-model-facts input').forEach(writtenIn);
         offers.push({ node: offer, model });

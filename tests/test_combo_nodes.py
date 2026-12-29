@@ -75,6 +75,10 @@ class ComboNodesTests(unittest.TestCase):
         self.assertEqual((view["looks"][0]["note"], view["looks"][0]["model_notes"]), ("low cfg", {"oil.safetensors": "0.5"}))
         card = _card({"name": "a", "filename": "a.json", "data": data})["card"]
         self.assertEqual((card["note"], card["ecosystem"], card["lora_count"]), ("Shy.", "MOSS", 2))
+        group = {"kind": "nodes", "about": "style", "values": {"l": "ink\\wash.safetensors", "p": "ink"}, "model_notes": {"ink/wash.safetensors": " 0.6 at most ", "gone.safetensors": "x", "ink": " "},
+                 "structure": {"nodes": [{"key": "a", "type": "LoraLoader"}], "slots": [{"id": "l", "node": "a", "widget": "lora_name", "kind": "model", "folder": "loras"}]}}
+        self.assertEqual(combo_view({"name": "a", "data": group})[0]["model_notes"], {"wash.safetensors": "0.6 at most"}, "of the models in it now")
+        self.assertNotIn("model_notes", combo_view({"name": "a", "data": {**group, "model_notes": "x"}})[0])
         broken = {"about": "character", "bio": ["x"], "ecosystem": 4, "loras": "x", "poses": [{"name": "a", "control_ref": "x"}]}
         self.assertEqual({"note", "made_for", "model_notes"} & set(combo_view({"name": "a", "data": {**broken, "loras": []}})[0]), set())
 

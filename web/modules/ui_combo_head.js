@@ -5,8 +5,8 @@
 import { translate as t } from './locales.js';
 import { button, el } from './ui_dom.js';
 
-/** Fills `host` with `notebook`'s name: Enter or leaving keeps a new one, Esc puts the old one back; `renamed()` hears a change. */
-export function drawComboTitle(ctx, host, notebook, renamed = null) {
+/** Fills `host` with `notebook`'s name: Enter or leaving keeps a new one, Esc puts the old one back. */
+export function drawComboTitle(ctx, host, notebook) {
     const name = el('h2', 'amb-combo-title-name', notebook.name);
     name.title = t('comboRenameHint');
     const renameButton = button('anomalous-node-btn', t('comboRename'), () => rename());
@@ -30,7 +30,6 @@ export function drawComboTitle(ctx, host, notebook, renamed = null) {
                 notebook.name = value;
                 notebook.data.name = value;
                 name.textContent = value;
-                renamed?.();
             };
             named(wanted);
             if (!await ctx.saveCurrentNotebook(notebook)) named(before);

@@ -14,7 +14,6 @@ import { drawBox } from './draw_here.js';
 import { exportPose, portablePose } from './pose_exchange.js';
 import { isOwn, keepPose, words } from './pose_keep.js';
 import { reframed } from './pose_people.js';
-import { poseUse } from './control_draft.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { art } from './ui_ai_art.js';
 import { icon } from './ui_ai_icons.js';
@@ -24,7 +23,7 @@ import { createViewScope } from './ui_lifecycle.js';
 import { bindPoseDrag } from './pose_drop.js';
 import { escapeTakenAbove, poseCanvasActions } from './ui_pose_actions.js';
 import { poseBar } from './ui_pose_bar.js';
-import { inOwnBuild } from './ui_pose_build.js';
+import { inOwnBuild, isDressed } from './ui_pose_build.js';
 import { familyChips } from './ui_pose_chips.js';
 import { poseEditor } from './ui_pose_editor.js';
 import { poseImport } from './ui_pose_import.js';
@@ -306,7 +305,7 @@ export function openPosePicker(owner, host = null, kind = null) {
         if (actions.busy) return null;
         const kept = drafts.get(item.id)?.pose;
         const [width, height] = state.kind === 'draft' ? sizeOf(item.id) : size.resolve(sizeOf(item.id));
-        if (!kept) return poseUse(item, [width, height]);
+        if (!kept) return { id: item.id, width, height, ...(item.figure && isDressed(item.id) ? { draft: portablePose({ ...listedPose(item), view: { width, height } }) } : {}) };
         const view = { ...kept.view, width, height };
         return { id: item.id, ...view, ...(kept.editable ? { draft: portablePose({ ...kept, view }) } : {}) };
     }

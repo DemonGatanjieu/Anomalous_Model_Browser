@@ -5,16 +5,13 @@
  * card where it has none like them. No DOM.
  */
 
-import { ITEMS, addTraits, bioOf, controlOf, itemsOf, newItem, noteOf, setBio, traitsOf } from './cast_cards.js';
+import { ITEMS, addTraits, bioOf, controlOf, itemsOf, newItem, noteAt, noteOf, setBio, traitsOf } from './cast_cards.js';
 import { MAX_NOTE_CHARS } from './ai_start_docs.js';
 import { modelRefs, partsOf } from './combo_cards.js';
 import { translate as t } from './locales.js';
 
 const BIO_CHARS = 420, WORDS_CHARS = 460, ITEM_CHARS = 220;
 const cut = (text, most) => { const line = String(text || '').replace(/\s+/g, ' ').trim(); return line.length > most ? `${line.slice(0, most)}…` : line; };
-
-/** The user's note on the model at `path` of `holder` ({ mainModel, loras }), '' for none. */
-const noteAt = (holder, path) => noteOf([holder.mainModel, ...(Array.isArray(holder.loras) ? holder.loras : [])].find(model => model?.filename && String(path).replaceAll('\\', '/').endsWith(model.filename)));
 
 /** The models of `holder` a line each; `nameOf(folder, path)`: what AMB calls one. */
 function modelLines(holder, nameOf) {
@@ -25,8 +22,8 @@ function modelLines(holder, nameOf) {
 }
 
 /**
- * Card `note` as text. `now`: what is chosen (cast_choice.js); `entries`: [{ label, entry, data }], the same one by one; `extra`: the user's own words
- * for this picture; `family`: the base model it is for, '' when not known.
+ * Card `note` as text. `entries`: what is chosen (cast_choice.js), [{ label, entry, data }]; `extra`: the user's own words for this
+ * once; `family`: the base model it is for, '' when not known.
  */
 export function castBrief(note, { entries, extra = '', family = '', nameOf }) {
     const { data, name } = note;

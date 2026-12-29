@@ -36,8 +36,8 @@ export function castChoice(note) {
     }
     const chosen = row => (pick[row] && entries(row).find(({ value }) => value === pick[row])) || null;
 
-    /** What is chosen, as it is drawn: { cards: [{ name, about, data }], extra: words behind the character's, chips: [{ name, control }],
-     * control: what of the control library the pose is bound to }. A card not read yet has its name only. */
+    /** What is chosen, put together: { cards: [{ name, about, data }], extra: words behind the character's,
+     * control: what of the control library the pose is bound to }. A card not read yet is not among them. */
     function now() {
         const found = rows.map(chosen).filter(Boolean), worn = ({ kind }) => kind === 'outfits' || kind === 'poses';
         const drawn = [{ about, name: note.name, data }];
@@ -48,7 +48,7 @@ export function castChoice(note) {
         const own = found.filter(worn).map(({ item }) => item);
         for (const item of own) if (item.loras?.length) drawn.push({ about: '', name: item.name, data: { loras: item.loras } });
         const control = own.map(controlOf).find(Boolean) || null;
-        return { cards: drawn, extra: own.map(itemWords).filter(Boolean), control, chips: [{ name: note.name }, ...found.map(({ name, item }) => ({ name, control: controlOf(item) }))] };
+        return { cards: drawn, extra: own.map(itemWords).filter(Boolean), control };
     }
 
     return {
@@ -57,7 +57,6 @@ export function castChoice(note) {
         toggle: (row, value) => { pick[row] = pick[row] === value ? '' : value; },
         clear: () => { for (const row of rows) pick[row] = ''; },
         any: () => rows.some(row => chosen(row)),
-        ownStyle: item => OWN + item.id,
         /** The cards there are now; what was chosen and is no more is let go. */
         take(read) {
             cards = read.filter(({ filename: file }) => file !== filename);

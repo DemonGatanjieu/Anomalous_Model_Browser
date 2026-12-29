@@ -1,8 +1,8 @@
 /**
  * What a combo brings to a picture whichever way it was kept (its words, its LoRAs with their strengths, the main model it is
  * for or was tried on). One of a character, a style or a scene (`about` in its file, the Characters page's cards) goes into one
- * picture with the others: put together as one combo, with what may not go well said before. Also a prompt cut into its pieces,
- * and the words a combo's own pictures are found by. No DOM.
+ * picture with the others: put together as one combo. Also a prompt cut into its pieces, and the words a combo's own pictures
+ * are found by. No DOM.
  */
 
 import { NONE, STRUCTURED, fixedNodes, slashes } from './combo_slots.js';
@@ -16,11 +16,12 @@ export const PARTS = ['character', 'style', 'scene'];
 export const MAIN_FOLDERS = ['checkpoints', 'diffusion_models', 'unet'];
 const TERMS = 24; // words a card's pictures are looked up by
 
-const pathOf = model => [String(model?.subfolder || '').replace(/^[/\\]+|[/\\]+$/g, ''), model?.filename].filter(Boolean).join('/');
+/** Where a model a card keeps is, inside its models folder. */
+export const pathOf = model => [String(model?.subfolder || '').replace(/^[/\\]+|[/\\]+$/g, ''), model?.filename].filter(Boolean).join('/');
 const number = value => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
 /** A model of `folder` as the combos keep one, from its path. */
-export function modelAt(folder, value) {
+function modelAt(folder, value) {
     const path = slashes(value);
     const cut = path.lastIndexOf('/');
     return { type: folder, subfolder: cut < 0 ? '' : path.slice(0, cut), filename: path.slice(cut + 1) };
@@ -99,27 +100,6 @@ export function putTogether(cards, extra = '') {
         promptEn: joinWords(wordsOf(cards, extra)),
         promptNegative: byStyle.map(parts => parts.negative).find(Boolean) || '',
     };
-}
-
-/**
- * What to know before `cards` ([{ name, about, data }]) are drawn on a main model of `family`: [{ kind, name, base, count }].
- * 'lora': its LoRA is of another base; 'words': it was tried on another; 'missing': models this computer lacks; 'nodes': what
- * else it holds stays out. `find(folder, path)` gives AMB's entry of a model here, `familyOf(entry)` its family ('' when not known).
- */
-export function clashes(cards, family, { find, familyOf }) {
-    const told = [];
-    for (const { name, data } of cards) {
-        const { main, loras, more } = partsOf(data);
-        const count = modelRefs(data).filter(([folder, path]) => !find(folder, path)).length;
-        const other = entry => (entry && family && ![family, ''].includes(familyOf(entry)) ? familyOf(entry) : '');
-        const lora = loras.map(({ path }) => other(find('loras', path))).find(Boolean);
-        const tried = main && other(find(main.type, pathOf(main)));
-        if (count) told.push({ kind: 'missing', name, count });
-        if (lora) told.push({ kind: 'lora', name, base: lora });
-        else if (tried) told.push({ kind: 'words', name, base: tried });
-        if (more && cards.length > 1) told.push({ kind: 'nodes', name });
-    }
-    return told;
 }
 
 /** `prompt` in the pieces it is written in, { pieces, sentences }: tags, or whole sentences for a model that reads them. */

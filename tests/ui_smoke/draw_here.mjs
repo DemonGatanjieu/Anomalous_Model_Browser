@@ -66,7 +66,7 @@ export async function exerciseDrawHere(page, { check }, origin) {
     await loc('.anomalous-draft-pick-card').first().click();
     await loc('.anomalous-draft-pick').waitFor({ state: 'detached' });
     const before = await onCanvas();
-    for (use of ['text_to_picture', 'text_to_picture_anima', 'two_pass_anima']) {
+    for (use of ['text_to_picture', 'text_to_picture_anima', 'text_to_picture_moss', 'two_pass_anima']) {
         queued = null;
         await go.click();
         await page.waitForFunction(() => document.querySelector('#anomalous-home-panel .anomalous-draw-go.is-stop'));

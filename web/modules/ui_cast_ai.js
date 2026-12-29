@@ -13,7 +13,7 @@ import { aiWindow } from './ui_ai_connect.js';
 import { uploadPicture } from './ui_ai_drop.js';
 import { pictureItem } from './ui_ai_gallery_pick.js';
 import { handCastToAi } from './ui_ai_handoff.js';
-import { growing } from './ui_cast_tiles.js';
+import { growing, writtenIn } from './ui_cast_tiles.js';
 import { keptPictureUrl, outputPictureOf } from './ui_combo_cover.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { button, el } from './ui_dom.js';
@@ -22,7 +22,7 @@ import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const TASKS = '/anomalous/ai_tasks';
 const ASKED = 'anomalous_cast_asked'; // in this browser: the cards whose picture an AI was asked to look at, { file: when }
-const ASKED_KEPT = 8, TASKS_READ = 3, LINE_CHARS = 90;
+const ASKED_KEPT = 8, TASKS_READ = 3, LINE_CHARS = 90, WISH_CHARS = 300;
 
 function asked() {
     try { return JSON.parse(localStorage.getItem(ASKED)) || {}; } catch { return {}; }
@@ -34,19 +34,26 @@ function remember(files) {
 
 const text = (className, words) => el('p', className, words);
 
-/** Shows what an AI gets of card `note` and hands it over. `brief()`: the card in words; `extra`: the user's own for this picture. */
-export function castToAi(note, { brief, extra = '' }) {
-    const { name } = note, said = brief();
+/** Shows what an AI gets of card `note`, with a line for the user's own words, and hands it over. `brief(extra)`: the card in words. */
+export function castToAi(note, brief) {
+    const { name } = note;
+    const wish = writtenIn(el('input', 'amb-cast-ai-wish'));
+    Object.assign(wish, { type: 'text', placeholder: t('castAiExtra'), maxLength: WISH_CHARS });
+    wish.setAttribute('aria-label', wish.placeholder);
+    const said = el('div', 'amb-cast-ai-text'), extra = () => wish.value.trim();
+    wish.oninput = () => { said.textContent = brief(extra()); };
+    wish.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.isComposing) go.click(); });
+    wish.oninput();
     const body = el('div', 'amb-cast-ai');
     const go = button('anomalous-draw-go', t('castAiGo'), () => {
         close();
-        void handCastToAi({ name, text: said, wish: extra ? t('castAiWishWith', { name, extra }) : t('castAiWish', { name }) });
+        void handCastToAi({ name, text: said.textContent, wish: extra() ? t('castAiWishWith', { name, extra: extra() }) : t('castAiWish', { name }) });
     });
     const foot = el('div', 'amb-cast-ai-foot');
-    foot.append(button('anomalous-draw-small', t('castAiCopy'), () => void copyToClipboard(said, 'castAiCopied')), go);
-    body.append(text('amb-cast-quiet', t('castAiLead')), el('div', 'amb-cast-ai-text', said), foot);
-    const close = aiWindow(`✦ ${t('castWithAi')}`, body);
-    go.focus();
+    foot.append(button('anomalous-draw-small', t('castAiCopy'), () => void copyToClipboard(said.textContent, 'castAiCopied')), go);
+    body.append(text('amb-cast-quiet', t('castAiLead')), wish, said, foot);
+    const close = aiWindow(`✦ ${t('aiHand')}`, body);
+    wish.focus();
 }
 
 /** The picture of card `data` as an AI gets one: the one in the gallery while it is there, else the card's own copy. Null: it has none. */

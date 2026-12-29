@@ -654,14 +654,23 @@ card shows all of it, in this order: who it is (`bio`), the words that always go
 changes from picture to picture, one kind at a time (outfits, poses, styles, scenes). A part with nothing in it is a line of text with a
 way to begin, never an empty frame. The left side keeps the picture and what is put together in sight.
 
+The page is a library of what the user made up and nothing more (the maintainer's decision of 2026-12-29, "taking away"). For a short while it had
+a bar at its foot that drew what was chosen; the bar, the picture it put in place of the cover and the choice of a model for it are gone. Drawing at a
+press is Home's box, wires and values are the canvas, and a third place to do it made this page answer for models, encoders and control
+nets. What is put together leaves in two ways, both at the top right: `placeCards` puts it on the canvas, `castToAi` gives it to the user's AI, which is
+the only solid button on the page. Kept to that, a part of it (outfits, styles) can later become a module of its own without a drawing path
+to untangle.
+
 Rules that hold it together:
 
 - The new fields are additions to the combo's file: `bio` (a card without one shows its `note`), `note` on a model or a style, `control_ref` on a pose,
-  `ecosystem` on the card. Nothing else is rewritten, and no strength, word or number changes by reading or by a note (AD-021).
-- The base model on a card says which model draws when the card has no main model and the user has not chosen one there: MOSS LoRAs on whatever
-  drew last do nothing. A main model or a choice of the user's is never replaced; "all of one base model" is said only when every LoRA is known to be.
-- A pose is bound to a skeleton, a depth map or a draft of the library by its id and drawn from the library as it is then. A
-  skeleton shows the pose, so the pose's name stays out of the prompt unless words are written.
+  `ecosystem` on the card; a card that is a group of nodes has its notes in `model_notes`, by the model's path, beside the nodes. Nothing else is rewritten, and no strength, word or number changes by reading or by a note (AD-021).
+- The base model on a card says what the card is for and is a label. Something chosen for another base is pointed out where it is chosen (its tile, the line
+  under it), never replaced or held back, and the page does not say that everything fits.
+- LoRAs need a main model to go behind on the canvas. When no chosen card has one, the user is asked for this once and the card stays as it is; no
+  model is picked for them.
+- A pose is bound to a skeleton, a depth map or a draft of the library by its id. The AI is told which one; the nodes put on the canvas are without it, and
+  that is said. A skeleton shows the pose, so the pose's name stays out of the prompt unless words are written.
 - An AI gets the card in words the user can read first. What it answers is offered on the card and goes in with a press, only where
   the card has nothing like it, and comes out again with another. No tool of the AI's writes to a card by itself.
 - The page stays where it is, the second tab of Workflows; the rail does not change (AD-048).

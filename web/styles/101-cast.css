@@ -1,5 +1,5 @@
 /* The Characters page (ui_cast.js): its cards, an opened one (ui_cast_sheet.js) and the window that makes one (ui_cast_make.js).
-   What draws, the run's line and the large buttons are Home's (89-home-draw.css); the kinds' chips the Combos page's (02). */
+   The large buttons of its windows are Home's (89-home-draw.css); the kinds' chips the Combos page's (02). */
 .amb-cast-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 212px), 1fr)); gap: 18px; }
 .amb-cast-card { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--amb-border); border-radius: var(--amb-radius-panel); background: var(--amb-bg-card); transition: border-color var(--amb-motion-enter) var(--amb-ease-out); }
 .amb-cast-card:hover { border-color: var(--amb-border-hover); }
@@ -19,7 +19,7 @@
 .amb-cast-none > p { max-width: 46ch; margin: 0 0 8px; }
 .amb-cast-none > .amb-cast-none-more { margin-top: 10px; color: var(--amb-text-muted); font-size: 12.5px; }
 
-/* An opened card: its bar with the two tabs, the sheet that scrolls, the bar that draws at the foot. */
+/* An opened card: its bar with the two tabs and the two ways out, and the sheet that scrolls. */
 .amb-cast-opened { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; background: var(--amb-bg-page); }
 .amb-cast-opened[hidden], .amb-cast-opened [hidden] { display: none; }
 .amb-cast-opened > [role="alert"] { margin: 0; padding: 8px 24px; color: var(--amb-danger-text); font-size: 13px; }
@@ -35,35 +35,33 @@
 .amb-cast-tab-count:empty { display: none; }
 .amb-cast-view { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .amb-cast-view.has-light { background: radial-gradient(70% 90% at 14% 0%, rgb(var(--amb-cast-light) / .17), transparent 72%); }
-.amb-cast-sheet { flex: 1; min-height: 0; padding: 18px 24px 26px; overflow-y: auto; clip-path: inset(0); scrollbar-width: thin; }
-.amb-cast-who { display: grid; grid-template-columns: minmax(230px, 290px) minmax(0, 1fr); align-items: start; gap: 24px; max-width: 1320px; margin: 0 auto; }
-.amb-cast-left, .amb-cast-right { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.amb-cast-sheet { flex: 1; min-height: 0; padding: 16px 24px 32px; overflow-y: auto; clip-path: inset(0); scrollbar-width: thin; container: amb-cast-sheet / size; }
+.amb-cast-who { display: grid; grid-template-columns: 272px minmax(0, 1fr); align-items: start; gap: 22px; max-width: 1320px; margin: 0 auto; }
+.amb-cast-left, .amb-cast-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .amb-cast-left { position: sticky; top: 0; }
 
-/* The left side: the picture, what is put together, a few references. */
+/* The left side: the picture, what is put together, a few references. The picture takes what the two under it leave of the sheet's
+   height (four things chosen and all), so that the references are in sight without scrolling. */
 .amb-cast-picture { position: relative; overflow: hidden; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-panel); background: var(--amb-bg-card); box-shadow: 0 18px 40px -24px rgba(var(--amb-shadow-rgb), .7); }
-.amb-cast-picture-shown { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; max-height: max(260px, 48vh); padding: 0; overflow: hidden; border: 0; background: transparent; color: var(--amb-text-muted); font: inherit; font-size: 13px; cursor: zoom-in; }
+.amb-cast-picture-shown { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; max-height: max(200px, 100cqh - 264px); padding: 0; overflow: hidden; border: 0; background: transparent; color: var(--amb-text-muted); font: inherit; font-size: 13px; cursor: zoom-in; }
 .amb-cast-picture-shown :is(img, video), .amb-cast-picture-shown .anomalous-cover-clip { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 18%; }
 .amb-cast-picture-shown.is-pose { background: #000; }
 .amb-cast-picture-shown.is-pose img { object-fit: contain; }
 .amb-cast-picture-change { position: absolute; right: 10px; bottom: 10px; padding: 5px 12px; border: 1px solid rgb(255 255 255 / .22); border-radius: 999px; background: rgb(15 17 24 / .78); color: #f3f4f6; font: inherit; font-size: 12px; opacity: 0; cursor: pointer; transition: opacity var(--amb-motion-enter) var(--amb-ease-out); }
 .amb-cast-picture:is(:hover, :focus-within) > .amb-cast-picture-change { opacity: 1; }
 .amb-cast-picture-change:hover { background: rgb(15 17 24 / .94); }
-.amb-cast-picture-fresh { position: absolute; top: 10px; left: 10px; padding: 3px 10px; border: 1px solid rgb(52 211 153 / .45); border-radius: 999px; background: rgb(15 17 24 / .8); color: #86efac; font-size: 12px; font-weight: 600; pointer-events: none; }
-.amb-cast-fresh { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--amb-ok) 40%, var(--amb-border)); border-radius: var(--amb-radius-card); background: color-mix(in srgb, var(--amb-ok) 10%, var(--amb-bg-card)); color: var(--amb-text-soft); font-size: 12.5px; }
-.amb-cast-fresh > button { padding: 3px 9px; border: 1px solid var(--amb-border-strong); border-radius: 999px; background: var(--amb-bg-card); color: var(--amb-text-main); font: inherit; font-size: 12px; cursor: pointer; }
-.amb-cast-fresh > button:hover { border-color: var(--amb-link); }
-.amb-cast-side { padding: 11px 13px 12px; border: 1px solid var(--amb-border); border-radius: var(--amb-radius-card); background: var(--amb-bg-card); }
-.amb-cast-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.amb-cast-side { padding: 10px 12px; border: 1px solid var(--amb-border); border-radius: var(--amb-radius-card); background: var(--amb-bg-card); }
+.amb-cast-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
 .amb-cast-side-head > h3 { margin: 0; color: var(--amb-text-soft); font-size: 12.5px; font-weight: 650; }
-.amb-cast-side-note { margin: 7px 0 0; color: var(--amb-text-muted); font-size: 12px; line-height: 1.55; }
-.amb-cast-put { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin: 0; font-size: 12.5px; }
-.amb-cast-put > dt { color: var(--amb-text-muted); font-size: 12px; }
-.amb-cast-put > dd { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 28px; margin: 0; color: var(--amb-text-muted); font-size: 12px; }
-.amb-cast-put > dd.is-there { padding: 0 4px 0 0; border: 1px solid var(--amb-border); border-radius: var(--amb-radius-control); background: rgba(var(--amb-ink-rgb), .04); }
-.amb-cast-put > dd > button:first-child { flex: 1; min-width: 0; padding: 4px 0 4px 9px; overflow: hidden; border: 0; background: transparent; color: var(--amb-text-main); font: inherit; font-size: 12.5px; text-align: start; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.amb-cast-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.amb-cast-side-note { margin: 0; color: var(--amb-text-muted); font-size: 12px; line-height: 1.55; }
+.amb-cast-put { display: flex; flex-wrap: wrap; gap: 5px 10px; margin: 0; }
+.amb-cast-put > div { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.amb-cast-put dt { flex: none; color: var(--amb-text-muted); font-size: 12px; }
+.amb-cast-put dd { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0 3px 0 0; border: 1px solid var(--amb-border); border-radius: var(--amb-radius-control); background: rgba(var(--amb-ink-rgb), .04); }
+.amb-cast-put dd > button:first-child { min-width: 0; padding: 3px 0 3px 9px; overflow: hidden; border: 0; background: transparent; color: var(--amb-text-main); font: inherit; font-size: 12.5px; text-align: start; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.amb-cast-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 96px)); gap: 6px; margin-bottom: 6px; }
 .amb-cast-mini > button { aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border: 1px solid var(--amb-border); border-radius: var(--amb-radius-control); background: rgba(var(--amb-ink-rgb), .04); cursor: zoom-in; }
+@container amb-cast-sheet (height < 660px) { .amb-cast-mini > button { aspect-ratio: 1; } }
 .amb-cast-mini > button:hover { border-color: var(--amb-border-hover); }
 .amb-cast-mini img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
 
@@ -73,14 +71,14 @@
 .amb-cast-out { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--amb-text-muted); font: inherit; font-size: 14px; line-height: 1; cursor: pointer; }
 .amb-cast-out:hover { background: rgba(var(--amb-ink-rgb), .13); color: var(--amb-text-main); }
 .amb-cast-tag { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; padding: 1px 9px; border: 1px solid var(--amb-border); border-radius: 999px; background: rgba(var(--amb-ink-rgb), .05); color: var(--amb-text-muted); font-size: 12px; font-weight: 400; line-height: 1.6; }
-.amb-cast-tag.is-ok { border-color: color-mix(in srgb, var(--amb-ok) 35%, transparent); background: color-mix(in srgb, var(--amb-ok) 12%, transparent); color: var(--amb-ok-text); }
-.amb-cast-tag.is-warn { border-color: color-mix(in srgb, var(--amb-warn) 45%, transparent); background: color-mix(in srgb, var(--amb-warn) 14%, transparent); color: var(--amb-warn-text); }
 .amb-cast-tag.is-accent { border-color: color-mix(in srgb, var(--amb-link) 35%, transparent); background: color-mix(in srgb, var(--amb-link) 12%, transparent); color: var(--amb-current-text); }
 .amb-cast-tool { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 3px 10px; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-control); background: transparent; color: var(--amb-text-soft); font: inherit; font-size: 12.5px; cursor: pointer; }
 .amb-cast-tool:hover { border-color: var(--amb-link); color: var(--amb-text-main); }
 .amb-cast-tool[aria-pressed="true"] { border-color: var(--amb-link); background: var(--amb-current-bg); color: var(--amb-current-text); }
-.amb-cast-tool.is-ai, .amb-cast-draw .anomalous-draw-small.is-ai { border-color: color-mix(in srgb, var(--amb-link) 45%, var(--amb-border-strong)); background: color-mix(in srgb, var(--amb-link) 10%, transparent); color: var(--amb-current-text); }
+.amb-cast-tool.is-ai { border-color: color-mix(in srgb, var(--amb-link) 45%, var(--amb-border-strong)); background: color-mix(in srgb, var(--amb-link) 10%, transparent); color: var(--amb-current-text); }
 .amb-cast-tool.is-ai:hover { border-color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 18%, transparent); }
+.amb-cast-tool.is-main { border-color: transparent; background: var(--amb-btn-primary-bg); color: var(--amb-btn-primary-text); font-weight: 650; }
+.amb-cast-tool.is-main:hover { border-color: transparent; background: var(--amb-btn-primary-hover); color: var(--amb-btn-primary-text); }
 .amb-cast-tool.is-large { min-height: 34px; padding-inline: 13px; font-size: 13px; }
 .amb-cast-quiet { margin: 0; color: var(--amb-text-muted); font-size: 12.5px; line-height: 1.6; }
 
@@ -104,7 +102,7 @@
 .amb-cast-answer-ways { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
 
 /* A card of the page: its title with a bar before it, its tools. */
-.amb-cast-part { min-width: 0; padding: 13px 16px 15px; border: 1px solid var(--amb-border); border-radius: var(--amb-radius-panel); background: var(--amb-bg-card); }
+.amb-cast-part { min-width: 0; padding: 12px 15px 14px; border: 1px solid var(--amb-border); border-radius: var(--amb-radius-panel); background: var(--amb-bg-card); }
 .amb-cast-part-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 12px; }
 .amb-cast-part-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; margin: 0; padding-inline-start: 10px; border-inline-start: 3px solid var(--amb-link); color: var(--amb-text-main); font-size: 14px; font-weight: 650; line-height: 1.35; }
 .amb-cast-part-title > small { color: var(--amb-text-muted); font-size: 12px; font-weight: 400; }
@@ -133,10 +131,10 @@
 .amb-cast-guide-copy > strong { color: var(--amb-text-main); font-size: 13.5px; font-weight: 600; }
 
 /* The models with the user's notes (ui_cast_models.js), also in the window that makes an outfit. */
-.amb-cast-models { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; min-width: 0; }
-.amb-cast-model { display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 11px 12px; border: 1px solid var(--amb-border); border-radius: var(--amb-radius-card); background: rgba(var(--amb-ink-rgb), .03); }
+.amb-cast-models { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 10px; min-width: 0; }
+.amb-cast-model { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 9px 10px; border: 1px solid var(--amb-border); border-radius: var(--amb-radius-card); background: rgba(var(--amb-ink-rgb), .03); }
 .amb-cast-model-top { display: flex; align-items: flex-start; gap: 10px; }
-.amb-cast-model-cover { flex: none; display: grid; place-items: center; width: 44px; height: 58px; overflow: hidden; border-radius: var(--amb-radius-control); background: rgba(var(--amb-ink-rgb), .07); color: var(--amb-text-muted); font-size: 11px; }
+.amb-cast-model-cover { flex: none; display: grid; place-items: center; width: 40px; height: 52px; overflow: hidden; border-radius: var(--amb-radius-control); background: rgba(var(--amb-ink-rgb), .07); color: var(--amb-text-muted); font-size: 11px; }
 .amb-cast-model-cover :is(img, video), .amb-cast-model-cover .anomalous-cover-clip { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 18%; }
 .amb-cast-model-cover > .anomalous-cover-play { display: none; }
 .amb-cast-model-cover > .amb-combo-placeholder { margin: 0; font-size: 11px; }
@@ -180,6 +178,7 @@
 .amb-cast-chosen-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; color: var(--amb-text-main); font-size: 13.5px; }
 .amb-cast-chosen-ways, .amb-cast-chosen-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .amb-cast-chosen-words { padding-block: 7px; font-size: 13px; }
+.amb-cast-other { margin: 0; padding: 5px 10px; border: 1px solid color-mix(in srgb, var(--amb-warn) 45%, transparent); border-radius: var(--amb-radius-control); background: color-mix(in srgb, var(--amb-warn) 12%, transparent); color: var(--amb-warn-text); font-size: 12.5px; line-height: 1.6; }
 .amb-cast-chosen-said { display: -webkit-box; margin: 0; overflow: hidden; color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 
 /* The other tab: references and drawn pictures. */
@@ -198,25 +197,10 @@
     .amb-cast-board-ways, .amb-cast-board-out, .amb-cast-picture-change, .amb-cast-name > .anomalous-node-btn { opacity: 1; pointer-events: auto; }
 }
 
-/* The bar that draws. */
-.amb-cast-draw { display: grid; flex: none; gap: 8px; padding: 10px 24px 12px; border-top: 1px solid var(--amb-border-strong); background: var(--amb-bg-panel); }
-.amb-cast-draw > :empty { display: none; }
-.amb-cast-draw-track { display: flex; }
-.amb-cast-draw-track > .anomalous-draw-track { height: 3px; }
-.amb-cast-draw-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.amb-cast-draw-what { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
-.amb-cast-draw-what > .amb-cast-tag { border-color: var(--amb-border-strong); background: var(--amb-bg-card); color: var(--amb-text-main); }
-.amb-cast-draw-plus { color: var(--amb-text-muted); font-size: 12px; }
-.amb-cast-draw-words { flex: 1 1 300px; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-control); background: var(--amb-bg-input); color: var(--amb-text-main); font: inherit; font-size: 13px; text-overflow: ellipsis; }
-.amb-cast-draw-words:focus { border-color: var(--amb-link); outline: 0; }
-.amb-cast-draw-under { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.amb-cast-draw-under > .anomalous-draw-way { flex: none; margin-inline-start: -4px; font-size: 12.5px; }
-.amb-cast-draw-notes { display: flex; flex: 1 1 200px; flex-wrap: wrap; gap: 5px 8px; min-width: 0; }
-.amb-cast-draw-notes > .amb-cast-tag { border-radius: 12px; }
-.amb-cast-draw-does { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
-
 /* What goes to an AI, and its answer. */
 .amb-cast-ai { display: grid; gap: 12px; }
+.amb-cast-ai-wish { width: 100%; height: 38px; padding: 0 12px; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-control); background: var(--amb-bg-input); color: var(--amb-text-main); font: inherit; font-size: 13.5px; text-overflow: ellipsis; }
+.amb-cast-ai-wish:focus { border-color: var(--amb-link); outline: 0; }
 .amb-cast-ai-text { padding: 12px 14px; border: 1px solid var(--amb-border); border-radius: var(--amb-radius-control); background: var(--amb-bg-input); color: var(--amb-text-soft); font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .amb-cast-ai-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .amb-cast-ai-found { display: grid; justify-items: start; gap: 6px; color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
@@ -250,7 +234,7 @@
 .amb-cast-kind { height: 34px; padding: 0 15px; border: 1px solid var(--amb-border-strong); border-radius: 999px; background: transparent; color: var(--amb-text-soft); font: inherit; font-size: 13.5px; cursor: pointer; }
 .amb-cast-kind[aria-checked="true"] { border-color: transparent; background: var(--amb-current-bg); color: var(--amb-current-text); font-weight: 600; }
 
-:is(.amb-cast-card-more, .amb-cast-card.is-plus, .amb-cast-link, .amb-cast-out, .amb-cast-offer, .amb-cast-tool, .amb-cast-base, .amb-cast-tile-picture, .amb-cast-make-picture, .amb-cast-kind, .amb-cast-fresh > button, .amb-cast-picture-change):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+:is(.amb-cast-card-more, .amb-cast-card.is-plus, .amb-cast-link, .amb-cast-out, .amb-cast-offer, .amb-cast-tool, .amb-cast-base, .amb-cast-tile-picture, .amb-cast-make-picture, .amb-cast-kind, .amb-cast-picture-change):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
 :is(.amb-cast-card-open, .amb-cast-picture-shown, .amb-cast-tab, .amb-cast-switch > button, .amb-cast-put button, .amb-cast-mini > button, .amb-cast-board-tile button):focus-visible { outline: 2px solid var(--amb-link); outline-offset: -2px; }
 
 @media (width < 920px) {
@@ -260,7 +244,6 @@
 }
 @media (width < 620px) {
     .amb-cast-sheet { padding-inline: 14px; }
-    .amb-cast-draw { padding-inline: 14px; }
     .amb-cast-make { grid-template-columns: minmax(0, 1fr); }
     .amb-cast-make-picture { justify-self: start; width: 130px; }
 }

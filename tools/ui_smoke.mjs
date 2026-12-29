@@ -251,7 +251,7 @@ async function exercise(page, origin, plugin, state) {
         report.routes.push(name);
         try { await run(); }
         catch (err) {
-            const source = err.stack?.match(/(?:poses|pose_parts|pose_build|pose_wiring|cards|pack_reader|control|drafts|draw_here|job_sheet|tab_complete)\.mjs:\d+:\d+/)?.[0];
+            const source = err.stack?.match(/(?:cast_page|poses|pose_parts|pose_build|pose_wiring|cards|pack_reader|control|drafts|draw_here|job_sheet|tab_complete)\.mjs:\d+:\d+/)?.[0];
             record(name, 'route', [source, await describeFailure(page, err)].filter(Boolean).join(' '));
             if (page.isClosed()) throw err;
             await page.reload({waitUntil:'domcontentloaded'});

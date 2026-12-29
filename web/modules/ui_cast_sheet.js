@@ -2,9 +2,9 @@
  * An opened card of the Characters page, everything about it in sight. On the left the picture and what is put together
  * (ui_cast_portrait.js); on the right the name, the base model it is for, who it is in the user's words, the core prompt
  * (ui_cast_traits.js), the models with the user's notes (ui_cast_models.js) and the stage with outfits, poses, styles and scenes
- * (ui_cast_stage.js). The other tab is the board of references and drawn pictures (ui_cast_board.js); at the foot, on both, the bar
- * that draws (ui_cast_draw.js). A style and a scene open the same way, asking whom to draw. Every change saves itself; what
- * is chosen lasts as long as the page (cast_choice.js).
+ * (ui_cast_stage.js). The other tab is the board of references and drawn pictures (ui_cast_board.js). A style and a scene open
+ * the same way, asking whom to draw. Nothing is drawn here: what is put together goes on the canvas (placeCards) or to the
+ * user's AI (AD-054). Every change saves itself; what is chosen lasts as long as the page (cast_choice.js).
  */
 
 import { outputPicture, uniquePictures } from './ai_task_view.js';
@@ -12,22 +12,24 @@ import { BIO_CHARS, addTraits, bioOf, chooseFamily, chosenFamily, familyOfRefs, 
 import { castBrief } from './cast_brief.js';
 import { castChoice } from './cast_choice.js';
 import { keepPicture } from './cast_from_picture.js';
-import { MAIN_FOLDERS, modelRefs } from './combo_cards.js';
+import { MAIN_FOLDERS, modelRefs, partsOf, putTogether } from './combo_cards.js';
 import { STRUCTURED } from './combo_slots.js';
 import { getCombo, readCombos } from './image_keep.js';
 import { translate as t } from './locales.js';
 import { countBases, entryFamily } from './model_bases.js';
 import { modelInFolder, nameForValue } from './model_names.js';
+import { placeCombo } from './notebook_canvas.js';
 import { castAnswer, castToAi } from './ui_cast_ai.js';
 import { castBoard } from './ui_cast_board.js';
-import { castDraw } from './ui_cast_draw.js';
 import { makeCard, makeItem } from './ui_cast_make.js';
 import { castModels, fixedModels } from './ui_cast_models.js';
 import { castPortrait } from './ui_cast_portrait.js';
 import { castStage } from './ui_cast_stage.js';
 import { castPart, castTabs, castTag, growing } from './ui_cast_tiles.js';
 import { castCore } from './ui_cast_traits.js';
+import { keptModel } from './ui_combo_card.js';
 import { pickComboCover, pickedPicture, picturesWith } from './ui_combo_cover.js';
+import { pickComboModel } from './ui_combo_dialog.js';
 import { drawComboTitle } from './ui_combo_head.js';
 import { pickCover } from './ui_cover_pick.js';
 import { button, el } from './ui_dom.js';
@@ -35,8 +37,27 @@ import { scheduleComboSave } from './ui_notebooks.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
-const MADE_KEPT = 48; // pictures a card remembers it made
 const FAMILIES_SHOWN = 14; // base models in the menu, the ones the user has most of
+
+/**
+ * Puts `cards` ([{ about, name, data }]) with the words `extra` on the canvas as one wired group; a card alone goes down as it was
+ * kept, whatever nodes it has. LoRAs need a main model to go behind: without one it is asked for, of base `family` first, for this
+ * once. What stays out is said: the `control` a pose is bound to, the other nodes of a node group.
+ */
+export async function placeCards(owner, { cards, extra, control }, family) {
+    const [{ data: only }] = cards;
+    const alone = cards.length === 1 && !extra.length && !only.traits;
+    let data = alone ? only : putTogether(cards, extra);
+    if (data.kind !== STRUCTURED && !data.mainModel && (data.loras?.length || !data.promptEn)) {
+        const main = await pickComboModel({ title: t('castPlaceMain'), folders: MAIN_FOLDERS.slice(0, 2), base: family });
+        if (!main) return;
+        data = { ...data, mainModel: keptModel(main) };
+    }
+    const without = [control && t('castPlaceNoControl', { kind: t(`castControl_${control.kind}`) }),
+        ...(alone ? [] : cards.filter(card => partsOf(card.data).more).map(({ name }) => t('castPlaceNodes', { name })))].filter(Boolean);
+    if (without.length) showWorkbenchToast(without.join(' '));
+    placeCombo(owner, data);
+}
 
 /**
  * Draws card `note` in `host`. `index`: modelIndex's or null; `scope`: this view's; `inside()` opens the combo's editor. Returns { tabs: the
@@ -51,7 +72,7 @@ export function renderCastSheet(owner, host, note, { index, scope, inside }) {
     const entryAt = (folder, path) => modelInFolder(index, path, folder);
     const familyOf = refs => (index ? familyOfRefs(refs, (folder, path) => entryFamily(entryAt(folder, path))) : '');
     const family = () => chosenFamily(data) || familyOf(modelRefs(data));
-    let found = []; // of the gallery, made with its words
+    let found = []; // of the gallery, made with its words; a card of before may name some it made itself (`made`)
     const madeOf = () => uniquePictures([...(Array.isArray(data.made) ? data.made : []), ...found].map(outputPicture).filter(Boolean));
 
     // ---- the picture, and those to look at ----
@@ -87,7 +108,7 @@ export function renderCastSheet(owner, host, note, { index, scope, inside }) {
         },
     });
     const left = castPortrait(owner, note, { choice, index, on: {
-        made: madeOf, addRef, cover: pickAnother, keep: (kind, image) => void keepAs(kind, { image }), back: () => left.picture(), board: () => showTab('board'),
+        addRef, cover: pickAnother, board: () => showTab('board'),
         let: (row) => { choice.choose(row, ''); chosen(); }, clear: () => { choice.clear(); chosen(); }, show(row) {
             stage.show(row);
             stage.element.scrollIntoView({ block: 'nearest' });
@@ -109,13 +130,13 @@ export function renderCastSheet(owner, host, note, { index, scope, inside }) {
     // ---- who it is ----
     const title = el('div', 'amb-cast-title');
     const called = el('div', 'amb-cast-name');
-    drawComboTitle(owner, called, note, () => bar.paint());
+    drawComboTitle(owner, called, note);
     const base = button('amb-cast-base', '', () => openPopupMenu(base, baseMenu()), t('castEcoHint'));
     base.setAttribute('aria-haspopup', 'menu');
     const counts = el('span', 'amb-cast-counts');
     title.append(called, base, counts);
 
-    /** The base models this computer has models of, to say which one the card is for; it marks and warns, it never changes what draws. */
+    /** The base models this computer has models of, to say which one the card is for; it marks and warns, it never changes a model. */
     function baseMenu() {
         const own = familyOf(modelRefs(data)), said = chosenFamily(data);
         const mains = index ? [...index.byPath.values()].filter(entry => MAIN_FOLDERS.includes(entry.type)).map(entry => ({ metadata: { baseModel: entry.base, base_guess: entry.base_guess } })) : [];
@@ -125,7 +146,6 @@ export function renderCastSheet(owner, host, note, { index, scope, inside }) {
             keep();
             paintTitle();
             stage.draw();
-            bar.paint();
         };
         return [{ heading: t('castEcoWhich') }, { label: own ? t('castEcoAuto', { family: own }) : t('castEcoAutoNone'), checked: !said, run: () => say('') }, ...names.map(name => ({ label: name, checked: said === name, run: () => say(name) }))];
     }
@@ -154,27 +174,24 @@ export function renderCastSheet(owner, host, note, { index, scope, inside }) {
     const core = castCore(data, { file: filename, signal: scope.signal, extract: answer.ask, changed(typing) {
         if (typing) typed();
         else keep();
-        bar.paint();
         models?.look();
     } });
 
-    // Its models: a node group's are nodes, so those are changed in its editor.
+    // Its models: a node group's are nodes, so those are changed in its editor; the notes on them are written here all the same.
     const models = data.kind === STRUCTURED ? null : castModels(data, { main: true, base: family, none: t('castModelsNone'), words: { text: () => traitsOf(data).join(', '), add(text) {
         addTraits(data, text);
         keep();
         core.draw();
-        bar.paint();
     } }, changed(typing) {
         if (typing) return typed();
         keep();
         paintTitle();
         stage.draw();
-        bar.paint();
     } });
     const carried = castPart(t(`castModels_${about}`), t('castModelsSub'), models ? models.add : button('amb-cast-tool', t('castInsideShort'), inside, t('castInsideHint')));
-    carried.append(models ? models.element : fixedModels(data));
+    carried.append(models ? models.element : fixedModels(data, typed));
 
-    // ---- what to draw them in ----
+    // ---- what goes with them ----
     function addItem(kind, { image = null, control = null } = {}) {
         const put = (item) => {
             data[kind] = [...itemsOf(data, kind), item];
@@ -188,7 +205,7 @@ export function renderCastSheet(owner, host, note, { index, scope, inside }) {
         setControl(item, control);
         put(item);
     }
-    const stage = castStage(owner, note, { choice, index, family: familyOf, mine: () => family() || bar.family(), on: {
+    const stage = castStage(owner, note, { choice, index, family: familyOf, mine: family, on: {
         chosen, typed, kept() { keep(); chosen(); }, add: addItem, open: file => void owner.showCast({ file }),
         change(kind, item, row) {
             const put = (list) => {
@@ -211,7 +228,6 @@ export function renderCastSheet(owner, host, note, { index, scope, inside }) {
         paintTitle();
         stage.draw();
         left.chosen();
-        bar.paint();
         void readChosen();
     }
     async function readChosen() {
@@ -220,9 +236,7 @@ export function renderCastSheet(owner, host, note, { index, scope, inside }) {
             const read = await getCombo(file, scope.signal).catch(() => null);
             if (read) choice.whole.set(file, read);
         }));
-        if (scope.signal.aborted || !wanted.length) return;
-        stage.draw();
-        bar.paint();
+        if (wanted.length && !scope.signal.aborted) stage.draw();
     }
     async function readCards() {
         const read = await readCombos(true).catch(() => ({ combos: [] }));
@@ -231,20 +245,20 @@ export function renderCastSheet(owner, host, note, { index, scope, inside }) {
         chosen();
     }
 
-    /** The card and what is chosen in words, and the user's own beside them, for an AI. */
-    function toAi() {
+    /** The card and what is chosen, on the canvas. */
+    async function place() {
+        await readChosen();
+        if (!scope.signal.aborted) await placeCards(owner, choice.now(), family());
+    }
+    /** The card and what is chosen in words, for an AI. */
+    async function toAi() {
+        await readChosen();
+        if (scope.signal.aborted) return;
         const entries = choice.rows.map(row => [row, choice.chosen(row)]).filter(([, entry]) => entry)
             .map(([row, entry]) => ({ label: t(row === 'character' ? 'castKind_character' : `castTab_${row}`), entry, data: choice.whole.get(entry.value)?.data }));
-        castToAi(note, { extra: bar.words(), brief: () => castBrief(note, { entries, extra: bar.words(), family: family() || bar.family(),
-            nameOf: (folder, path) => nameForValue(index, path) || String(path).split(/[\\/]/).pop().replace(/\.[^.]+$/, '') }) });
+        castToAi(note, extra => castBrief(note, { entries, extra, family: family(),
+            nameOf: (folder, path) => nameForValue(index, path) || String(path).split(/[\\/]/).pop().replace(/\.[^.]+$/, '') }));
     }
-    const bar = castDraw(owner, note, { index, now: choice.now, toAi, drawn(pictures) {
-        data.made = uniquePictures([...pictures.map(outputPicture).filter(Boolean), ...(Array.isArray(data.made) ? data.made : [])]).slice(0, MADE_KEPT);
-        keep();
-        left.picture(pictures[0]);
-        paintPictures();
-        if (sheet.dataset.tab === 'who') sheet.scrollTo({ top: 0 }); // where it shows
-    } });
 
     // ---- the two tabs ----
     const right = el('div', 'amb-cast-right');
@@ -271,7 +285,7 @@ export function renderCastSheet(owner, host, note, { index, scope, inside }) {
         tabs.count('board', (data.refs?.length || 0) + madeOf().length);
     }
 
-    host.replaceChildren(sheet, bar.element);
+    host.replaceChildren(sheet);
     showTab('who');
     paintBio();
     left.picture();
@@ -283,5 +297,5 @@ export function renderCastSheet(owner, host, note, { index, scope, inside }) {
         found = images;
         paintPictures();
     }, () => { /* the gallery could not be read: the card is the same without */ });
-    return { tabs: tabs.element, place: bar.place, pickCover: pickAnother, toAi };
+    return { tabs: tabs.element, place, pickCover: pickAnother, toAi };
 }
