@@ -1,7 +1,8 @@
 /** The Characters page as a person uses it (ui_cast.js): a character made out of a gallery picture with nothing but a name, who she
  * is written down, traits by word and as text, an outfit with a LoRA and a note, a pose bound to a skeleton of the library, a
  * reference; a combo of before brought over as a style; what an AI gets and what it answers; all of it put on the canvas as one
- * group; and a card that is a group of nodes, with notes on its models and a picture of hers kept as a pose. */
+ * group; a card that is a group of nodes, with notes on its models, another LoRA in one of them and a picture of hers kept as a
+ * pose; and a card opened from the details of a model it uses. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -63,6 +64,27 @@ export async function exerciseCast(page, { check }) {
     await loc('.amb-cast-core textarea').fill('red hair, freckles, test tag, hat');
     await loc('.amb-cast-switch [data-as="pieces"]').click();
     await loc('.amb-cast-trait').filter({ hasText: 'hat' }).locator('.amb-cast-out').click();
+    // What the picture was made without stands under it, and stays there while it is rewritten.
+    const beside = loc('.amb-cast-beside').filter({ hasText: '负面提示词' }).locator('textarea');
+    assert.equal(await beside.inputValue(), 'low quality, blurry, watermark, text');
+    await beside.fill('');
+    await beside.fill('blurry');
+    await until(data => data.promptNegative === 'blurry', 'the negative prompt is saved');
+
+    // Another main model goes in where the first one was, and comes back with Undo.
+    const models = loc('.amb-cast-who .amb-cast-model'), undo = loc('.amb-toast, .anomalous-prompt-toast, [role="status"]').getByRole('button', { name: '撤销' });
+    const swap = async (at, name) => {
+        await models.nth(at).getByRole('button', { name: '换一个', exact: true }).click();
+        const choice = loc('.is-picker .anomalous-structure-model').filter({ hasText: name }), every = loc('.is-picker .anomalous-structure-bases button').first();
+        await loc('.is-picker .anomalous-structure-model').first().waitFor();
+        if (!await choice.count()) await every.click();
+        await choice.first().click();
+        await loc('.is-picker').waitFor({ state: 'detached' });
+    };
+    await swap(0, 'beta');
+    await until(data => data.mainModel.filename === 'beta.safetensors', 'another main model');
+    await undo.click();
+    await until(data => data.mainModel.filename === 'alpha.safetensors', 'and the first again');
 
     // An outfit is a name, with a LoRA of its own and what to watch for; it is chosen at once, and its words change where it stands.
     await loc('.amb-cast-tile.is-plus button').click();
@@ -120,14 +142,14 @@ export async function exerciseCast(page, { check }) {
     // What an AI gets can be read before it goes; what it answers goes in at a press and out again.
     await loc('.amb-cast-head .is-main').click();
     await window_.locator('.amb-cast-ai-wish').fill('换个夜景');
-    for (const part of ['这次还想要：换个夜景', '住在河边的姑娘', 'red hair, freckles, test tag', '超 0.8 会糊', '照着骨架画', OLD]) assert.ok((await window_.innerText()).includes(part), part);
+    for (const part of ['这次还想要：换个夜景', '住在河边的姑娘', 'red hair, freckles, test tag', '负面提示词：blurry', '超 0.8 会糊', '照着骨架画', OLD]) assert.ok((await window_.innerText()).includes(part), part);
     await check('.anomalous-ai-connect-dialog');
     await page.keyboard.press('Escape');
     await loc('.amb-cast-part-tools .is-ai').click();
     await window_.locator('textarea').fill('特征：long eyelashes\n服装：舞台装 | idol costume\n小传：别的说法');
     await window_.getByRole('button', { name: '填进卡里' }).click();
     await until(data => data.promptEn.endsWith('long eyelashes') && data.outfits.length === 3 && data.bio === '住在河边的姑娘', 'filled in, what was there stays');
-    await loc('.amb-toast, .anomalous-prompt-toast, [role="status"]').getByRole('button', { name: '撤销' }).click();
+    await undo.click();
     await until(data => data.promptEn === 'red hair, freckles, test tag' && data.outfits.length === 2, 'and taken back');
 
     // On the canvas: she, in it, in that style, one wired group with each LoRA as strong as it was kept. Esc takes the
@@ -161,6 +183,17 @@ export async function exerciseCast(page, { check }) {
     await until(data => data.model_notes?.['style.safetensors'] === '超 0.7 会糊', 'the note is saved', NODES);
     const kept = await saved(NODES);
     assert.deepEqual([kept.structure, kept.values], [structure, nodes.values], 'no node and no number is touched');
+    // Another LoRA goes into the same node, as strong as that one was; its note is its own.
+    assert.equal(await loc('.amb-cast-beside').count(), 0, 'no negative prompt, no line for one');
+    await swap(0, 'Older');
+    await until(data => data.values.l !== 'style.safetensors', 'the other one is in its place', NODES);
+    assert.deepEqual((await saved(NODES)).structure, structure, 'the node keeps its numbers');
+    assert.equal(await models.locator('.amb-cast-note-words').inputValue(), '');
+    await page.waitForTimeout(300); // what AMB knows of it is filled in once read
+    assert.ok((await models.innerText()).includes('0.65') && !(await models.innerText()).includes('本机没有'));
+    await undo.click();
+    await until(data => data.values.l === 'style.safetensors', 'and the first again', NODES);
+    assert.equal(await models.locator('.amb-cast-note-words').inputValue(), '超 0.7 会糊');
     await check('.amb-cast-opened');
     await loc('.amb-cast-head').getByRole('button', { name: '放到画布', exact: true }).click();
     await page.waitForFunction(count => window.app.graph.nodes.length === count, before.length + 2);
@@ -189,11 +222,7 @@ export async function exerciseCast(page, { check }) {
     assert.equal((await saved(NODES)).mainModel, undefined, 'the card stays without one');
     await open(HER);
 
-    // Behind ⋯ the combo's editor, and back to her; the outfit is deleted where it is changed.
-    await loc('.amb-cast-head').getByRole('button', { name: '更多' }).click();
-    await menu('打开底层搭配编辑器…').click();
-    await loc('.anomalous-nb-editor:not([hidden])').waitFor();
-    await loc('.anomalous-nb-back:visible').click();
+    // The outfit is deleted where it is changed.
     await stage('服装').click();
     await loc('.amb-cast-chosen').filter({ hasText: 'sailor uniform' }).getByRole('button', { name: '改一改' }).click();
     await make.getByRole('button', { name: '删掉' }).click();
@@ -201,6 +230,19 @@ export async function exerciseCast(page, { check }) {
     await until(data => data.outfits.length === 1, 'gone from her card');
 
     await loc('.amb-cast-head .anomalous-wfd-back').click();
+    await card(HER).waitFor();
+
+    // From the details of a model she uses she opens as she does here, and back goes to that model.
+    await page.evaluate(async () => {
+        const { model } = await (await fetch('/anomalous/find_model?search=alpha.safetensors&folder_types=checkpoints')).json();
+        window.anomalousBrowserInstance.openModelDetail(model);
+    });
+    await loc('.amb-model-combos > summary').click();
+    await loc('.amb-model-combo-list button').filter({ hasText: HER }).click();
+    await loc('.amb-cast-title .amb-combo-title-name').filter({ hasText: HER }).waitFor();
+    await loc('.amb-cast-head .anomalous-wfd-back').filter({ hasText: '的关联搭配' }).click();
+    await loc('.amb-model-combo-list button').filter({ hasText: HER }).waitFor();
+    await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'cast' }));
     await card(HER).waitFor();
     for (const name of [HER, OLD, NODES]) await post('/anomalous/delete_notebook', { filename: `${name}.json` });
     await page.unroute(inspect);

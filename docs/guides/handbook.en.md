@@ -156,7 +156,7 @@ This page keeps and combines; it does not draw. To write a sentence and get a pi
 
 The base model beside the name says what the card is for. You are told when something you chose is for another one; nothing is changed for you. **Styles** and **scenes** are kept the same way; open a scene and choose **Who is here?** to put someone in it. Covers and references are copies of their own, so clearing the gallery does not lose them.
 
-**⋯** at the top right has **Open the combo editor** and **Export the card as JSON**. A combo that is really a character comes over from its card's **⋯**, nothing in it changed.
+To use another model, press **Change** on its card: the strength stays, and Undo brings the old one back. A negative prompt stands under the core prompt when the card has one. **⋯** at the top right has **Export the card as JSON**. A combo that is really a character comes over from its card's **⋯**, nothing in it changed.
 
 <!-- guide:combos -->
 ### Combos

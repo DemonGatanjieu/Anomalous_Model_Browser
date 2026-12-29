@@ -665,6 +665,9 @@ Rules that hold it together:
 
 - The new fields are additions to the combo's file: `bio` (a card without one shows its `note`), `note` on a model or a style, `control_ref` on a pose,
   `ecosystem` on the card; a card that is a group of nodes has its notes in `model_notes`, by the model's path, beside the nodes. Nothing else is rewritten, and no strength, word or number changes by reading or by a note (AD-021).
+- A card has one page and no second editor behind it (the maintainer's decision of 2026-12-29). The combo editor was reachable from here for two things, another
+  model in a node group and the negative prompt; both are on the card now, the first saved at once with an Undo, the second only where there is one.
+  Which file a node loads is the user's choice to change; its numbers and wires are not touched (AD-021).
 - The base model on a card says what the card is for and is a label. Something chosen for another base is pointed out where it is chosen (its tile, the line
   under it), never replaced or held back, and the page does not say that everything fits.
 - LoRAs need a main model to go behind on the canvas. When no chosen card has one, the user is asked for this once and the card stays as it is; no

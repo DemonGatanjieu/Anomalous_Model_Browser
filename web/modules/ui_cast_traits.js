@@ -2,10 +2,10 @@
  * The core prompt of an opened card (ui_cast_sheet.js): the words that go into every picture of it. One text in the card, shown
  * two ways: word by word, × takes one out, a line adds more with what else its picture's prompt said to add by a press; or as
  * it is written, to change like any text. Their meaning in the user's language beside them when asked for. With no words yet
- * the card says so, with an AI to look at the picture for them.
+ * the card says so, with an AI to look at the picture for them. A negative prompt the card has stands under them.
  */
 
-import { addTraits, dropTrait, leftOver, places, traitsOf } from './cast_cards.js';
+import { addTraits, besides, dropTrait, leftOver, places, traitsOf } from './cast_cards.js';
 import { piecesOf } from './combo_cards.js';
 import { translate as t } from './locales.js';
 import { fetchGlosses, glossOf, pageGlossLang } from './prompt_gloss.js';
@@ -48,8 +48,8 @@ export function castCore(data, { file, changed, extract, signal }) {
     gloss.hidden = !lang;
     const ask = button('amb-cast-tool is-ai', `✦ ${t('castExtract')}`, extract, t('castExtractHint'));
     const element = castPart(t(`castCore_${data.about}`), t(`castCoreSub_${data.about}`), switches, gloss, ask);
-    const body = el('div', 'amb-cast-core');
-    element.append(body);
+    const body = el('div', 'amb-cast-core'), others = el('div', 'amb-cast-besides');
+    element.append(body, others);
 
     const none = el('div', 'amb-cast-guide');
     const copy = el('div', 'amb-cast-guide-copy');
@@ -124,6 +124,18 @@ export function castCore(data, { file, changed, extract, signal }) {
         });
     }
 
+    /** A line each for what else its prompts say. */
+    function drawOthers() {
+        others.replaceChildren(...besides(data).map(({ negative, name, get, set }) => {
+            const line = el('label', 'amb-cast-beside'), label = negative ? t('recipePromptRoleNegative') : name || t('comboSlotText');
+            line.append(el('span', '', label), growing('amb-cast-beside-words', { value: get(), label, typed: (text) => {
+                set(text);
+                changed(true);
+            } }));
+            return line;
+        }));
+    }
+
     function change(work) {
         work();
         changed();
@@ -144,6 +156,7 @@ export function castCore(data, { file, changed, extract, signal }) {
 
     function draw() {
         drawHead();
+        drawOthers();
         if (mode() === 'text') return void body.replaceChildren(none, ...texts());
         body.replaceChildren(none, line, offered);
         drawPieces(traitsOf(data));

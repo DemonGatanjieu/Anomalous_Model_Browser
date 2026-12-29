@@ -8,6 +8,7 @@ import { translate as t } from './locales.js';
 import { text } from './ui_dom.js';
 import { modelPlace } from './model_location.js';
 import { getCombo } from './image_keep.js';
+import { isCast } from './cast_cards.js';
 import { comboCover } from './ui_combo_cover.js';
 import { paintModelName } from './ui_model_name_switch.js';
 
@@ -125,7 +126,7 @@ export function modelComboSection(owner, model) {
                 status.textContent = t('modelComboGone');
                 return;
             }
-            await owner.openCombo(note, { returnToModel: async (edited) => {
+            const back = { modelName, returnToModel: async (edited) => {
                 if (!visible()) return;
                 let target = trigger;
                 if (edited) {
@@ -144,7 +145,8 @@ export function modelComboSection(owner, model) {
                 if (document.activeElement !== target || !visible()) return;
                 pane.scrollTop = scrollTop;
                 if (edited) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-            }, modelName });
+            } };
+            await (isCast(note.data) ? owner.showCast({ file: filename, ...back }) : owner.openCombo(note, back)); // a character opens as one
         } catch (error) {
             if (!signal.aborted && visible()) status.textContent = error.message;
         }

@@ -1,8 +1,8 @@
 /**
  * Combos with a node structure (combo_structure.js), on the Combos page: saving the canvas's picked nodes as one (a
  * dialog listing what is kept and its slots, which can be renamed or dropped), its editor (the models in the order they
- * flow, each with its node's saved values, changed for this placing or for good; the prompts; a disclosure for the
- * original nodes, their saved values and the inputs to wire after it is put down), and "New" offering the default combo
+ * flow, each with its node's saved values, changed for this placing or for good; the prompts; the inputs to wire after it is put
+ * down; and folded, the values of nodes that are neither), and "New" offering the default combo
  * (also with each installed third-party LoRA node, lora_nodes.js), the picked nodes, or the structure of a combo already
  * saved. The canvas's node menu has "Save as combo" too (browser_entry.js). Putting one on the canvas is notebook_canvas.js.
  */
@@ -287,22 +287,16 @@ export function renderStructuredCombo(owner, host, note, { words, promptsOf }) {
         return card;
     };
 
-    // Nodes without slots go down exactly as saved: their name and saved values, nothing to change here.
-    const fixed = new Set(fixedNodes(structure));
-    const about = el('details', 'amb-combo-disclosure');
-    about.append(el('summary', '', t('comboStructureNodes', { nodes: t('aiMapNodes', { count: structure.nodes.length }) })), ...structure.nodes.map((item) => {
-        const row = el('div', 'amb-combo-node');
-        const name = el('strong', '', item.title || item.name || item.type);
+    // Nodes without slots go down exactly as saved; the values they hold are listed, there is nothing to change here.
+    const others = fixedNodes(structure).flatMap((item) => {
+        const entries = item.widgets || [], file = ([, value]) => typeof value === 'string' && /\.(safetensors|ckpt|pt|pth|bin|sft|gguf)$/i.test(value);
+        const files = entries.filter(file).map(([, value]) => ingredientName(value)), values = entries.filter(entry => !file(entry) && showable(entry)).map(valueText);
+        if (!files.length && !values.length) return [];
+        const row = el('div', 'amb-combo-node'), name = el('strong', '', item.title || item.name || item.type);
         name.title = item.pack ? `${item.type} · ${item.pack}` : item.type;
-        row.append(name);
-        const values = [];
-        if (fixed.has(item)) for (const entry of item.widgets || []) {
-            if (typeof entry[1] === 'string' && /\.(safetensors|ckpt|pt|pth|bin|sft|gguf)$/i.test(entry[1])) row.append(ingredientName(entry[1]));
-            else if (showable(entry)) values.push(valueText(entry));
-        }
-        if (values.length) row.append(chipLine(values));
-        return row;
-    }));
+        row.append(name, ...files, ...(values.length ? [chipLine(values)] : []));
+        return [row];
+    });
     const notes = [];
     const missing = missingTypes(structure);
     if (missing.length) {
@@ -313,11 +307,10 @@ export function renderStructuredCombo(owner, host, note, { words, promptsOf }) {
     const open = openInputs(structure);
     if (open.length) {
         const roles = [...new Set(structure.open.map(inputRole))].join(t('listSeparator'));
-        notes.push(el('p', 'amb-combo-wire', t('comboOpenInputsCount', { count: open.length }) + ' · ' + roles));
-        about.append(el('p', 'anomalous-structure-note', t('comboOpenInputs', { inputs: open.join(t('listSeparator')) })));
+        const wire = el('p', 'amb-combo-wire', t('comboOpenInputsCount', { count: open.length }) + ' · ' + roles);
+        wire.title = t('comboOpenInputs', { inputs: open.join(t('listSeparator')) });
+        notes.push(wire);
     }
-    const packs = [...new Set(structure.nodes.map(item => item.pack).filter(Boolean))];
-    if (packs.length) about.append(el('p', 'anomalous-structure-note is-muted', t('comboStructurePacks', { packs: packs.join(t('listSeparator')) })));
 
     owner.comboPrompts = promptsOf(texts.map(slot => ({ role: slot.role || '', name: isDefaultLabel(slot) ? '' : slot.label,
         read: () => String(data.values[slot.id] ?? ''), write: (value) => { data.values[slot.id] = value; } })));
@@ -327,7 +320,11 @@ export function renderStructuredCombo(owner, host, note, { words, promptsOf }) {
         grid.append(...models.map(drawModel));
         host.append(comboPart('is-models', t('comboGroupModels'), models.length, [], grid));
     }
-    host.append(about);
+    if (others.length) {
+        const about = el('details', 'amb-combo-disclosure');
+        about.append(el('summary', '', t('comboStructureOthers', { count: others.length })), ...others);
+        host.append(about);
+    }
     void words.look();
 }
 

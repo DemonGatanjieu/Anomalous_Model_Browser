@@ -126,6 +126,11 @@
 .amb-cast-core-text:focus, .amb-cast-chosen-words:focus { border-color: var(--amb-link); }
 .amb-cast-core-meaning { margin: 5px 2px 0; color: var(--amb-text-muted); font-size: 12.5px; line-height: 1.65; overflow-wrap: anywhere; }
 .amb-cast-core-meaning:empty { display: none; }
+.amb-cast-besides { display: grid; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--amb-border); }
+.amb-cast-besides:empty { display: none; }
+.amb-cast-beside { display: flex; align-items: baseline; gap: 12px; }
+.amb-cast-beside > span { flex: none; color: var(--amb-text-muted); font-size: 12.5px; }
+.amb-cast-beside-words { flex: 1; min-width: 0; min-height: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--amb-text-soft); font: inherit; font-size: 13px; line-height: 1.6; resize: none; field-sizing: content; } /* scroll-clip: none */
 .amb-cast-guide { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 13px 15px; border: 1px dashed color-mix(in srgb, var(--amb-link) 45%, var(--amb-border-strong)); border-radius: var(--amb-radius-card); background: color-mix(in srgb, var(--amb-link) 7%, transparent); }
 .amb-cast-guide-copy { display: grid; flex: 1 1 280px; gap: 2px; min-width: 0; color: var(--amb-text-muted); font-size: 12.5px; line-height: 1.6; }
 .amb-cast-guide-copy > strong { color: var(--amb-text-main); font-size: 13.5px; font-weight: 600; }
@@ -143,6 +148,7 @@
 .amb-cast-model-head > .amb-cast-tag { flex: none; }
 .amb-cast-model-name { flex: 1; min-width: 0; overflow: hidden; color: var(--amb-text-main); font-size: 13.5px; font-weight: 600; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
 .amb-cast-model-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--amb-text-muted); font-size: 12.5px; }
+.amb-cast-model-facts > .amb-cast-link { margin-inline-start: auto; }
 .amb-cast-model-facts > label { display: flex; align-items: center; gap: 6px; }
 .amb-cast-model-facts input { width: 62px; padding: 2px 6px; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-control); background: var(--amb-bg-input); color: var(--amb-text-main); font: inherit; font-variant-numeric: tabular-nums; }
 .amb-cast-note { display: flex; align-items: flex-start; gap: 7px; min-width: 0; padding: 6px 9px; border: 1px solid var(--amb-note-border); border-radius: var(--amb-radius-control); background: var(--amb-note-bg); color: var(--amb-note-text); font-size: 12.5px; line-height: 1.55; overflow-wrap: anywhere; }

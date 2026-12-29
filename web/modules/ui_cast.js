@@ -20,7 +20,7 @@ import { deleteCombo } from './ui_combos.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { button, el, namedButton } from './ui_dom.js';
 import { createViewScope } from './ui_lifecycle.js';
-import { finishComboSave, openWorkspace } from './ui_notebooks.js';
+import { backToModel, finishComboSave, openWorkspace } from './ui_notebooks.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 
 const kindNow = owner => (PARTS.includes(owner.castKind) ? owner.castKind : PARTS[0]);
@@ -137,17 +137,19 @@ function exportCard({ name, data }) {
     URL.revokeObjectURL(link.href);
 }
 
-/** Fills the page's bar over the opened card `note`: back, its two tabs, the two ways out of it (the canvas and an AI), and ⋯ with the rest. */
-function sheetHead(owner, note, sheet, inside) {
+/**
+ * Fills the page's bar over the opened card `note`: back, its two tabs, the two ways out of it (the canvas and an AI), and ⋯ with the rest.
+ * `from`: { modelName, go() }, the model it was opened from, where back goes then.
+ */
+function sheetHead(owner, note, sheet, from) {
     const head = el('div', 'amb-cast-head');
-    const back = button('anomalous-wfd-back anomalous-nb-back', t('castBack'), async () => {
+    const back = button('anomalous-wfd-back anomalous-nb-back', from ? t('modelComboBack', { name: from.modelName }) : t('castBack'), async () => {
         back.disabled = true;
         const kept = await finishComboSave(owner, note);
         back.disabled = false;
-        if (kept && back.getClientRects().length) void owner.showCast();
+        if (kept && back.getClientRects().length) void (from ? from.go() : owner.showCast());
     });
     const more = namedButton('anomalous-wf-icon-btn', '⋯', () => openPopupMenu(more, [
-        { label: t('castInside'), title: t('castInsideHint'), run: inside },
         { label: t('coverChange'), run: () => sheet.pickCover() },
         { label: t('castExport'), title: t('castExportHint'), run: () => exportCard(note) },
         ...filing(note.filename, note.data.about, (about) => {
@@ -168,8 +170,9 @@ function sheetHead(owner, note, sheet, inside) {
     return head;
 }
 
-/** Shows the page, or with `file` that card opened (called with the browser as `this`). */
-export async function showCast({ file = '' } = {}) {
+/** Shows the page, or with `file` that card opened, back going to the model `modelName` it came from with `returnToModel` (called with the browser as `this`). */
+export async function showCast({ file = '', returnToModel, modelName = '' } = {}) {
+    const outer = this.workspaceReturnState;
     openWorkspace(this, 'cast');
     this.currentNotebook = null;
     this.comboScope?.dispose();
@@ -182,7 +185,7 @@ export async function showCast({ file = '' } = {}) {
     this.currentNotebook = note;
     this.castKind = note.data.about;
     const view = el('div', 'amb-cast-view');
-    const inside = async () => { if (await finishComboSave(this, note)) void this.openCombo(note, { cast: true }); };
+    const from = returnToModel && { modelName, go: () => backToModel(this, note, { outer, returnToModel }) };
     this.castSheet.replaceChildren(view);
-    this.castSheet.prepend(sheetHead(this, note, renderCastSheet(this, view, note, { index, scope, inside }), inside));
+    this.castSheet.prepend(sheetHead(this, note, renderCastSheet(this, view, note, { index, scope }), from));
 }

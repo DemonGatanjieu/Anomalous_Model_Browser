@@ -1,14 +1,16 @@
 /**
  * The models that go with a card of the Characters page, or with one outfit, pose or style of a character: a small card each with
- * cover, name, base model, how strong a LoRA goes in, the words it knows, and what the user noted on it, always in sight.
- * A node group's are nodes: those are shown as they are and changed in its editor, only the notes on them are written here.
+ * cover, name, base model, how strong a LoRA goes in, the words it knows, and what the user noted on it, always in sight. Another one
+ * goes in its place by a press. A node group's are nodes: which model one loads is changed here, its numbers and wires stay as they are.
  */
 
 import { NOTE_CHARS, noteAt, noteOf, setNote, setNoteAt } from './cast_cards.js';
-import { MAIN_FOLDERS, modelRefs, partsOf, piecesOf } from './combo_cards.js';
+import { MAIN_FOLDERS, modelSlots, piecesOf } from './combo_cards.js';
+import { STRUCTURED } from './combo_slots.js';
 import { translate as t } from './locales.js';
 import { entryFamily } from './model_bases.js';
 import { modelIndex, modelInFolder, modelName } from './model_names.js';
+import { typeLabel } from './model_type_labels.js';
 import { UNLABELED_BASE_MODEL } from './notebook_canvas.js';
 import { packsOf, readModels } from './prompt_model_packs.js';
 import { tagWeight } from './prompt_tags.js';
@@ -54,30 +56,21 @@ function modelCard({ folder, path, meta, cover = '', facts, rest = [], out = nul
 /** The strip for the user's note on a model; `typed(text)` hears every change. */
 const modelNote = (value, main, typed) => noteStrip({ value, most: NOTE_CHARS, label: t('castNoteLabel'), hint: t(main ? 'castNoteHintMain' : 'castNoteHint'), typed });
 
-/** The models of node group `data` as they are, each with the user's note on it; `changed()` after every change of one. */
-export function fixedModels(data, changed) {
-    const root = el('div', 'amb-cast-models');
-    const { main, loras } = partsOf(data), [mainRef] = main ? modelRefs(data) : [];
-    const card = (folder, path, said) => modelCard({ folder, path, facts: [said], rest: [modelNote(noteAt(data, path), folder !== 'loras', (text) => {
-        setNoteAt(data, path, text);
-        changed();
-    })] }).node;
-    root.append(...(mainRef ? [card(...mainRef, t('mainModel'))] : []), ...loras.map(lora => card('loras', lora.path, `${t('comboFixedStrength')} ${lora.strength ?? 1}`)));
-    return root;
-}
-
 /**
- * The models of `holder` ({ loras, mainModel }), changed in place. `main`: one that draws can be among them; `base()`: the base
- * model the picker begins with; `changed(typing)`: after every change; `words`: { text(), add(text) }, where the words a model
- * knows go; `none`: said while there are none. Returns { element, add: the button for one more, draw(), look(): reads anew which
- * words are in already, take(loras): puts these in }.
+ * The models of `holder` ({ loras, mainModel }, or a node group), changed in place. `main`: one that draws can be among them; `base()`:
+ * the base model the picker begins with; `changed(typing)`: after every change; `words`: { text(), add(text) }, where the words a model
+ * knows go; `none`: said while there are none. Returns { element, add: the button for one more (null in a node group), draw(), look():
+ * reads anew which words are in already, take(loras): puts these in }.
  */
 export function castModels(holder, { main = false, base = () => '', changed = () => {}, words, none = '' }) {
     const root = el('div', 'amb-cast-models');
     let offers = []; // [{ node, model }], the place of each model's words
     const known = new Map(); // a model's path → its sets of words, once read
+    const group = holder.kind === STRUCTURED;
     const loras = () => holder.loras || [];
-    const all = () => [...(main && holder.mainModel ? [holder.mainModel] : []), ...loras()];
+    const all = () => (group ? modelSlots(holder) : [...(main && holder.mainModel ? [holder.mainModel] : []), ...loras()]);
+    const draws = model => (group ? MAIN_FOLDERS.includes(model.type) : model === holder.mainModel);
+    const kindOf = model => (group || draws(model) ? model.type : 'loras'); // a LoRA of an older combo may not say that it is one
     const startBase = () => String(holder.mainModel?.metadata?.baseModel || base() || '').replace(UNLABELED_BASE_MODEL, '');
 
     function change(work) {
@@ -93,7 +86,7 @@ export function castModels(holder, { main = false, base = () => '', changed = ()
 
     async function pickMain() {
         const model = await pickComboModel({ title: t('comboPickTitle', { slot: t('mainModel') }), folders: MAIN_FOLDERS.slice(0, 2),
-            current: holder.mainModel ? modelPath(holder.mainModel) : '', base: startBase() });
+            base: startBase() });
         if (model && root.isConnected) change(() => setMain(keptModel(model)));
     }
 
@@ -120,14 +113,47 @@ export function castModels(holder, { main = false, base = () => '', changed = ()
         }) });
     }
 
+    /** Puts `picked` where `model` is, as strong as that went in; returns what puts it back. */
+    function replace(model, picked) {
+        if (group) {
+            const { slot } = model, put = (path, cover) => {
+                holder.values[slot] = path;
+                holder.covers = { ...holder.covers, [slot]: cover };
+            };
+            const path = holder.values[slot], cover = holder.covers?.[slot] || '';
+            put(modelPath(picked), picked.preview_url || '');
+            return () => put(path, cover);
+        }
+        if (draws(model)) {
+            setMain(keptModel(picked));
+            return () => setMain(model);
+        }
+        const had = loras(), { strength, clip } = model;
+        const lora = { ...keptModel(picked), ...(strength !== undefined && { strength }), ...(clip !== undefined && { clip }) };
+        holder.loras = had.filter(other => other === model || !same(other, picked)).map(other => (other === model ? lora : other));
+        return () => { holder.loras = had; };
+    }
+
+    async function swap(model) {
+        const picked = await pickComboModel({ title: t('comboPickTitle', { slot: draws(model) ? t('mainModel') : typeLabel({ type: kindOf(model) }) }), folders: draws(model) && !group ? MAIN_FOLDERS.slice(0, 2) : [kindOf(model)],
+            current: modelPath(model), base: startBase() });
+        if (!picked || !root.isConnected || samePath(modelPath(picked), modelPath(model))) return;
+        let back;
+        change(() => { back = replace(model, picked); });
+        showWorkbenchToast(t('castModelsNow', { name: modelName(picked.metadata, picked.filename) }), { label: t('activityUndo'), run: () => change(back) });
+    }
+
     function card(model) {
-        const draws = model === holder.mainModel;
+        const folder = kindOf(model), isLora = folder === 'loras', path = modelPath(model);
         const offer = el('div', 'amb-cast-offered');
-        const facts = draws ? [t('mainModel')] : strengthFields(model, () => changed(true));
-        const { node, copy } = modelCard({ folder: model.type, path: modelPath(model), meta: model.metadata, cover: model.preview_url, facts, out: () => takeOut(model), rest: [modelNote(noteOf(model), draws, (text) => {
-            setNote(model, text);
+        const facts = draws(model) ? [t('mainModel')] : !isLora ? [typeLabel(model)] : group ? [`${t('comboFixedStrength')} ${model.strength}`] : strengthFields(model, () => changed(true));
+        const note = modelNote(group ? noteAt(holder, path) : noteOf(model), draws(model), (text) => {
+            if (group) setNoteAt(holder, path, text);
+            else setNote(model, text);
             changed(true);
-        })] });
+        });
+        const { node, copy } = modelCard({ folder, path, meta: model.metadata, cover: model.preview_url,
+            facts: [...facts, button('amb-cast-link', t('comboPick'), () => void swap(model))], out: group ? null : () => takeOut(model), rest: draws(model) || isLora ? [note] : [] });
         node.querySelectorAll('.amb-cast-model-facts input').forEach(writtenIn);
         offers.push({ node: offer, model });
         copy.append(offer);
@@ -149,7 +175,7 @@ export function castModels(holder, { main = false, base = () => '', changed = ()
     }
 
     async function readWords() {
-        const asked = all().map(model => ({ name: modelPath(model), main: model === holder.mainModel })).filter(({ name }) => !known.has(name));
+        const asked = all().filter(model => draws(model) || kindOf(model) === 'loras').map(model => ({ name: modelPath(model), main: draws(model) })).filter(({ name }) => !known.has(name));
         if (asked.length) {
             const read = await readModels(asked).catch(() => []); // the words are only an offer
             read.forEach(model => known.set(model.name, packsOf(model)));
@@ -157,13 +183,14 @@ export function castModels(holder, { main = false, base = () => '', changed = ()
         look();
     }
 
-    const add = button('amb-cast-tool', `＋ ${t(main ? 'castModelsAdd' : 'castModelsAddLora')}`, () => {
-        if (!main) return pickLoras();
-        openPopupMenu(add, [{ label: t('castModelsLora'), title: t('castModelsLoraHint'), run: pickLoras }, { label: t(holder.mainModel ? 'castModelsMainChange' : 'castModelsMainPick'), title: t('castModelsMainHint'), run: () => void pickMain() }]);
+    const add = group ? null : button('amb-cast-tool', '', () => {
+        if (!main || holder.mainModel) return pickLoras();
+        openPopupMenu(add, [{ label: t('castModelsLora'), title: t('castModelsLoraHint'), run: pickLoras }, { label: t('castModelsMainPick'), title: t('castModelsMainHint'), run: () => void pickMain() }]);
     }, t('castModelsHint'));
 
     function draw() {
         offers = [];
+        if (add) add.textContent = `＋ ${t(main && !holder.mainModel ? 'castModelsAdd' : 'castModelsAddLora')}`;
         root.replaceChildren(...all().map(card), ...(none && !all().length ? [el('p', 'amb-cast-quiet', none)] : []));
         void readWords();
     }

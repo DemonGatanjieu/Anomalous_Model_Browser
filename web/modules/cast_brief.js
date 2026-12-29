@@ -5,7 +5,7 @@
  * card where it has none like them. No DOM.
  */
 
-import { ITEMS, addTraits, bioOf, controlOf, itemsOf, newItem, noteAt, noteOf, setBio, traitsOf } from './cast_cards.js';
+import { ITEMS, addTraits, besides, bioOf, controlOf, itemsOf, newItem, noteAt, noteOf, setBio, traitsOf } from './cast_cards.js';
 import { MAX_NOTE_CHARS } from './ai_start_docs.js';
 import { modelRefs, partsOf } from './combo_cards.js';
 import { translate as t } from './locales.js';
@@ -33,6 +33,7 @@ export function castBrief(note, { entries, extra = '', family = '', nameOf }) {
     if (bioOf(data).trim()) lines.push(t('castBriefBio', { text: cut(bioOf(data), BIO_CHARS) }));
     const words = traitsOf(data).join(', ');
     if (words) lines.push(t('castBriefWords', { text: cut(words, WORDS_CHARS) }));
+    for (const { get } of besides(data).filter(box => box.negative)) lines.push(t('castBriefNegative', { text: cut(get(), WORDS_CHARS) }));
     if (models.length) lines.push(t('castBriefModels'), ...models);
     if (entries.length) lines.push(t('castBriefChosen'));
     for (const { label, entry, data: held } of entries) {

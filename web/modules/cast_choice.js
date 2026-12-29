@@ -42,7 +42,7 @@ export function castChoice(note) {
         const found = rows.map(chosen).filter(Boolean), worn = ({ kind }) => kind === 'outfits' || kind === 'poses';
         const drawn = [{ about, name: note.name, data }];
         for (const { value, name, item, card } of found.filter(entry => !worn(entry))) {
-            if (item) drawn.push({ about: 'style', name, data: { promptEn: item.words || '', loras: item.loras || [], mainModel: item.mainModel || null, promptNegative: item.negative || '' } });
+            if (item) drawn.push({ about: 'style', name, data: { promptEn: item.words || '', loras: item.loras || [], mainModel: item.mainModel || null } });
             else if (whole.has(value)) drawn.push({ about: card.about, name, data: whole.get(value).data });
         }
         const own = found.filter(worn).map(({ item }) => item);

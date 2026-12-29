@@ -104,17 +104,15 @@ export function openWorkspace(owner, page) {
 
 /**
  * Opens the Combos workspace on its list, or with `editor` on `this.currentNotebook` in the
- * editor. With `returnToModel` Back goes to the model `modelName` it came from, with `cast` to the
- * card opened on the Characters page.
+ * editor. With `returnToModel` Back goes to the model `modelName` it came from.
  */
-export async function showNotebooks({ editor = false, returnToModel, modelName = '', cast = false } = {}) {
+export async function showNotebooks({ editor = false, returnToModel, modelName = '' } = {}) {
     const outerWorkspace = this.workspaceReturnState;
-    openWorkspace(this, cast ? 'cast' : 'combos');
+    openWorkspace(this, 'combos');
 
     const editing = editor && Boolean(this.currentNotebook);
     this.comboBack.disabled = false;
-    const { filename, name } = this.currentNotebook || {};
-    this.comboBack.textContent = cast ? `← ${name}` : returnToModel ? t('modelComboBack', { name: modelName }) : t('comboBack');
+    this.comboBack.textContent = returnToModel ? t('modelComboBack', { name: modelName }) : t('comboBack');
     this.comboBack.onclick = async () => {
         const note = this.currentNotebook;
         const back = this.comboBack.onclick;
@@ -122,12 +120,8 @@ export async function showNotebooks({ editor = false, returnToModel, modelName =
         try {
             if (!await finishComboSave(this, note)) return;
             if (this.comboBack.onclick !== back || !this.comboBack.getClientRects().length || !this.modal.classList.contains('visible')) return;
-            if (cast) return await this.showCast({ file: filename });
             if (!returnToModel) return await this.showNotebooks();
-            this.currentNotebook = null;
-            this.closeWorkspace({ returnToModel: true });
-            this.workspaceReturnState = outerWorkspace;
-            await returnToModel(writes.has(note));
+            await backToModel(this, note, { outer: outerWorkspace, returnToModel });
         } finally {
             if (this.comboBack.onclick === back) {
                 this.comboBack.disabled = false;
@@ -151,7 +145,15 @@ export async function showNotebooks({ editor = false, returnToModel, modelName =
     await renderComboList(this, this.comboList);
 }
 
-/** Opens `note` in the editor. `back`: where Back goes instead of the list, { returnToModel, modelName } or { cast: true }. */
+/** Leaves `note` for the model it was opened from (`returnToModel(edited)`), over the page that was there (`outer`). */
+export async function backToModel(owner, note, { outer, returnToModel }) {
+    owner.currentNotebook = null;
+    owner.closeWorkspace({ returnToModel: true });
+    owner.workspaceReturnState = outer;
+    await returnToModel(writes.has(note));
+}
+
+/** Opens `note` in the editor. `back`: where Back goes instead of the list, { returnToModel, modelName }. */
 export function openCombo(note, back = {}) {
     this.currentNotebook = note;
     return this.showNotebooks({ editor: true, ...back });

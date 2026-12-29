@@ -153,6 +153,30 @@ assert.equal(group.values.l, 'line.safetensors', 'kept once asked to');
 fire(packs('城堡')[0], 'click'); await wait();
 assert.ok(group.values.p.includes('masterpiece, best quality'), 'a pack goes into the positive box');
 assert.equal(group.values.n, 'blurry');
+assert.equal(owner.nbEditor.querySelectorAll('.amb-combo-disclosure').length, 0, 'its nodes are all on the page: none is listed again');
+
+// Nodes that are neither a model nor a prompt are listed for the numbers they hold, one without any is not.
+await open({ name: '带采样', kind: STRUCTURED, covers: {}, values: { m: 'castle.safetensors' }, structure: { links: [],
+    nodes: [{ key: 1, type: 'UNETLoader', widgets: [['unet_name', 'castle.safetensors']] }, { key: 2, type: 'KSampler', widgets: [['steps', 28], ['cfg', 4.5]] }, { key: 3, type: 'VAEDecode', widgets: [] }],
+    open: [{ node: 2, name: 'positive', type: 'CONDITIONING' }], slots: [{ id: 'm', node: 1, name: 'unet_name', kind: 'model', folder: 'diffusion_models', label: '' }] } });
+assert.deepEqual(owner.nbEditor.querySelectorAll('.amb-combo-node').map(row => row.querySelector('strong').textContent), ['KSampler']);
+const folded = owner.nbEditor.querySelector('.amb-combo-disclosure');
+assert.ok(folded.querySelector('summary').textContent === t('comboStructureOthers', { count: 1 }) && folded.textContent.includes('28') && folded.textContent.includes('4.5'));
+assert.ok(owner.nbEditor.querySelector('.amb-combo-wire').title.includes('KSampler'), 'which input is to be wired is said where the reminder stands');
+
+// ---- the models of a card on the Characters page (ui_cast_models.js) ----
+const { castModels } = await import('../web/modules/ui_cast_models.js');
+const older = { mainModel: null, loras: [{ subfolder: '', filename: 'ink.safetensors', strength: 0.65, clip: 0.4, note: '别超 0.7' }] };
+let kept = 0;
+const theirs = castModels(older, { main: true, changed: () => { kept += 1; }, words: { text: () => '', add() {} } });
+document.body.append(theirs.element);
+await wait();
+assert.deepEqual([theirs.element.querySelector('input').value, theirs.element.querySelector('.amb-cast-note-words').value], ['0.65', '别超 0.7'], 'a LoRA that does not say it is one is shown as one');
+await press(theirs.element, t('comboPick'));
+fire(choice('线稿'), 'click'); await wait();
+assert.deepEqual([older.loras.map(lora => [lora.type, lora.filename, lora.strength, lora.clip, lora.note]), kept], [[['loras', 'line.safetensors', 0.65, 0.4, undefined]], 1], 'the other one is as strong, the note was about the first');
+await press(document.querySelector('.anomalous-mixer-toast'), t('activityUndo'));
+assert.deepEqual([older.loras.length, older.loras[0].filename, older.loras[0].note, kept], [1, 'ink.safetensors', '别超 0.7', 2]);
 
 console.log('combo editor: ok');
 process.exit(0);

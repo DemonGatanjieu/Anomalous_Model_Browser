@@ -9,9 +9,9 @@ import { installPage } from './fake_page/dom.mjs';
 installPage({});
 const { STRUCTURED } = await import('../web/modules/combo_slots.js');
 const { addTraits, bioOf, chooseFamily, chosenFamily, controlOf, dropTrait, familyOfRefs, isCast, itemWords, itemsOf, leftOver, noteAt, noteOf, setBio, setControl, setNote, setNoteAt,
-    sortPrompt, traitsOf } = await import('../web/modules/cast_cards.js');
+    sortPrompt, traitsOf, besides } = await import('../web/modules/cast_cards.js');
 const { cardData, lorasOf } = await import('../web/modules/cast_from_picture.js');
-const { modelRefs, partsOf, putTogether, wordsOf } = await import('../web/modules/combo_cards.js');
+const { modelRefs, modelSlots, partsOf, putTogether, wordsOf } = await import('../web/modules/combo_cards.js');
 
 assert.deepEqual([{ about: 'character' }, { about: 'other' }, {}, null].map(isCast), [true, false, false, false]);
 
@@ -136,6 +136,28 @@ setNoteAt(nodes, 'ink/wash.safetensors', ' ');
 assert.deepEqual(nodes.model_notes, { 'Anima/castle.safetensors': '28 步最稳' });
 setNoteAt(nodes, 'Anima/castle.safetensors', '');
 assert.equal(JSON.stringify(nodes), asKept, 'emptied, they leave no trace');
+// Its models one by one, each with the slot another goes into: what draws, the LoRAs with their node's strength, then what helps; one switched off is not among them.
+const wired = { ...nodes, values: { ...nodes.values, v: 'fine.vae.pt', none: 'None' }, structure: { ...nodes.structure, nodes: [...nodes.structure.nodes, { key: 'd', type: 'VAELoader', widgets: [] }],
+    slots: [{ id: 'v', node: 'd', widget: 'vae_name', kind: 'model', folder: 'vae' }, { id: 'none', node: 'd', widget: 'other', kind: 'model', folder: 'vae' }, ...nodes.structure.slots] } };
+assert.deepEqual(modelSlots(wired).map(({ slot, type, subfolder, filename, strength }) => [slot, type, subfolder, filename, strength]), [['m', 'diffusion_models', 'Anima', 'castle.safetensors', undefined],
+    ['l', 'loras', 'ink', 'wash.safetensors', 0.65], ['r', 'loras', '', 'plain.safetensors', partsOf(nodes).loras[1].strength ?? 1], ['v', 'vae', '', 'fine.vae.pt', undefined]]);
+const asleep = { ...nodes, structure: { ...nodes.structure, nodes: nodes.structure.nodes.map(node => (node.key === 'b' ? { ...node, mode: 4 } : node)) } };
+assert.deepEqual([modelSlots(asleep).map(({ slot }) => slot), modelSlots({ kind: STRUCTURED })], [['m', 'r'], []]);
+
+// What else its prompts say: the negative one of either kind, and a box that does not say what it is for; nothing written, nothing listed.
+const says = (data) => besides(data).map(({ negative, name, get }) => [negative, name, get()]);
+assert.deepEqual([says({}), says({ promptNegative: ' ' }), says({ promptEn: 'a', promptNegative: 'blurry' })], [[], [], [[true, '', 'blurry']]]);
+const boxes = { kind: STRUCTURED, values: { p: '1girl', n: 'blurry', q: 'soft light', e: '' }, structure: { nodes: [], links: [], slots: [['p', 'positive'], ['n', 'negative'], ['q', '', '第二段'], ['e', 'negative']]
+    .map(([id, role, label = '']) => ({ id, node: id, widget: 'text', kind: 'text', role, label })) } };
+assert.deepEqual(says(boxes), [[true, '', 'blurry'], [false, '第二段', 'soft light']], 'the core prompt is not said twice');
+const [line] = besides(boxes);
+line.set('');
+assert.deepEqual([boxes.values, line.get(), says(boxes).length], [{ p: '1girl', n: '', q: 'soft light', e: '' }, '', 1], 'the line on the page still writes to its box once emptied');
+line.set('lowres');
+const flat = { promptNegative: 'blurry' };
+besides(flat)[0].set('lowres');
+assert.deepEqual([partsOf(boxes).negative, partsOf(flat).negative], ['lowres', 'lowres'], 'and goes along to the canvas');
+
 for (const model_notes of ['x', null, { 'plain.safetensors': 3 }]) assert.equal(noteAt({ ...nodes, model_notes }, 'plain.safetensors'), '');
 assert.equal(noteAt({ loras: [{ filename: 'wash.safetensors', subfolder: 'ink', note: 'own' }] }, 'ink/wash.safetensors'), 'own', 'any other card has them on the model');
 assert.equal(noteAt({ loras: [{ filename: 'wash.safetensors', note: 'own' }, { filename: 'big_wash.safetensors' }] }, 'big_wash.safetensors'), '', 'and never that of a file whose name ends alike');
@@ -169,8 +191,11 @@ choice.clear();
 assert.equal(choice.any(), false);
 
 // ---- told to an AI, and its answer ----
+const { translate: t } = await import('../web/modules/locales.js');
 const { castBrief, fillAnswer, readAnswer } = await import('../web/modules/cast_brief.js');
 setBio(lin.data, '在海边长大，\n喜欢汽水');
+assert.ok(castBrief({ ...lin, data: { ...lin.data, promptNegative: 'extra fingers' } }, { entries: [], nameOf: () => '' }).includes('extra fingers'));
+assert.ok(!castBrief(lin, { entries: [], nameOf: () => '' }).includes(t('castBriefNegative', { text: '' }).trim()), 'none is not spoken of');
 const chosenNow = [['服装', { name: '水手服', item: lin.data.outfits[0] }], ['动作', { name: '挥手', item: lin.data.poses[0] }]].map(([label, entry]) => ({ label, entry }));
 const brief = castBrief(lin, { entries: chosenNow, extra: '黄昏', family: 'Anima', nameOf: (folder, path) => `<${path}>` });
 for (const part of ['林汐', 'Anima', '在海边长大， 喜欢汽水', 'silver hair', 'sailor uniform', '<a.safetensors>', '0.7', '别超 0.8', 'wave', '黄昏']) assert.ok(brief.includes(part), `${part} in\n${brief}`);

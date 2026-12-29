@@ -1,6 +1,6 @@
 /**
  * What the cards of the Characters page (设定集) hold beside a combo's words and models: a character's `outfits`, `poses` and
- * `styles`, each [{ id, name, words, pic, loras?, mainModel?, negative?, note?, control_ref? }], the `refs` anyone's card has to
+ * `styles`, each [{ id, name, words, pic, loras?, mainModel?, note?, control_ref? }], the `refs` anyone's card has to
  * look at, `bio`, who it is of in the user's words, `ecosystem`, the base model it is for when the user said so, a `note` on each
  * model (`model_notes`, { path: note }, where the card is a group of nodes, which stay as they are), and `said`, the prompt of
  * the picture it was made from. All of these may be missing: a card of before is one without
@@ -83,6 +83,19 @@ export function places(data) {
     const values = data.values || {};
     return [...wordSlots(data.structure, values).map(slot => ({ get: () => String(values[slot.id] || ''), set: (text) => { values[slot.id] = text; } })),
         { get: () => String(data.traits || ''), set: (text) => { data.traits = text; } }];
+}
+
+/**
+ * What else stands in the card's prompts, each with words in it: { negative, name, get, set }. Its negative prompt; in a node group also a
+ * box that does not say what it is for, by the `name` it has.
+ */
+export function besides(data) {
+    if (data.kind !== STRUCTURED) {
+        return String(data.promptNegative || '').trim() ? [{ negative: true, name: '', get: () => data.promptNegative, set: (text) => { data.promptNegative = text; } }] : [];
+    }
+    const values = data.values || {}, own = wordSlots(data.structure, values);
+    return (data.structure?.slots || []).filter(slot => slot.kind === 'text' && !own.includes(slot) && String(values[slot.id] ?? '').trim())
+        .map(slot => ({ negative: slot.role === 'negative', name: textOf(slot.label), get: () => String(values[slot.id]), set: (text) => { values[slot.id] = text; } }));
 }
 
 /** The card's words piece by piece, each once. */

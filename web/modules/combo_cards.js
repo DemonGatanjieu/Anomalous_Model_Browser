@@ -71,6 +71,19 @@ export function partsOf(data = {}) {
     };
 }
 
+/**
+ * The models node group `data` holds, as the combos keep one and with the id of the `slot` each fills: those that draw, the LoRAs with
+ * the `strength` their node gives them, then the others (a text encoder, a VAE). A LoRA switched off there is left out.
+ */
+export function modelSlots({ structure = {}, values = {} }) {
+    const nodes = new Map((structure.nodes || []).map(node => [node.key, node]));
+    const rank = ({ type }) => (MAIN_FOLDERS.includes(type) ? 0 : type === 'loras' ? 1 : 2);
+    return (structure.slots || []).filter(slot => slot.kind === 'model' && !NONE.test(String(values[slot.id] ?? ''))).flatMap((slot) => {
+        const lora = slot.folder === 'loras' ? loraIn(nodes.get(slot.node), slot, values[slot.id]) : {};
+        return lora ? [{ ...modelAt(slot.folder, values[slot.id]), slot: slot.id, ...(slot.folder === 'loras' && { strength: lora.strength ?? 1 }) }] : [];
+    }).sort((one, two) => rank(one) - rank(two));
+}
+
 /** The models combo `data` brings, [[folder, path]], its main one first. */
 export function modelRefs(data) {
     const { main, loras } = partsOf(data);

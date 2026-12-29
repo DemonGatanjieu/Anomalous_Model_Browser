@@ -22,7 +22,7 @@ import { placeCombo } from './notebook_canvas.js';
 import { castAnswer, castToAi } from './ui_cast_ai.js';
 import { castBoard } from './ui_cast_board.js';
 import { makeCard, makeItem } from './ui_cast_make.js';
-import { castModels, fixedModels } from './ui_cast_models.js';
+import { castModels } from './ui_cast_models.js';
 import { castPortrait } from './ui_cast_portrait.js';
 import { castStage } from './ui_cast_stage.js';
 import { castPart, castTabs, castTag, growing } from './ui_cast_tiles.js';
@@ -60,10 +60,10 @@ export async function placeCards(owner, { cards, extra, control }, family) {
 }
 
 /**
- * Draws card `note` in `host`. `index`: modelIndex's or null; `scope`: this view's; `inside()` opens the combo's editor. Returns { tabs: the
+ * Draws card `note` in `host`. `index`: modelIndex's or null; `scope`: this view's. Returns { tabs: the
  * line of its two tabs, place(): puts what is chosen on the canvas, pickCover(), toAi() }.
  */
-export function renderCastSheet(owner, host, note, { index, scope, inside }) {
+export function renderCastSheet(owner, host, note, { index, scope }) {
     const { data, filename } = note;
     const { about } = data;
     const choice = castChoice(note);
@@ -174,11 +174,10 @@ export function renderCastSheet(owner, host, note, { index, scope, inside }) {
     const core = castCore(data, { file: filename, signal: scope.signal, extract: answer.ask, changed(typing) {
         if (typing) typed();
         else keep();
-        models?.look();
+        models.look();
     } });
 
-    // Its models: a node group's are nodes, so those are changed in its editor; the notes on them are written here all the same.
-    const models = data.kind === STRUCTURED ? null : castModels(data, { main: true, base: family, none: t('castModelsNone'), words: { text: () => traitsOf(data).join(', '), add(text) {
+    const models = castModels(data, { main: true, base: family, none: t(data.kind === STRUCTURED ? 'castModelsNoneNodes' : 'castModelsNone'), words: { text: () => traitsOf(data).join(', '), add(text) {
         addTraits(data, text);
         keep();
         core.draw();
@@ -188,8 +187,8 @@ export function renderCastSheet(owner, host, note, { index, scope, inside }) {
         paintTitle();
         stage.draw();
     } });
-    const carried = castPart(t(`castModels_${about}`), t('castModelsSub'), models ? models.add : button('amb-cast-tool', t('castInsideShort'), inside, t('castInsideHint')));
-    carried.append(models ? models.element : fixedModels(data, typed));
+    const carried = castPart(t(`castModels_${about}`), t('castModelsSub'), ...(models.add ? [models.add] : []));
+    carried.append(models.element);
 
     // ---- what goes with them ----
     function addItem(kind, { image = null, control = null } = {}) {

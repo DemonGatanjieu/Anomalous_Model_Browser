@@ -175,7 +175,7 @@ The main surfaces are:
   chain; the editor shows the model slots as cards in that order, renumbers names
   it made itself, and lists each model node's other saved values read-only (on a node with
   several models, by the number in the box name). Slot substitutions apply to the current placement
-  until explicitly saved. A disclosure lists nodes, fixed settings and open ports; empty optional
+  until explicitly saved. A disclosure lists the values of nodes that hold no slot, and is there only when some node has any; empty optional
   slots start unticked in the save dialog.
   Both kinds of combo share one editor layout: the name in the page's bar, model cards on the left, the prompt in
   Prompt Studio's own boxes on the right (one above the other where it is narrow), one place that scrolls. A default
@@ -646,6 +646,6 @@ rather than plain `<select>` dropdowns, as model choices share `ui_ai_model_pick
   model labels, hydrated from `/anomalous/recipes`.
 - Preserves scroll position and selection ring across search filtering and hydration.
 
-`ui_model_combos.js` owns the on-demand Related combos disclosure in the model detail header, including pagination, each card's combo picture (`comboCover` from `ui_combos.js`, read for the cards on the page only), saved LoRA previews and focus restoration when returning from the combo editor. The notebook workspace flushes pending edits for the originating note before returning. Viewing a combo preserves the existing model page without a new lookup.
+`ui_model_combos.js` owns the on-demand Related combos disclosure in the model detail header, including pagination, each card's combo picture (`comboCover` from `ui_combos.js`, read for the cards on the page only), saved LoRA previews and focus restoration when returning from the combo editor, or from the Characters page, where a card with `about` opens (`backToModel`, ui_notebooks.js). The notebook workspace flushes pending edits for the originating note before returning. Viewing a combo preserves the existing model page without a new lookup.
 
 `ui_ai_prompt_fetch.js` 对带 `material_file` 的本地预览调用已有 `loadMaterialPrompts()`，选另一个方案或关窗即取消请求。`ai_toolbox_catalog.prompt_by_id()` 从缓存返回给外部任务时也会移除这个本地文件名。
