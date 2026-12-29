@@ -1,13 +1,13 @@
 // Content only. Maintenance checklist: docs/architecture/update-guide.md.
 // Change the ID only when users should see a new guide, never for typo fixes.
 export const CURRENT_UPDATE_GUIDE = Object.freeze({
-    id: '2026-12-control-library-ai-notes',
+    id: '2026-12-characters-home-tab-simplify',
     steps: Object.freeze([
-        { id: 'control-library', icon: '🦴', titleKey: 'updateGuideControlTitle', bodyKey: 'updateGuideControlBody' },
-        { id: 'from-picture', icon: '📷', titleKey: 'updateGuideExtractTitle', bodyKey: 'updateGuideExtractBody' },
-        { id: 'pose-people', icon: '👥', titleKey: 'updateGuidePeopleTitle', bodyKey: 'updateGuidePeopleBody' },
-        { id: 'ai-notes', icon: '✨', titleKey: 'updateGuideNotesTitle', bodyKey: 'updateGuideNotesBody' },
-        { id: 'moss-shield', icon: '🛡️', titleKey: 'updateGuideMossTitle', bodyKey: 'updateGuideMossBody' },
+        { id: 'seven-places', icon: '🧭', titleKey: 'updateGuidePlacesTitle', bodyKey: 'updateGuidePlacesBody' },
+        { id: 'home-draw', icon: '🎨', titleKey: 'updateGuideHomeTitle', bodyKey: 'updateGuideHomeBody' },
+        { id: 'characters', icon: '🪪', titleKey: 'updateGuideCastTitle', bodyKey: 'updateGuideCastBody' },
+        { id: 'tab-and-workflows', icon: '⚡', titleKey: 'updateGuideTabTitle', bodyKey: 'updateGuideTabBody' },
+        { id: 'ai-and-drafts', icon: '✨', titleKey: 'updateGuideAiTitle', bodyKey: 'updateGuideAiBody' },
     ]),
 });
 
