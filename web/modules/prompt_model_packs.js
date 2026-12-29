@@ -28,7 +28,7 @@ export async function readModels(entries, signal) {
     });
 }
 
-/** The packs of a model readModels() gave, as the boxes know them: [{ id, label, model, title, cover, words, loose }]. */
+/** The packs of a model readModels() gave, as the boxes know them: [{ id, label, own: its trigger words, model, title, cover, words, loose }]. */
 export function packsOf({ key, meta, title, short, cover }) {
-    return wordSets(meta).map(set => ({ id: [key, set.index, set.nth, set.words].join('|'), label: setLabel(set), model: short, title, cover, words: set.words, loose: set.loose }));
+    return wordSets(meta).map(set => ({ id: [key, set.index, set.nth, set.words].join('|'), label: setLabel(set), own: set.index < 0, model: short, title, cover, words: set.words, loose: set.loose }));
 }

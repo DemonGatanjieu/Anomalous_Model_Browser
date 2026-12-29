@@ -5,7 +5,7 @@
  * LoRAs of its own, a style also the model that draws (ui_cast_models.js).
  */
 
-import { controlOf, newItem } from './cast_cards.js';
+import { controlOf, newItem, withoutWords } from './cast_cards.js';
 import { cardData, keepPicture, lorasOf, readPicture } from './cast_from_picture.js';
 import { PARTS } from './combo_cards.js';
 import { saveNewCombo } from './image_keep.js';
@@ -161,7 +161,8 @@ export function makeItem({ kind, item = null, picture = null, base, made, remove
         title: t(item ? 'castItemChange' : `castItemNew_${kind}`), go: t(item ? 'castItemSave' : 'castItemGo'), hint: t(`castItemHint_${kind}`), name: item?.name || '',
         words: item?.words || '', wordsLabel: t('castWords'), wordsHint: controlOf(item) ? t('castWordsControl') : '', picture: picture || (item?.pic ? { pic: item.pic } : null),
         after(field) {
-            models = castModels(holder, { main: kind === 'styles', base, words: { text: () => field.value, add: (text) => { field.value = joinWords([field.value, text]); } } });
+            models = castModels(holder, { main: kind === 'styles', base, words: { text: () => field.value, add: (text) => { field.value = joinWords([field.value, text]); },
+                drop: (gone) => { field.value = withoutWords(field.value, gone); } } });
             field.oninput = models.look;
             return [models.element, models.add];
         },

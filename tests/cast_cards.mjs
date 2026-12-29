@@ -8,7 +8,7 @@ import { installPage } from './fake_page/dom.mjs';
 
 installPage({});
 const { STRUCTURED } = await import('../web/modules/combo_slots.js');
-const { addTraits, bioOf, chooseFamily, chosenFamily, controlOf, dropTrait, familyOfRefs, isCast, itemWords, itemsOf, leftOver, noteAt, noteOf, setBio, setControl, setNote, setNoteAt,
+const { addTraits, bioOf, chooseFamily, chosenFamily, controlOf, dropTrait, dropWords, familyOfRefs, holdsWords, isCast, itemWords, itemsOf, leftOver, noteAt, noteOf, setBio, setControl, setNote, setNoteAt,
     sortPrompt, traitsOf, besides } = await import('../web/modules/cast_cards.js');
 const { cardData, lorasOf } = await import('../web/modules/cast_from_picture.js');
 const { modelRefs, modelSlots, partsOf, putTogether, wordsOf } = await import('../web/modules/combo_cards.js');
@@ -39,12 +39,22 @@ const bare = { promptEn: '' };
 addTraits(bare, 'red eyes');
 assert.deepEqual([bare.promptEn, traitsOf({})], ['red eyes', []]);
 
+// Words a model knows: found however strong they are, and behind a sentence too; taken out, the rest stays as written.
+const lit = { promptEn: 'A girl waits for a train at a quiet station by the sea. @painterly cine, (@Softglow_anime:1.2)' };
+const lies = holdsWords(traitsOf(lit).join(', '));
+assert.deepEqual(['@painterly cine', '@softglow_anime', 'station', 'cine'].map(lies), [true, true, false, false]);
+dropWords(lit, ['@painterly cine', 'rain']);
+assert.equal(lit.promptEn, 'A girl waits for a train at a quiet station by the sea. (@Softglow_anime:1.2)');
+dropWords(lit, ['@softglow_anime']);
+assert.equal(lit.promptEn, 'A girl waits for a train at a quiet station by the sea.');
+
 // ---- a card that is a group of nodes: its boxes hold the words, what is added stands beside them ----
 const group = { kind: STRUCTURED, about: 'character', values: { p: '1girl, red hair', n: 'blurry' }, structure: {
     nodes: [{ key: 'a', type: 'CLIPTextEncode', widgets: [['text', '']] }, { key: 'b', type: 'CLIPTextEncode', widgets: [['text', '']] }], links: [], open: [],
     slots: [{ id: 'p', node: 'a', widget: 'text', kind: 'text', role: 'positive' }, { id: 'n', node: 'b', widget: 'text', kind: 'text', role: 'negative' }] } };
-addTraits(group, 'freckles');
+addTraits(group, 'freckles, @ink');
 dropTrait(group, 'red hair');
+dropWords(group, ['@ink']);
 assert.deepEqual([group.values, group.traits, traitsOf(group)], [{ p: '1girl', n: 'blurry' }, 'freckles', ['1girl', 'freckles']]);
 assert.equal(partsOf(group).words, '1girl, freckles', 'drawn with both');
 

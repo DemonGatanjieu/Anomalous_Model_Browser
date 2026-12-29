@@ -11,7 +11,7 @@
 import { MAIN_FOLDERS, PARTS, pathOf, piecesOf, wordSlots } from './combo_cards.js';
 import { STRUCTURED, slashes } from './combo_slots.js';
 import { isQualityTag, joinWords } from './prompt_composition.js';
-import { tagWeight } from './prompt_tags.js';
+import { promptTagsOf, tagWeight } from './prompt_tags.js';
 
 /** What a character has several of. */
 export const ITEMS = ['outfits', 'poses', 'styles'];
@@ -111,16 +111,42 @@ export function addTraits(data, text) {
 
 const escaped = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Takes the piece `trait` out of the card's words; the others stay as they are written. */
+/** `text` without its piece or word `gone`; the others stay as they are written. */
+function without(text, gone) {
+    const { pieces, sentences } = piecesOf(text);
+    const [before, after] = sentences ? ['(^|[,，、。.!！?？\\n]\\s*)', '(?:\\s*[,，、]\\s*|\\s+|$|(?<=[。.!！?？]))'] : ['(^|[,，、\\n])\\s*', '\\s*(?:[,，、]|(?=\\n|$))'];
+    const left = text.replace(new RegExp(before + escaped(gone) + after), '$1');
+    return left === text ? joinWords(pieces.filter(piece => piece !== gone)) : left.replace(/^[\s,，、]+|[\s,，、]+$/g, '');
+}
+
+/** Takes the piece `trait` out of the card's words. */
 export function dropTrait(data, trait) {
+    const place = places(data).find(one => piecesOf(one.get()).pieces.includes(trait));
+    if (place) place.set(without(place.get(), trait));
+}
+
+const coreOf = word => tagWeight(word).core.toLowerCase();
+const wordsIn = text => piecesOf(text).pieces.flatMap(piece => promptTagsOf(piece)); // tag by tag, behind a sentence too
+
+/** Says of a word whether it stands in `text`, however strong. */
+export function holdsWords(text) {
+    const has = new Set(wordsIn(text).map(coreOf));
+    return word => has.has(coreOf(word));
+}
+
+/** `text` without `words`, however strong they stand in it. */
+export function withoutWords(text, words) {
+    return words.reduce((left, word) => {
+        const there = wordsIn(left).find(one => coreOf(one) === coreOf(word));
+        return there ? without(left, there) : left;
+    }, text);
+}
+
+/** Takes `words` out of the card's words. */
+export function dropWords(data, words) {
     for (const place of places(data)) {
-        const text = place.get();
-        const { pieces, sentences } = piecesOf(text);
-        if (!pieces.includes(trait)) continue;
-        const [before, after] = sentences ? ['(^|[\\s,，、。.!！?？])', '(?:\\s*[,，、]\\s*|\\s+|$|(?<=[。.!！?？]))'] : ['(^|[,，、\\n])\\s*', '\\s*(?:[,，、]|(?=\\n|$))'];
-        const left = text.replace(new RegExp(before + escaped(trait) + after), '$1');
-        place.set(left === text ? joinWords(pieces.filter(piece => piece !== trait)) : left.replace(/^[\s,，、]+|[\s,，、]+$/g, ''));
-        return;
+        const left = withoutWords(place.get(), words);
+        if (left !== place.get()) place.set(left);
     }
 }
 

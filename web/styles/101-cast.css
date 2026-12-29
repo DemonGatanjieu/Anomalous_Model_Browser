@@ -125,6 +125,13 @@
 .amb-cast-offered:empty { display: none; }
 .amb-cast-offer { max-width: 100%; padding: 2px 10px; border: 1px dashed var(--amb-border-strong); border-radius: 999px; background: transparent; color: var(--amb-text-soft); font: inherit; font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; cursor: pointer; }
 .amb-cast-offer:hover { border-color: var(--amb-link); color: var(--amb-text-main); }
+.amb-cast-word { display: inline-flex; align-items: flex-start; gap: 5px; max-width: 100%; padding: 2px 9px 2px 7px; border: 1px dashed var(--amb-border-strong); border-radius: var(--amb-radius-control); background: transparent; color: var(--amb-text-soft); font: inherit; font-size: 12.5px; line-height: 1.5; text-align: start; cursor: pointer; }
+.amb-cast-word:hover { border-color: var(--amb-link); color: var(--amb-text-main); }
+.amb-cast-word[aria-pressed="true"] { border-style: solid; border-color: color-mix(in srgb, var(--amb-link) 35%, transparent); background: color-mix(in srgb, var(--amb-link) 10%, transparent); color: var(--amb-text-main); }
+.amb-cast-word > .anomalous-tb-icon { flex: none; margin-top: 3px; }
+.amb-cast-word[aria-pressed="true"] > .anomalous-tb-icon { color: var(--amb-link); }
+.amb-cast-word > small { flex: none; color: var(--amb-text-muted); font-size: 12px; line-height: 19px; }
+.amb-cast-word > span:last-child { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .amb-cast-core-text, .amb-cast-chosen-words { width: 100%; min-height: 0; padding: 9px 12px; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-control); outline: 0; background: var(--amb-bg-input); color: var(--amb-text-main); font: inherit; font-size: 13.5px; line-height: 1.65; resize: none; field-sizing: content; } /* scroll-clip: none */
 .amb-cast-core-text:focus, .amb-cast-chosen-words:focus { border-color: var(--amb-link); }
 .amb-cast-core-meaning { margin: 5px 2px 0; color: var(--amb-text-muted); font-size: 12.5px; line-height: 1.65; overflow-wrap: anywhere; }
@@ -153,7 +160,7 @@
 .amb-cast-model-change { display: inline-flex; align-items: center; gap: 5px; height: 26px; margin-inline-start: auto; padding: 0 9px; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-control); background: var(--amb-bg-card); color: var(--amb-text-main); font: inherit; font-size: 12.5px; cursor: pointer; }
 .amb-cast-model-change:hover { border-color: var(--amb-link); }
 .amb-cast-model :is(.amb-cast-model-change, .amb-cast-out) { opacity: 0; transition: opacity var(--amb-motion-enter) var(--amb-ease-out); }
-.amb-cast-model:is(:hover, :focus-within) :is(.amb-cast-model-change, .amb-cast-out), .amb-cast-model.is-missing .amb-cast-model-change { opacity: 1; }
+.amb-cast-model:is(:hover, :has(:focus-visible)) :is(.amb-cast-model-change, .amb-cast-out), .amb-cast-model.is-missing .amb-cast-model-change { opacity: 1; }
 .amb-cast-model-facts > label { display: flex; align-items: center; gap: 6px; }
 .amb-cast-model-facts input { width: 62px; padding: 2px 6px; border: 1px solid var(--amb-border-strong); border-radius: var(--amb-radius-control); background: var(--amb-bg-input); color: var(--amb-text-main); font: inherit; font-variant-numeric: tabular-nums; }
 .amb-cast-note { display: flex; align-items: flex-start; gap: 7px; min-width: 0; padding: 6px 9px; border: 1px solid var(--amb-note-border); border-radius: var(--amb-radius-control); background: var(--amb-note-bg); color: var(--amb-note-text); font-size: 12.5px; line-height: 1.55; overflow-wrap: anywhere; }
@@ -249,7 +256,7 @@
 .amb-cast-kind { height: 34px; padding: 0 15px; border: 1px solid var(--amb-border-strong); border-radius: 999px; background: transparent; color: var(--amb-text-soft); font: inherit; font-size: 13.5px; cursor: pointer; }
 .amb-cast-kind[aria-checked="true"] { border-color: transparent; background: var(--amb-current-bg); color: var(--amb-current-text); font-weight: 600; }
 
-:is(.amb-cast-card-more, .amb-cast-card.is-plus, .amb-cast-link, .amb-cast-out, .amb-cast-offer, .amb-cast-tool, .amb-cast-base, .amb-cast-tile-picture, .amb-cast-make-picture, .amb-cast-kind, .amb-cast-picture-change, .amb-cast-model-change):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+:is(.amb-cast-card-more, .amb-cast-card.is-plus, .amb-cast-link, .amb-cast-out, .amb-cast-offer, .amb-cast-word, .amb-cast-tool, .amb-cast-base, .amb-cast-tile-picture, .amb-cast-make-picture, .amb-cast-kind, .amb-cast-picture-change, .amb-cast-model-change):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
 :is(.amb-cast-card-open, .amb-cast-picture-shown, .amb-cast-tab, .amb-cast-switch > button, .amb-cast-put button, .amb-cast-mini > button, .amb-cast-board-tile button):focus-visible { outline: 2px solid var(--amb-link); outline-offset: -2px; }
 
 @media (width < 920px) {

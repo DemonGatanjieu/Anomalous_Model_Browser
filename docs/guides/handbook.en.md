@@ -140,7 +140,7 @@ Open a card, and all of it is there from top to bottom:
 
 - **Who they are**: write a few lines. When you want a story, your AI goes by them.
 - **Core prompt**: the words that go into every picture. Show them **Word by word** or **As text** to change them; **Meanings** shows them in your language.
-- **Models and LoRAs**: add with **Models / LoRA**. **Add a note** on each says what to watch for, such as "eyes break above 0.85".
+- **Models and LoRAs**: add with **Models / LoRA**. **Add a note** on each says what to watch for, such as "eyes break above 0.85". Where a LoRA has a **Trigger** word, a press puts it into the core prompt and ticks it; another takes it out.
 - **The stage**: **Outfits**, **Poses**, **Styles** and **Scenes**; press one of each to choose it. Add outfits and poses as you think of them, a name alone will do. A LoRA made for one outfit goes with that outfit and is used only while it is chosen.
 
 What is chosen stands at the left. Take it along from the top right:

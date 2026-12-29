@@ -8,7 +8,7 @@
  */
 
 import { outputPicture, uniquePictures } from './ai_task_view.js';
-import { BIO_CHARS, addTraits, bioOf, chooseFamily, chosenFamily, familyOfRefs, isCast, itemsOf, newItem, setBio, setControl, traitsOf } from './cast_cards.js';
+import { BIO_CHARS, addTraits, bioOf, chooseFamily, chosenFamily, dropWords, familyOfRefs, isCast, itemsOf, newItem, setBio, setControl, traitsOf } from './cast_cards.js';
 import { castBrief } from './cast_brief.js';
 import { castChoice } from './cast_choice.js';
 import { keepPicture } from './cast_from_picture.js';
@@ -177,6 +177,7 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
         keep();
         paintBio();
         core.draw();
+        models.look();
         chosen();
     } });
     const core = castCore(data, { file: filename, signal: scope.signal, extract: answer.ask, changed(typing) {
@@ -187,6 +188,10 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
 
     const models = castModels(data, { main: true, base: family, none: t(data.kind === STRUCTURED ? 'castModelsNoneNodes' : 'castModelsNone'), words: { text: () => traitsOf(data).join(', '), add(text) {
         addTraits(data, text);
+        keep();
+        core.draw();
+    }, drop(gone) {
+        dropWords(data, gone);
         keep();
         core.draw();
     } }, changed(typing) {

@@ -166,6 +166,7 @@ assert.ok(owner.nbEditor.querySelector('.amb-combo-wire').title.includes('KSampl
 
 // ---- the models of a card on the Characters page (ui_cast_models.js) ----
 const { castModels } = await import('../web/modules/ui_cast_models.js');
+const { withoutWords } = await import('../web/modules/cast_cards.js');
 const older = { mainModel: null, loras: [{ subfolder: '', filename: 'ink.safetensors', strength: 0.65, clip: 0.4, note: '别超 0.7' }] };
 let kept = 0;
 const theirs = castModels(older, { main: true, changed: () => { kept += 1; }, words: { text: () => '', add() {} } });
@@ -179,6 +180,19 @@ assert.deepEqual([older.loras.map(lora => [lora.type, lora.filename, lora.streng
 assert.ok(theirs.element.querySelector('.amb-cast-note').classList.contains('is-empty'), 'nothing written: a quiet line');
 await press(document.querySelector('.anomalous-mixer-toast'), t('activityUndo'));
 assert.deepEqual([older.loras.length, older.loras[0].filename, older.loras[0].note, kept], [1, 'ink.safetensors', '别超 0.7', 2]);
+
+// The words a model knows are ticked while they are in the prompt; a press puts in what is missing, another takes them out.
+let prompt = 'a village, (ink wash:1.2)';
+const words = { text: () => prompt, add: (text) => { prompt += `, ${text}`; }, drop: (gone) => { prompt = withoutWords(prompt, gone); } };
+const knows = castModels({ mainModel: null, loras: [{ type: 'loras', subfolder: '', filename: 'ink.safetensors', strength: 1 }] }, { words });
+document.body.append(knows.element);
+await wait();
+const chip = () => knows.element.querySelector('.amb-cast-word');
+assert.deepEqual([chip().getAttribute('aria-pressed'), chip().textContent], ['false', '常用ink wash, thick outline'], 'one of its words is missing');
+fire(chip(), 'click'); await wait();
+assert.deepEqual([prompt, chip().getAttribute('aria-pressed'), chip().textContent], ['a village, (ink wash:1.2), thick outline', 'true', '常用ink wash, thick outline'], 'it stays where it is, ticked');
+fire(chip(), 'click'); await wait();
+assert.deepEqual([prompt, chip().getAttribute('aria-pressed')], ['a village', 'false']);
 
 // Its base model is said where the card is for another, and nowhere else.
 for (const [base, said] of [['', false], ['Anima', false], ['Krea', true]]) {

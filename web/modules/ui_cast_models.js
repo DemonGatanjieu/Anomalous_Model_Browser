@@ -5,8 +5,8 @@
  * which model one loads is changed here, its numbers and wires stay as they are.
  */
 
-import { noteAt, noteOf, setNote, setNoteAt } from './cast_cards.js';
-import { MAIN_FOLDERS, modelSlots, piecesOf } from './combo_cards.js';
+import { holdsWords, noteAt, noteOf, setNote, setNoteAt } from './cast_cards.js';
+import { MAIN_FOLDERS, modelSlots } from './combo_cards.js';
 import { STRUCTURED } from './combo_slots.js';
 import { translate as t } from './locales.js';
 import { entryFamily } from './model_bases.js';
@@ -14,7 +14,6 @@ import { modelIndex, modelInFolder, modelName } from './model_names.js';
 import { typeLabel } from './model_type_labels.js';
 import { UNLABELED_BASE_MODEL } from './notebook_canvas.js';
 import { packsOf, readModels } from './prompt_model_packs.js';
-import { tagWeight } from './prompt_tags.js';
 import { icon } from './ui_ai_icons.js';
 import { castTag, noteStrip, writtenIn } from './ui_cast_tiles.js';
 import { keptModel, strengthFields } from './ui_combo_card.js';
@@ -24,7 +23,7 @@ import { button, el, namedButton } from './ui_dom.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
-const PACKS_SHOWN = 3; // sets of words offered for one model
+const PACKS_SHOWN = 3; // sets of words shown for one model, beside those that are in
 const same = (one, two) => one?.type === two?.type && samePath(modelPath(one), modelPath(two));
 
 /**
@@ -62,14 +61,23 @@ function modelCard({ folder, path, meta, cover = '', base, facts, rest, swap, ou
     return node;
 }
 
+/** `words` a model knows, `set` of which they are (packsOf); ticked while they are `inside` the prompt. */
+function wordChip(set, words, inside, press) {
+    const text = words.join(', ');
+    const chip = button('amb-cast-word', '', press, `${text}\n${t(inside ? 'castWordOut' : 'castWordIn')}`);
+    chip.setAttribute('aria-pressed', String(inside));
+    chip.append(icon(inside ? 'check' : 'plus', 12), el('small', '', set.own ? t('castWordsOwn') : set.label), el('span', '', text));
+    return chip;
+}
+
 /** The strip for the user's note on a model; `typed(text)` hears every change. */
 const modelNote = (value, main, typed) => noteStrip({ value, hint: t(main ? 'castNoteHintMain' : 'castNoteHint'), typed });
 
 /**
  * The models of `holder` ({ loras, mainModel }, or a node group), changed in place. `main`: one that draws can be among them; `base()`:
- * the base model of what they go with, the picker begins with it; `changed(typing)`: after every change; `words`: { text(), add(text) }, where the words a model
+ * the base model of what they go with, the picker begins with it; `changed(typing)`: after every change; `words`: { text(), add(text), drop(words) }, where the words a model
  * knows go; `none`: said while there are none. Returns { element, add: the button for one more (null in a node group), draw(), look():
- * reads anew which words are in already, take(loras): puts these in }.
+ * reads anew which words are in, take(loras): puts these in }.
  */
 export function castModels(holder, { main = false, base = () => '', changed = () => {}, words, none = '' }) {
     const root = el('div', 'amb-cast-models');
@@ -169,17 +177,22 @@ export function castModels(holder, { main = false, base = () => '', changed = ()
         return node;
     }
 
-    /** Offers the words a model knows that are not in yet; of a set of which any one will do, each by itself. */
+    /** Shows the words each model knows, of a set of which any one will do each by itself; a press puts them in, or takes them out again. */
     function look() {
-        const has = new Set(piecesOf(words.text()).pieces.map(piece => tagWeight(piece).core.toLowerCase()));
-        const inside = word => has.has(tagWeight(word).core.toLowerCase());
+        const inside = holdsWords(words.text());
         for (const { node, model } of offers) {
-            const sets = (known.get(modelPath(model)) || []).filter(set => (set.loose ? !set.words.some(inside) : !set.words.every(inside)));
-            const choices = sets.flatMap(set => (set.loose ? set.words : [set.words.filter(word => !inside(word)).join(', ')])).slice(0, PACKS_SHOWN);
-            node.replaceChildren(...choices.map(text => button('amb-cast-offer', `＋ ${text}`, () => {
-                words.add(text);
-                look();
-            }, t('castModelsWords'))));
+            const choices = (known.get(modelPath(model)) || []).flatMap(set => (set.loose ? set.words.map(word => ({ set, all: [word] })) : [{ set, all: set.words }]))
+                .filter(({ all }, index) => index < PACKS_SHOWN || all.every(inside));
+            const at = [...node.children].indexOf(document.activeElement); // the one pressed keeps the keyboard
+            node.replaceChildren(...choices.map(({ set, all }) => {
+                const missing = all.filter(word => !inside(word));
+                return wordChip(set, all, !missing.length, () => {
+                    if (missing.length) words.add(missing.join(', '));
+                    else words.drop(all);
+                    look();
+                });
+            }));
+            node.children[at]?.focus({ preventScroll: true });
         }
     }
 
