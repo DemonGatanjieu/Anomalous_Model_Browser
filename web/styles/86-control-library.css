@@ -34,8 +34,8 @@
     color: var(--amb-text-main);
     font-weight: 650;
 }
-/* Still being tried out: a small word by the name (ui_control_tabs.js). */
-.anomalous-control-beta {
+/* Still being tried out: a small word by the name (ui_workflow_tabs.js, ui_control_tabs.js). */
+.anomalous-beta {
     padding: 1px 5px;
     border: 1px solid color-mix(in srgb, var(--amb-warn) 55%, transparent);
     border-radius: 6px;
@@ -44,6 +44,8 @@
     font-weight: 600;
     line-height: 1.3;
 }
+.anomalous-page-tabs .anomalous-beta { margin-inline-start: 6px; }
+@container (max-width: 660px) { .anomalous-page-tabs .anomalous-beta { display: none; } }
 .anomalous-control-tools { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .anomalous-control-read,
 .anomalous-control-new,
@@ -271,7 +273,7 @@
     .anomalous-draft-start { padding: 11px 13px; }
     .anomalous-control-head { flex-wrap: nowrap; }
     .anomalous-control-tab { height: 28px; padding: 0 12px; }
-    .anomalous-control-tab[aria-selected="false"] > .anomalous-control-beta { display: none; }
+    .anomalous-control-tab[aria-selected="false"] > .anomalous-beta { display: none; }
     :is(.anomalous-control-read, .anomalous-control-new, .anomalous-control-stage) { height: 32px; }
     :is(.anomalous-control-ways, .anomalous-control-body) { width: 34px; height: 32px; padding: 0; justify-content: center; }
     :is(.anomalous-control-ways, .anomalous-control-body) > .anomalous-control-word { display: none; }
@@ -288,7 +290,7 @@
     .anomalous-control-tab { padding: 0 9px; }
     :is(.anomalous-control-read, .anomalous-control-stage) { width: 34px; padding: 0; justify-content: center; }
     :is(.anomalous-control-read, .anomalous-control-stage) > .anomalous-control-word,
-    .anomalous-control-stage > .anomalous-control-beta { display: none; }
+    .anomalous-control-stage > .anomalous-beta { display: none; }
 }
 
 /* The pose editor with People on, and the picture under the figure (ui_pose_stage.js, ui_pose_trace.js). */

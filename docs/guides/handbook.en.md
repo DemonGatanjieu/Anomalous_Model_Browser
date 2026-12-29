@@ -132,7 +132,7 @@ A workflow short of a node or two needs no searching and wiring: click its last 
 In text boxes Tab stays as it is. To turn it off: **Settings → Look & Interaction → Canvas: Tab and right-click menu**, first line.
 
 <!-- guide:characters -->
-### Characters: keep someone you like
+### Characters (beta): keep someone you like
 
 The second tab of **Workflows**. Pick a picture, give a name, and they are there; words such as hair and eyes are found in the picture, and you can change them.
 

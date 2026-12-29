@@ -77,7 +77,7 @@ Prompts become tags: press to weigh them, drag to reorder, type in your own lang
 
 #### What works is kept, and easy to find again
 - **Workflows**: keep one with its pictures and settings. **Compare** draws from the same seed, so you see which change did what.
-- **Characters**: a picture and a name, and someone you like is kept. Choose an outfit, a pose and a style, and put it all on the canvas or hand it to your AI.
+- **Characters (beta)**: a picture and a name, and someone you like is kept. Choose an outfit, a pose and a style, and put it all on the canvas or hand it to your AI.
 - **Combos**: a few nodes, or a model with its LoRAs and prompt, put on the canvas already wired.
 - **Saves**: keep the canvas as it is now, try something else, jump back with one press.
 
@@ -176,7 +176,7 @@ git clone https://github.com/DemonGatanjieu/Anomalous_Model_Browser.git
 
 #### 调好的东西留得住，找得到
 - **工作流**：连图带参数一起存。**比一比** 用同一个种子画，看得出是哪处改动起了作用。
-- **设定集**：挑张图、起个名字，喜欢的角色就留下来了。选好服装、动作和画风，一下放到画布，或者交给你的 AI。
+- **设定集（Beta）**：挑张图、起个名字，喜欢的角色就留下来了。选好服装、动作和画风，一下放到画布，或者交给你的 AI。
 - **搭配**：圈几个节点，或者一套模型、LoRA 和提示词，下次一下接好线放到画布上。
 - **存档**：先把现在的画布存一下，放心去试别的，点一下就回来。
 

@@ -658,7 +658,8 @@ The page is a library of what the user made up and nothing more (the maintainer'
 a bar at its foot that drew what was chosen; the bar, the picture it put in place of the cover and the choice of a model for it are gone. Drawing at a
 press is Home's box, wires and values are the canvas, and a third place to do it made this page answer for models, encoders and control
 nets. What is put together leaves in two ways, both at the top right: `placeCards` puts it on the canvas, `castToAi` gives it to the user's AI, which is
-the only solid button on the page. Kept to that, a part of it (outfits, styles) can later become a module of its own without a drawing path
+the only solid button on the page. Since the same day its tab says Beta and the page rests: faults are mended, nothing is added until
+it has been used for a while. Kept to that, a part of it (outfits, styles) can later become a module of its own without a drawing path
 to untangle.
 
 Rules that hold it together:

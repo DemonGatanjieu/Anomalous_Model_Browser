@@ -7,6 +7,7 @@
 import { translate as t } from './locales.js';
 
 const TABS = [['recipes', 'recipeTitle'], ['cast', 'shellCast'], ['combos', 'shellCombos'], ['saves', 'snapshotTitle']]; // page, its name's key
+const TRIED = 'cast'; // still being tried out, its tab says so
 export const WORKFLOW_PAGES = Object.freeze(TABS.map(([page]) => page));
 
 /** The tabs: `root`, and `show(page)`, which marks that tab, or hides them all for another page. */
@@ -22,6 +23,13 @@ export function createWorkflowTabs(owner) {
         button.dataset.page = page;
         button.setAttribute('role', 'tab');
         button.onclick = () => owner.goTo(page);
+        button.append(document.createElement('span'));
+        if (page === TRIED) {
+            const tag = document.createElement('small');
+            tag.className = 'anomalous-beta';
+            tag.textContent = 'Beta';
+            button.append(tag);
+        }
         return button;
     });
     root.append(...buttons);
@@ -30,7 +38,7 @@ export function createWorkflowTabs(owner) {
         show(page) {
             root.hidden = !WORKFLOW_PAGES.includes(page);
             TABS.forEach(([tab, key], index) => {
-                buttons[index].textContent = t(key);
+                buttons[index].firstChild.textContent = t(key);
                 buttons[index].dataset.ambTooltip = t(`workflowTabTip_${tab}`);
                 buttons[index].setAttribute('aria-selected', String(tab === page));
             });

@@ -28,7 +28,7 @@ function button(className, iconName, word) {
 /** Marks `node` as still being tried out; `hint` says what it is good for meanwhile. */
 function beta(node, t, hint) {
     const tag = document.createElement('span');
-    tag.className = 'anomalous-control-beta';
+    tag.className = 'anomalous-beta';
     tag.textContent = t('controlBeta');
     node.append(tag);
     node.title = t(hint);
