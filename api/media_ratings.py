@@ -27,6 +27,8 @@ LEVELS = {"PG": "safe", "PG13": "sensitive", "R": "sensitive", "X": "adult", "XX
           "SOFT": "sensitive", "MATURE": "sensitive", "EXPLICIT": "sensitive"}
 MODES = ("all", "blur", "hide", "sfw", "custom")
 CUSTOM = ("sensitive", "adult", "unknown")  # what 「自定义」 decides: show, blur or hide each
+MANAGER_NOTE = ".metadata.json"  # what ComfyUI-Lora-Manager keeps beside a model
+MAX_RECORD = 4 * 1024 * 1024
 
 
 def level(raw):
@@ -181,6 +183,14 @@ def _sources(keys):
         return {k: (version, value) for k, version, value in db.execute(sql, keys)}
 
 
+def _record(folder, path):
+    """The JSON object in file `path` of `folder`; {} for one that is too large or holds something else."""
+    with open(resolve_within(folder, os.path.relpath(path, folder)), "rb") as stream:
+        raw = stream.read(MAX_RECORD + 1)
+    data = json.loads(raw) if len(raw) <= MAX_RECORD else None
+    return data if isinstance(data, dict) else {}
+
+
 def _cover_record(path):
     """The model record beside cover `path` and the model's base path, or ({}, "")."""
     folder, name = os.path.split(path)
@@ -193,14 +203,7 @@ def _cover_record(path):
         sidecar = find(base, ".info") or base + ".civitai.info"
         if not os.path.isfile(sidecar) or os.path.islink(sidecar):
             continue
-        with open(resolve_within(folder, os.path.relpath(sidecar, folder)), "rb") as stream:
-            raw = stream.read(4 * 1024 * 1024 + 1)
-        if len(raw) > 4 * 1024 * 1024:
-            break
-        data = json.loads(raw)
-        if not isinstance(data, dict):
-            break
-        return data, base
+        return _record(folder, sidecar), base
     return {}, ""
 
 
@@ -228,15 +231,40 @@ def _red_site(data):
     return model.get("nsfw") is True or data.get("nsfw") is True or level(model.get("nsfwLevel")) in ("sensitive", "adult")
 
 
+def _manager_rating(cover, data):
+    """The level ComfyUI-Lora-Manager noted for this very cover, by its file name (0 is unrated).
+    Its note is only read. "Safe" is not believed once the picture is newer than the note:
+    someone may have put another in its place."""
+    folder, name = os.path.split(cover)
+    for suffix in PREVIEW_SUFFIXES + MEDIA_EXTENSIONS:
+        path = os.path.join(folder, name[:-len(suffix)] + MANAGER_NOTE)
+        if not name.lower().endswith(suffix) or not os.path.isfile(path) or os.path.islink(path):
+            continue
+        note = _record(folder, path)
+        noted = str(note.get("preview_url") or "").replace("\\", "/").rsplit("/", 1)[-1]
+        value = level(note.get("preview_nsfw_level"))
+        if os.path.normcase(noted) != os.path.normcase(name) or value == "unknown":
+            break
+        if value == "safe":
+            version = note.get("civitai")
+            if _red_site(data) or isinstance(version, dict) and _red_site(version):
+                return "sensitive", "red"
+            if os.path.getmtime(cover) > os.path.getmtime(path):
+                break
+        return value, "manager"
+    return "unknown", ""
+
+
 def _cover_rating(data, cover="", base=""):
     """A cover's level from the model record. The scan saves the first example that has a link
     (scraper.py); while the cover is still that picture, its own level is the answer, and a safe
     one is safe, except on a red-site model, where it is at least sensitive. A cover that was
-    replaced, or can't be told apart, is unrated: you decide, and nothing is guessed for it."""
+    replaced, or can't be told apart, has the level ComfyUI-Lora-Manager noted for it, or is
+    unrated: you decide, and nothing is guessed for it."""
     images = data.get("images") if isinstance(data.get("images"), list) else []
     first = next((img for img in images if isinstance(img, dict) and img.get("url")), None)
     if first is None or not cover or not _scan_cover(cover, base, data):
-        return "unknown", ""
+        return _manager_rating(cover, data)
     value = civitai(first)
     if value == "safe" and _red_site(data):
         return "sensitive", "red"

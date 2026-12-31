@@ -150,7 +150,7 @@ export async function exerciseModelVeils(page, check) {
 export async function exerciseScanWall(page, check) {
     const url = '**/anomalous/scan_summary*';
     const cover = name => ({ name, type: 'loras', path_idx: 0, rel: name + '.sft', tags: [],
-        preview_url: `/anomalous/image?type=loras&path_idx=0&subfolder=/&filename=${name}.preview.png` });
+        preview_url: `/anomalous/image?type=loras&path_idx=0&subfolder=/&filename=${name}${name === 'older-v2' ? '' : '.preview'}.png` });
     await page.route(url, async route => {
         const response = await route.fetch();
         const plain = { ...cover('plain'), preview_url: '/extensions/Anomalous_Model_Browser/assets/bg_concept.webp?wall=1' }; // no rating: always shown

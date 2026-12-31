@@ -149,6 +149,61 @@ class RatingsTests(unittest.TestCase):
             (self.root / "scan.civitai_bak.png").write_bytes(b"your own picture")
             self.assertEqual(ratings.lookup([ref])[0]["rating"], "sensitive")
 
+    def test_a_cover_of_lora_manager_has_the_level_noted_for_it(self):
+        import json
+        cover, note, info = self.root / "Bold.webp", self.root / "Bold.metadata.json", self.root / "Bold.info"
+        cover.write_bytes(b"its cover")
+        ref = {"type": "loras", "filename": cover.name}
+
+        def said(level=16, url="D:/loras/sub/Bold.webp", newer=-5, **more):
+            note.write_text(json.dumps({"preview_url": url, "preview_nsfw_level": level, **more}), encoding="utf-8")
+            stamp = os.path.getmtime(cover) - newer
+            os.utime(note, (stamp, stamp))
+            row = ratings.lookup([ref])[0]
+            return row["rating"], row.get("why", {}).get("by")
+
+        with patch.object(ratings, "resolve", return_value=(str(cover), False)):
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "unknown", "no note: yours to rate")
+            for level, rating in ((1, "safe"), (2, "sensitive"), (4, "sensitive"), (8, "adult"), (16, "adult")):
+                self.assertEqual(said(level), (rating, "manager"))
+            for level in (0, None, True, "", 32, [16]):
+                self.assertEqual(said(level), ("unknown", None), level)
+            # Noted for another picture: nothing is known of this one.
+            for url in ("D:/loras/Bold.png", "D:/loras/Other.webp", "", None, 5):
+                self.assertEqual(said(url=url), ("unknown", None), url)
+            self.assertEqual(said(url="D:\\loras\\Bold.webp"), ("adult", "manager"))
+            # Another picture in its place since: "safe" is no longer believed, what covers it is.
+            self.assertEqual(said(1, newer=5), ("unknown", None))
+            self.assertEqual(said(16, newer=5), ("adult", "manager"))
+            # A model Civitai marks as adult has no safe cover, by either record.
+            self.assertEqual(said(1, civitai={"model": {"nsfw": True}}), ("sensitive", "red"))
+            info.write_text(json.dumps({"model": {"nsfw": True}, "images": [{"url": "a", "nsfwLevel": 1}]}), encoding="utf-8")
+            self.assertEqual(said(1), ("sensitive", "red"))
+            self.assertEqual(said(16), ("adult", "manager"), "with a record of AMB's own that is not about this picture")
+            before = note.read_bytes()
+            ratings.lookup([ref])
+            self.assertEqual(note.read_bytes(), before, "only read")
+            # Your own mark comes first; a broken or oversized note says nothing.
+            row = ratings.lookup([ref])[0]
+            ratings.write([(str(cover), row["stamp"])], "safe")
+            self.assertEqual(said(16), ("safe", "manual"))
+            ratings.write([(str(cover), row["stamp"])], "unknown")
+            for text in ("{", "[]", json.dumps({"preview_url": "Bold.webp", "preview_nsfw_level": 16, "x": "y" * ratings.MAX_RECORD})):
+                note.write_text(text, encoding="utf-8")
+                self.assertEqual(ratings.lookup([ref])[0]["rating"], "unknown")
+
+    def test_the_scans_own_cover_is_not_asked_of_lora_manager(self):
+        import hashlib, json
+        cover = self.root / "both.preview.png"
+        cover.write_bytes(b"scan")
+        (self.root / "both.info").write_text(json.dumps({"anomalous_cover_sha256": hashlib.sha256(b"scan").hexdigest(), "images": [{"url": "a", "nsfwLevel": 1}]}), encoding="utf-8")
+        (self.root / "both.metadata.json").write_text(json.dumps({"preview_url": "x/both.preview.png", "preview_nsfw_level": 16}), encoding="utf-8")
+        ref = {"type": "loras", "filename": cover.name}
+        with patch.object(ratings, "resolve", return_value=(str(cover), False)):
+            self.assertEqual(ratings.lookup([ref])[0]["why"], {"by": "own"})
+            cover.write_bytes(b"picked in Lora-Manager")
+            self.assertEqual(ratings.lookup([ref])[0]["why"], {"by": "manager"})
+
     def test_scope(self):
         self.assertTrue(local_guard.needs_local("POST", "/anomalous/media_marks"))
         self.assertFalse(local_guard.needs_local("POST", "/anomalous/media_marks/read"))

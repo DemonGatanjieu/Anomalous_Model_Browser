@@ -31,19 +31,16 @@ export async function galleryFixture(base) {
     // Catalogue stub in the disposable host only. No inference or model loader.
     const models = path.join(base, 'models', 'loras');
     await fs.mkdir(models, { recursive: true });
-    await fs.writeFile(path.join(models, 'smoke.sft'), Buffer.alloc(0));
-    await fs.writeFile(path.join(models, 'smoke.preview.png'), image);
+    for (const name of ['smoke', 'older', 'older-v2']) await fs.writeFile(path.join(models, name + '.sft'), Buffer.alloc(0));
+    for (const name of ['smoke.preview.png', 'older.preview.png', 'older-v2.png']) await fs.writeFile(path.join(models, name), image);
     // Scanned before AMB kept Civitai tags: the tag row offers 「补标签」 (never pressed here: no network).
-    await fs.writeFile(path.join(models, 'older.sft'), Buffer.alloc(0));
     // Each cover is the scan's own first example (its fingerprint kept), so its own level rates it.
     const scanned = { anomalous_cover_sha256: createHash('sha256').update(image).digest('hex'),
         images: [{ url: 'data:image/png;base64,' + image.toString('base64'), nsfwLevel: 2 }] };
-    const versions = { modelId: 8, baseModel: 'SD 1.5', nsfwLevel: 2, ...scanned };
-    await fs.writeFile(path.join(models, 'older.preview.png'), image);
-    await fs.writeFile(path.join(models, 'older.info'), JSON.stringify({ ...versions, id: 4, model: { name: 'Older' }, files: [{ hashes: { SHA256: 'B'.repeat(64) } }] }));
-    // A second version of that model page, asked for its tags (it had none): the bar gets 「展开全部版本」.
-    await fs.writeFile(path.join(models, 'older-v2.sft'), Buffer.alloc(0));
-    await fs.writeFile(path.join(models, 'older-v2.preview.png'), image);
+    const versions = { modelId: 8, baseModel: 'SD 1.5', nsfwLevel: 2 };
+    await fs.writeFile(path.join(models, 'older.info'), JSON.stringify({ ...versions, ...scanned, id: 4, model: { name: 'Older' }, files: [{ hashes: { SHA256: 'B'.repeat(64) } }] }));
+    // A second version of that page, asked for its tags (it had none): 「展开全部版本」. Its cover and level are ComfyUI-Lora-Manager's.
+    await fs.writeFile(path.join(models, 'older-v2.metadata.json'), JSON.stringify({ preview_url: 'D:/loras/older-v2.png', preview_nsfw_level: 4 }));
     await fs.writeFile(path.join(models, 'older-v2.info'), JSON.stringify({ ...versions, id: 5, model: { name: 'Older', tags: [] }, files: [{ hashes: { SHA256: 'C'.repeat(64) } }] }));
     await fs.writeFile(path.join(models, 'smoke.info'), JSON.stringify({
         ...scanned, nsfwLevel: 2, id: 3, modelId: 7, model: { tags: ['Ink wash', 'Painting', ...Array.from({ length: 12 }, (_, n) => 'Style ' + String(n + 1).padStart(2, '0'))] }, files: [{ hashes: { SHA256: 'A'.repeat(64) } }],
@@ -110,6 +107,8 @@ async function versionEyes(page, single) {
     await folded.locator('.anomalous-card-versions-tab').click();
     await open.last().waitFor();
     await verify(3);
+    await open.filter({ has: page.locator('img[src*="older-v2.png"]') }).locator('button.amb-mask-control').hover();
+    await open.locator('.amb-mask-why').getByText('敏感 · LoRA 管理插件（Lora-Manager）把这张图标为敏感').waitFor();
     await peek(open.last());
     await verify(3, 1);
     await open.locator('.anomalous-card-versions-tab').click();
