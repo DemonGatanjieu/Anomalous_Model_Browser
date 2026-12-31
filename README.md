@@ -10,7 +10,7 @@
 
 [![ComfyUI Manager](https://img.shields.io/badge/ComfyUI-Manager-green?style=flat-square)](https://github.com/ltdrdata/ComfyUI-Manager)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
-[![Changelog](https://img.shields.io/badge/What's_new-v1.71.0_·_更新日志-blue?style=flat-square)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/What's_new-v1.71.1_·_更新日志-blue?style=flat-square)](CHANGELOG.md)
 [![Bilibili](https://img.shields.io/badge/Bilibili-视频演示-00A1D6?style=flat-square&logo=bilibili&logoColor=white)](https://www.bilibili.com/video/BV1boHx61Enc/)
 [![Reddit](https://img.shields.io/badge/Reddit-r%2Fcomfyui-FF4500?style=flat-square&logo=reddit&logoColor=white)](https://www.reddit.com/r/comfyui/comments/1y21nko/i_built_a_free_100_local_workspace_for_comfyui/)
 
