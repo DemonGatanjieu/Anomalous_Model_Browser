@@ -255,7 +255,15 @@
   glides there; style `97-tab-complete.css`. `api/next_nodes.py` (`GET /anomalous/next_nodes`)
   counts what usually follows a node, says what feeds a missing input, how the user last had a loader, and which ready pieces
   (`reference_blocks.py`) can run on the canvas's model or what they lack, and hands over the combos that may fit; `?start=1` is
-  what a canvas begins with.
+  what a canvas begins with, `?port=` what goes at one socket (a node's boxes included).
+- `tab_drag.js` is Tab with the button still down: from which socket the wire is being drawn, where the pointer is, and letting go of
+  the wire. `tab_port.js` (no DOM) works out what goes at that one socket and where it stands, for `tab_complete.js` to show and put on
+  as ever; `socketSpot` there says where a socket of a node off the canvas is. (AD-055)
+- `tab_habits.js` hears which wires the user draws by hand and, once they have stood for a while, tells `api/wire_habits.py` (`POST
+  /anomalous/wire_habits {wires: [{from, kind, to, input, box}]}`, local only, allowed in the sandbox): at most 500 rows of two node types, what
+  the wire carries, the input's name and a weight, in `user/anomalous/wire_habits.json`. A row is kept only when both nodes are installed
+  and declare those sockets, so no word of the user's can get in; a file that cannot be read is put aside and starts anew.
+  `next_nodes.py` weighs them with the saved workflows and the templates. (AD-055)
 - `ui_quick_search.js` is the canvas's quick search (Alt+B, the command
   `Anomalous.ModelBrowser.QuickSearch`, or the empty canvas's menu): a bar that finds combos,
   models and saved prompts as you type and puts the chosen one where the pointer was (a combo

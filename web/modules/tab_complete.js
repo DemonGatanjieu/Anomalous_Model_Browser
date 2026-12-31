@@ -5,7 +5,9 @@
  * where it was pressed. Tab again puts the chosen one on, wired, as one Ctrl+Z step, and picks the new node, so the
  * next Tab goes on from there. ↑↓ change the choice, Esc or any other key leaves. Nothing on the canvas changes
  * before that second Tab, and the values of the nodes there never do. What follows what is counted by the server
- * (api/next_nodes.py) from the user's own workflows and ComfyUI's templates; tab_plan.js works out the wires.
+ * (api/next_nodes.py) from the user's own workflows, ComfyUI's templates and the wires they draw by hand (tab_habits.js);
+ * tab_plan.js works out the wires. While a wire is being drawn, the button still down, Tab lets go of it (tab_drag.js) and
+ * offers what goes at that one socket (tab_port.js), where the pointer is; letting the button go then changes nothing.
  * Tab stays itself in text boxes, in AMB's windows and wherever the last press was not on the canvas. Off in
  * Settings -> Look & Interaction (a per-viewer switch in localStorage); the node's right-click menu offers the same.
  */
@@ -20,12 +22,16 @@ import { modelSlots, pathOf } from './combo_cards.js';
 import { missingTypes } from './combo_slots.js';
 import { detachedGroup } from './combo_structure.js';
 import { mainModelLoaders, planLoraInsertion } from './graph_splice.js';
+import { linkOf } from './mcp_canvas_brief.js';
 import { newNode, planGroup, putPlan } from './mcp_canvas_edit.js';
 import { entryFamily } from './model_bases.js';
 import { modelIndex, modelInFolder } from './model_names.js';
 import { canvasPoint } from './notebook_canvas.js';
 import { goTogether, isWhole, planCombo, planWhole } from './tab_combos.js';
+import { drawingWire, drawnPort, dropWire, followPress } from './tab_drag.js';
+import { freshWires, noteChosen, watchHabits } from './tab_habits.js';
 import { isSampler, place, planJoin, planLora, planMissing, planStart, plansNext, samplerOf, takesClip } from './tab_plan.js';
+import { planComboAt, planPieceAt, plansAt } from './tab_port.js';
 import { calledNode, openGhost } from './tab_ghost.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
@@ -35,6 +41,8 @@ const FOLLOW = 4; // of them, what usually comes next
 const COMBOS = 3; // and the user's own
 const WIRES = 200; // a combo can be a whole workflow
 const LIST = 380; // room for the list left of what begins at an empty place
+const NEAR = 14; // the place around the pointer the list keeps off, for a wire let hang there
+const TITLE = 30;
 let session = null;
 let pressed = null; // where on the canvas the last press was; null when it was elsewhere
 
@@ -67,15 +75,23 @@ async function read(query, signal) {
     return response.json();
 }
 
-/** What the server says of `node`: what follows it, what feeds the inputs, the pieces that can run here, the user's combos that may go there. */
-async function ask(g, node, pieces, signal) {
-    const roles = (() => { try { return findRoles(g, samplerOf(g, node).sampler?.id); } catch { return {}; } })();
+/** The nodes the picture is made by, round the sampler `node` belongs to; {} when that is not certain. */
+function rolesAt(g, node) {
+    try {
+        return findRoles(g, samplerOf(g, node).sampler?.id);
+    } catch {
+        return {};
+    }
+}
+
+/** What the server says of `node`: what feeds the inputs, the pieces that can run here, the user's combos that may go there, and what follows it; or, with `port` for a query, of that one socket of it. */
+async function ask(g, node, pieces, signal, port = { gives: typesOf(node.outputs), takes: typesOf(node.inputs) }) {
     const loaders = mainModelLoaders(g);
-    const loader = roles.loader || (loaders.length === 1 ? loaders[0] : null);
+    const loader = rolesAt(g, node).loader || (loaders.length === 1 ? loaders[0] : null);
     const box = loader?.widgets?.find(widget => ['ckpt_name', 'unet_name'].includes(widget.name));
     const main = typeof box?.value === 'string' && box.value ? { file: box.value, folder: box.name === 'ckpt_name' ? 'checkpoints' : 'diffusion_models' } : null;
-    const data = await read({ node: node.type, gives: typesOf(node.outputs), takes: typesOf(node.inputs), ...(main && { model: main.file, loader: loader.type }),
-        ...(pieces.length && { pieces: pieces.join(',') }) }, signal);
+    const data = await read({ node: node.type, ...port, ...(main && { model: main.file, loader: loader.type }),
+        ...(pieces.length && { pieces: pieces.join(',') }), ...freshWires() }, signal);
     return { ...data, main };
 }
 
@@ -98,8 +114,8 @@ function comboRow(combo, plan, index, base = '') {
     return { name: combo.name, note: base ? t('tabNoteComboFor', { base }) : t('tabNoteCombo'), hint: gone ? t('tabComboModels', { count: gone }) : '', checked: true, plan: () => plan };
 }
 
-/** The user's combos that go at `node`, the newest first, a few in all: `rows`, `others` made for another base model than the canvas's, one `lacking` a pack. */
-function combosAt(g, node, data, index) {
+/** The user's combos `planOf(structure, group)` has a place for, the newest first, a few in all: `rows`, `others` made for another base model than the canvas's, one `lacking` a pack. */
+function combosAt(g, data, index, planOf) {
     const familyOf = (folder, file) => entryFamily(index && modelInFolder(index, file, folder));
     const canvas = data.main ? familyOf(data.main.folder, data.main.file) : '';
     const rows = [], others = [], lacking = [];
@@ -113,7 +129,7 @@ function combosAt(g, node, data, index) {
         }
         const group = groupOf(combo);
         try {
-            const plan = group && planCombo(g, node, combo.structure, group);
+            const plan = group && planOf(combo.structure, group);
             if (plan) (fits ? rows : others).push(comboRow(combo, { ...plan, wires: validateWires(g, plan.wires, false, WIRES) }, index, fits ? '' : base));
         } catch (error) {
             console.warn('[AMB] Tab: this combo does not go here:', combo.name, error);
@@ -127,7 +143,7 @@ function piecesFor(g, node) {
     const { sampler, side } = samplerOf(g, node);
     if (!sampler) return { sampler, names: [] };
     const names = [];
-    if (side !== 'before' && (() => { try { return findRoles(g, sampler.id).save; } catch { return null; } })()) names.push('upscale');
+    if (side !== 'before' && rolesAt(g, node).save) names.push('upscale');
     if (side !== 'after') names.push('control_pose', 'control_depth');
     return { sampler, names };
 }
@@ -169,12 +185,24 @@ function planPiece(g, piece, sampler) {
 /** `rows` with those of one name told apart by their node's type. */
 const apart = rows => rows.map(row => (row.type && rows.some(other => other !== row && other.name === row.name) ? { ...row, name: `${row.name} (${row.type})` } : row));
 
+/** The list: of `can` as many as fit, and then those `lacking` something, which alone are no choice. */
+function listed(can, lacking) {
+    const rows = can.slice(0, MAX_ROWS);
+    return rows.length ? apart([...rows, ...lacking].slice(0, Math.max(rows.length, MAX_ROWS))) : [];
+}
+
+/** The row for a node that usually goes there; put on, its wire counts as drawn by hand. */
+const usualRow = ({ busy, type, own, plan }) => ({ busy, type, name: nameOf(type), note: t(own ? 'tabNoteOwn' : 'tabNoteOfficial'), plan, habit: true });
+
+const pieceTitle = piece => piece.title[window.anomalous_browser_lang === 'zh' ? 'zh' : 'en'];
+const lacksRow = piece => ({ name: pieceTitle(piece), note: t('tabNoteLacks'),
+    lacks: piece.lacks === 'model' ? t(`tabLacks_${piece.name}`) : t('tabLacksPack', { names: piece.lacks.join(t('tabAnd')) }) });
+
 /**
- * The choices for `node`: [{name, note, plan() (or a promise of it), run?, hint?, done?}], the likeliest first; last those that lack
- * something here ({name, note, lacks}), which alone are no choice.
+ * The choices for `node`: [{name, note, plan() (or a promise of it), run?, hint?, done?, habit?}], the likeliest first; last those
+ * that lack something here ({name, note, lacks}).
  */
 function choicesFor(g, node, data, sampler, browser, index) {
-    const language = window.anomalous_browser_lang === 'zh' ? 'zh' : 'en';
     const missing = planMissing(g, node, data, make);
     const join = planJoin(g, node, data, make);
     // After a save or a preview comes nothing, unless the user has the habit.
@@ -182,22 +210,32 @@ function choicesFor(g, node, data, sampler, browser, index) {
     const after = Object.fromEntries(Object.entries(data.after || {}).map(([type, rows]) => [type, fitting(g, ends ? rows.filter(row => row.own) : rows)]));
     const next = plansNext(g, node, { ...data, after }, make);
     const way = loraWay(g, node);
-    const combos = combosAt(g, node, data, index);
+    const combos = combosAt(g, data, index, (structure, group) => planCombo(g, node, structure, group));
     const names = missing && newNames(missing);
     const first = [
-        missing && { name: names.length ? t('tabMissing', { names: [...new Set(names)].join(t('tabAnd')) }) : t('tabMissingWires'), note: t('tabNoteMissing'), plan: () => missing },
-        join && { name: t('tabJoin', { name: calledNode(join.focus) }), note: t('tabNoteJoin'), plan: () => join },
+        missing && { name: names.length ? t('tabMissing', { names: [...new Set(names)].join(t('tabAnd')) }) : t('tabMissingWires'), note: t('tabNoteMissing'), plan: () => missing, habit: true },
+        join && { name: t('tabJoin', { name: calledNode(join.focus) }), note: t('tabNoteJoin'), plan: () => join, habit: true },
     ].filter(Boolean);
-    const follow = next.filter(row => !way || !/^LoraLoader/.test(row.type)).slice(0, FOLLOW).map(row => ({ busy: row.busy, type: row.type, name: nameOf(row.type), note: t(row.own ? 'tabNoteOwn' : 'tabNoteOfficial'), plan: row.plan }));
+    const follow = next.filter(row => !way || !/^LoraLoader/.test(row.type)).slice(0, FOLLOW).map(usualRow);
     const pieces = [
         way && { name: t('tabLora'), note: t('tabNoteLora'), plan: () => planLoraHere(g, node, way), run: () => browser()?.openLoraInsertionPicker(node, way.direction) },
-        ...(data.pieces || []).filter(piece => !piece.lacks).map(piece => ({ name: piece.title[language], note: t('tabNotePiece'), checked: true, ...planPiece(g, piece, sampler) })),
+        ...(data.pieces || []).filter(piece => !piece.lacks).map(piece => ({ name: pieceTitle(piece), note: t('tabNotePiece'), checked: true, ...planPiece(g, piece, sampler) })),
     ].filter(Boolean);
-    const lacking = [...combos.lacking, ...(data.pieces || []).filter(piece => piece.lacks).map(piece => ({ name: piece.title[language], note: t('tabNoteLacks'),
-        lacks: piece.lacks === 'model' ? t(`tabLacks_${piece.name}`) : t('tabLacksPack', { names: piece.lacks.join(t('tabAnd')) }) }))];
     // A line that goes on already wants a piece put in; one that ends here wants the next node.
-    const can = [...first, ...combos.rows, ...follow.filter(row => !row.busy), ...pieces, ...follow.filter(row => row.busy), ...combos.others].slice(0, MAX_ROWS);
-    return can.length ? apart([...can, ...lacking].slice(0, Math.max(can.length, MAX_ROWS))) : [];
+    return listed([...first, ...combos.rows, ...follow.filter(row => !row.busy), ...pieces, ...follow.filter(row => row.busy), ...combos.others],
+        [...combos.lacking, ...(data.pieces || []).filter(piece => piece.lacks).map(lacksRow)]);
+}
+
+/** The choices for one socket, `port`, its wire let hang at `at`: the user's combos, what usually goes there, and an enlargement where the picture is saved from it. */
+function choicesAt(g, port, at, data, sampler, index) {
+    const combos = combosAt(g, data, index, (structure, group) => planComboAt(g, port, structure, group, at));
+    const usual = plansAt(g, port, fitting(g, (port.side === 'out' ? data.after[port.type] : data.before) || []), data, make, at).map(usualRow);
+    const pieces = data.pieces.filter(piece => !piece.lacks).map(piece => ({ name: pieceTitle(piece), note: t('tabNotePiece'), checked: true, plan: async () => {
+        const plan = await planGroup(g, { nodes: piece.nodes, roles: piece.roles, near: sampler });
+        return planPieceAt(g, port, { ...plan, focus: Object.values(plan.nodes).at(-1) }, at);
+    } }));
+    return listed([...combos.rows, ...usual.slice(0, MAX_ROWS - combos.rows.length - pieces.length), ...pieces, ...combos.others],
+        [...combos.lacking, ...data.pieces.filter(piece => piece.lacks).map(lacksRow)]);
 }
 
 /** The choices for an empty place, `anchor`: the user's combos that wait for nothing, whole workflows first, then a node to begin with. */
@@ -239,15 +277,16 @@ async function point(index) {
 }
 
 function nothing() {
+    const { port } = session;
     close();
-    showWorkbenchToast(t('tabNothing'));
+    showWorkbenchToast(t(port ? 'tabNothingPort' : 'tabNothing'));
 }
 
-/** Opens the list at `anchor` (`node`, or a place) with what `gather(signal)` finds: a function that makes the choices of it. */
-async function begin(g, node, anchor, browser, gather) {
+/** Opens the list at `anchor` (`node`, or a place) with what `gather(signal)` finds: a function that makes the choices of it. `port`: for this one socket of `node`. */
+async function begin(g, node, anchor, browser, gather, port = null) {
     close();
-    const own = session = { g, node, browser, stamp: stamp(g), choices: [], at: -1, abort: new AbortController(),
-        ghost: openGhost(anchor, { onPick: index => void point(index).then(put), onPoint: index => void point(index) }) };
+    const own = session = { g, node, browser, port, stamp: stamp(g), choices: [], at: -1, abort: new AbortController(),
+        ghost: openGhost(anchor, { onPick: index => void point(index).then(put), onPoint: index => void point(index), beside: port ? [node] : [] }) };
     try {
         const choices = await gather(own.abort.signal);
         if (session !== own) return;
@@ -273,6 +312,22 @@ export async function startTabComplete(node, browser) {
         const data = await ask(g, node, names, signal), index = await models(data.combos);
         return () => choicesFor(g, node, data, sampler, browser, index);
     });
+}
+
+/** Lets go of the wire being drawn from `port` and offers what goes at that socket, where the wire hung. */
+async function startPort(port, browser) {
+    const g = graphNow(), { node, slot, side } = port, at = canvasPoint(port.at);
+    if (!dropWire()) return;
+    pressed = port.at; // left with Esc, the next Tab begins here
+    const { sampler } = samplerOf(g, node);
+    const saved = side === 'out' && port.type === 'IMAGE' && rolesAt(g, node).save?.inputs.map(input => linkOf(g, input.link))
+        .some(link => link?.origin_id === node.id && link.origin_slot === slot);
+    const anchor = { pos: [at[0] - NEAR, at[1] - NEAR + TITLE], size: [2 * NEAR, 2 * NEAR - TITLE] };
+    await begin(g, node, anchor, browser, async (signal) => {
+        const query = { port: port.type, ...(side === 'in' && { input: node.inputs[slot].name }) };
+        const data = await ask(g, node, saved ? ['upscale'] : [], signal, query), index = await models(data.combos);
+        return () => choicesAt(g, port, at, data, sampler, index);
+    }, port);
 }
 
 /** Offers what to begin with at `place` ([x, y] on the canvas), no node being picked. */
@@ -311,6 +366,7 @@ function put() {
         return;
     }
     close({ kept: true });
+    if (choice.habit) noteChosen(own.g, own.node, choice.made.wires);
     own.g.setDirtyCanvas?.(true, true);
     recordCanvasStep(app);
     owner?.flushCanvasActivity?.();
@@ -339,7 +395,15 @@ function onKey(event) {
         } else if (event.key !== 'Shift') close();
         return;
     }
-    if (event.key !== 'Tab' || event.shiftKey || event.repeat || !pressed || !tabCompleteOn() || isText(event.target) || isText(document.activeElement)) return;
+    if (event.key !== 'Tab' || event.shiftKey || event.repeat || !pressed || !tabCompleteOn()) return;
+    if (drawingWire()) {
+        const port = drawnPort();
+        if (!port) return; // several wires at once, or a subgraph's edge
+        take();
+        void startPort(port, watching);
+        return;
+    }
+    if (isText(event.target) || isText(document.activeElement)) return;
     const picked = Object.values(app.canvas?.selected_nodes || {});
     if (!picked.length && !app.canvas?.selectedItems?.size) {
         take();
@@ -356,10 +420,13 @@ let watching = null;
 export function watchTabComplete(browser) {
     if (watching) return;
     watching = browser;
+    watchHabits(tabCompleteOn);
     window.addEventListener('keydown', onKey, true);
+    window.addEventListener('blur', () => session?.port && close());
     window.addEventListener('pointerdown', (event) => {
         if (session?.ghost.list.contains(event.target)) return;
         pressed = inCanvas(event.target) ? { clientX: event.clientX, clientY: event.clientY } : null;
         close({ still: true }); // what is pressed stays under the pointer
+        if (pressed) followPress(event);
     }, true);
 }

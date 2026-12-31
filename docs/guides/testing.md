@@ -46,6 +46,7 @@ node tools/check_structure.mjs
 
 # 一个前端测试
 node tests/combo_slots.mjs
+node tests/tab_port.mjs
 node tests/lora_nodes.mjs
 node tests/third_party_loras.mjs
 

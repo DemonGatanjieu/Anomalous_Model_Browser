@@ -64,8 +64,8 @@ ALLOWED = frozenset({
     "/anomalous/saves/update",
     "/anomalous/job_sheet/ask", "/anomalous/job_sheet/final", "/anomalous/job_sheet/more",
     "/anomalous/job_sheet/report", "/anomalous/job_sheet/start",
-    # the activity log and what opened workflows hold (activity_log.py, usage_ledger.py)
-    "/anomalous/activity", "/anomalous/activity/clear", "/anomalous/usage/opened",
+    # the activity log, what opened workflows hold and which wires are drawn by hand (activity_log.py, usage_ledger.py, wire_habits.py)
+    "/anomalous/activity", "/anomalous/activity/clear", "/anomalous/usage/opened", "/anomalous/wire_habits",
     # AI tasks and their lists (ai_*.py: user/anomalous; pictures in ComfyUI's input and output, as runs make)
     "/anomalous/ai_darkroom", "/anomalous/ai_gates", "/anomalous/ai_plans/auto",
     "/anomalous/ai_blocks", "/anomalous/ai_tool_sets", "/anomalous/ai_toolbox/favorites", "/anomalous/ai_pictures/upload",

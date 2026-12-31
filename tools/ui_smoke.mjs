@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { poseFixtures, exerciseWiring, exerciseModules } from '../tests/ui_smoke/pose_wiring.mjs';
 import { exerciseTab } from '../tests/ui_smoke/tab_complete.mjs';
+import { exerciseTabDrag, exerciseTabDragNodes2, exerciseTabHabits } from '../tests/ui_smoke/tab_drag.mjs';
 import { exercisePoses, exercisePoseMcp, exerciseExchange } from '../tests/ui_smoke/poses.mjs';
 import { exercisePoseParts } from '../tests/ui_smoke/pose_parts.mjs';
 import { exercisePoseBuild } from '../tests/ui_smoke/pose_build.mjs';
@@ -251,7 +252,7 @@ async function exercise(page, origin, plugin, state) {
         report.routes.push(name);
         try { await run(); }
         catch (err) {
-            const source = err.stack?.match(/(?:cast_page|poses|pose_parts|pose_build|pose_wiring|cards|pack_reader|control|drafts|draw_here|job_sheet|tab_complete)\.mjs:\d+:\d+/)?.[0];
+            const source = err.stack?.match(/(?:cast_page|poses|pose_parts|pose_build|pose_wiring|cards|pack_reader|control|drafts|draw_here|job_sheet|tab_complete|tab_drag)\.mjs:\d+:\d+/)?.[0];
             record(name, 'route', [source, await describeFailure(page, err)].filter(Boolean).join(' '));
             if (page.isClosed()) throw err;
             await page.reload({waitUntil:'domcontentloaded'});
@@ -497,6 +498,9 @@ async function exercise(page, origin, plugin, state) {
     await step('poses/standalone-controls', () => exerciseModules(page, shell, check));
     await step('poses/verified-auto-wire', () => exerciseWiring(page, shell, origin));
     await step('canvas/tab', () => exerciseTab(page, { check }, plugin));
+    await step('canvas/wire-tab', () => exerciseTabDrag(page, { check }, plugin));
+    await step('canvas/wire-tab-nodes2', () => exerciseTabDragNodes2(page, { check }));
+    await step('canvas/wire-habits', () => exerciseTabHabits(page, plugin));
     await step('ai/pack-reader', () => exercisePackReader(page, { rail, check }, plugin, origin));
     await step('workflows/cast', () => exerciseCast(page, { check }));
     await step('workflows/page', () => exerciseWorkflowPage(page, { shell, check })); // these three last: they leave canvases a reload would ask about

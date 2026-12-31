@@ -204,7 +204,7 @@ export function applyWires(g, plan, added = null, prepare = () => {}, verify = n
         for (const node of fresh) g.add(node);
         prepare();
         for (const p of plan) {
-            const linked = p.from.connect(p.slot, p.to, p.target);
+            const linked = p.from.connect(p.slot, p.to, p.target, p.via); // `via`: the bend in a wire there that this one goes on from
             const actual = oldSource(g, p.to, p.target);
             if (!linked || !actual || !same(p, actual)) throw new Error('ComfyUI refused a planned connection.');
         }

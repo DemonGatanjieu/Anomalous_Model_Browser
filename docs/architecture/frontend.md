@@ -377,6 +377,16 @@ dropped when the graph changed since (nodes or links counted) or anything else i
 nearby, else the one line end of that type, else a new node; where several fit it stays open and is named. New loaders take the values of
 the user's newest workflow with the canvas's model, only when each file is still in the list. No value of a node there changes.
 
+Tab while a wire is being drawn (`tab_drag.js`) reads ComfyUI's link connector only once Tab is pressed, and lets go of the wire with a
+`pointercancel` on the canvas: ComfyUI's own way to call a press off, on the classic canvas and on Nodes 2.0, so nothing is dropped, no
+search box opens and the release of the button afterwards ends nothing. Do not end that drag by calling into the connector or by a
+made-up `pointerup`: both drop the wire. A plan for one socket (`tab_port.js`) is a branch from an output, or replaces what fed the input;
+the socket of the new node comes where the pointer was, moved only as far as covers nothing. The session ends when the window loses focus.
+
+Wires count as drawn by hand (`tab_habits.js`) only when ComfyUI's link connector says so (`link-created`, `input-moved`, `output-moved`)
+or Tab put on what the user chose. Loading a graph, a combo, a template or an AI's edit goes through `connect` without those events; do
+not hook `connect` or `onConnectionsChange` for this. A wire is sent after it has stood 8 seconds, looked up again by its numbers.
+
 MCP canvas construction uses `canvas_wiring.js` to plan all connections against live sockets
 before mutation. Automatic pairs require a unique concrete type on both sides, or same-type
 sockets of the same name; wildcard, union and other ambiguous sockets require explicit selection.

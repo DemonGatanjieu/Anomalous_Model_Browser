@@ -690,3 +690,19 @@ Rules that hold it together:
   card itself does nothing: a note and a strength are written there. A model this computer does not have keeps its button in sight, because
   that one has to be changed.
 - The page stays where it is, the second tab of Workflows; the rail does not change (AD-048).
+
+## AD-055 — Tab in the middle of a wire answers for that one socket; two wires by hand make a habit
+
+Someone drawing a wire has already said what they want to go on from and where it should stand. So Tab, pressed before the button is let go,
+answers for that socket alone and puts the new node where the wire hung, moved only as far as covers nothing. An output that feeds
+something already gets a second branch: a wire drawn out of it asks for one. Putting something in between stays with the picked node's Tab.
+Until Tab is pressed ComfyUI's drag is only read, and with the button let go everything is ComfyUI's as before.
+
+What the user wires by hand counts beside their saved workflows and the templates (AD-050), so that someone who saves nothing is known too. Once
+is a trial and is shown behind what is usual; twice leads what the templates do. A habit that saved workflows show many times over is not
+turned by two wires. When an output goes elsewhere the older ones weigh a tenth less each time, so the order follows what is done now.
+
+By hand means drawn with the mouse, or chosen in Tab's list, and still there after eight seconds. What a workflow, a combo, a template or an AI
+brings on says nothing about the hand and is never counted. The count holds node types, a socket and a weight; each row is checked
+against the nodes installed here, so that no prompt, file name or title could be in it even by mistake. It has no switch and no "forget"
+button of its own: Tab's switch turns it off with Tab, and one more setting for something that corrects itself is one too many.

@@ -10,17 +10,17 @@ import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales.js';
 import { nodeLabel } from './node_labels.js';
 import { paintNode } from './tab_paint.js';
+import { socketSpot } from './tab_port.js';
 import { alike, clearest, glide, stopGlide, viewGoal, viewOf } from './tab_view.js';
 import { el } from './ui_dom.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
-const SLOT = 20;       // LiteGraph's height of a socket row
 const head = () => globalThis.LiteGraph?.NODE_TITLE_HEIGHT || 30;
 
 /** What a node is called: AMB's plain name for the common ones, else ComfyUI's. */
 export const calledNode = node => nodeLabel(node.type) || node.title || node.type;
 
-/** Where socket `slot` of `node` is, in graph units; a node still off the canvas has its sockets one below the other. */
+/** Where socket `slot` of `node` is, in graph units. */
 function socketAt(node, slot, isInput) {
     if (node.graph) {
         const own = isInput ? node.getInputPos?.(slot) : node.getOutputPos?.(slot);
@@ -28,9 +28,12 @@ function socketAt(node, slot, isInput) {
         const old = node.getConnectionPos?.(isInput, slot);
         if (old) return [old[0], old[1]];
     }
-    const row = isInput ? (node.inputs || []).slice(0, slot).filter(input => !input.widget).length : slot;
-    return [node.pos[0] + (isInput ? 0 : node.size[0]), node.pos[1] + (row + 0.7) * SLOT];
+    const [x, y] = socketSpot(node, slot, isInput);
+    return [node.pos[0] + x, node.pos[1] + y];
 }
+
+/** Where a wire begins: at the socket, or at the bend it goes on from. */
+const startOf = ({ from, slot, via }) => (via != null && from.graph?.getReroute?.(via)?.pos) || socketAt(from, slot, false);
 
 const boxOf = (pos, size) => [pos[0], pos[1] - head(), pos[0] + size[0], pos[1] + size[1]];
 
@@ -45,10 +48,10 @@ const wireColour = (type) => {
 };
 
 /**
- * The ghost and the list for `anchor`. `onPick(index)` when a row is pressed, `onPoint(index)` when the pointer
- * moves to one. {list, choices(rows), show(index, plan), close({kept, still})}.
+ * The ghost and the list for `anchor`, the list off `beside` (nodes) too. `onPick(index)` when a row is pressed, `onPoint(index)`
+ * when the pointer moves to one. {list, choices(rows), show(index, plan), close({kept, still})}.
  */
-export function openGhost(anchor, { onPick, onPoint }) {
+export function openGhost(anchor, { onPick, onPoint, beside = [] }) {
     const view = app.canvas;
     const home = document.querySelector('.graph-canvas-panel') || document.body;
     const before = viewGoal(view);
@@ -98,10 +101,10 @@ export function openGhost(anchor, { onPick, onPoint }) {
         drawn = state;
         const x = value => (value + offset[0]) * scale + area.left, y = value => (value + offset[1]) * scale + area.top;
         const inLayer = ([left, top]) => [x(left) - base.left, y(top) - base.top];
-        wires.replaceChildren(...(plan?.wires || []).map(({ from, slot, to, target }) => {
+        wires.replaceChildren(...(plan?.wires || []).map((wire) => {
             const path = document.createElementNS(SVG, 'path');
-            path.setAttribute('d', curve(inLayer(socketAt(from, slot, false)), inLayer(socketAt(to, target, true))));
-            path.setAttribute('stroke', wireColour(from.outputs[slot].type));
+            path.setAttribute('d', curve(inLayer(startOf(wire)), inLayer(socketAt(wire.to, wire.target, true))));
+            path.setAttribute('stroke', wireColour(wire.from.outputs[wire.slot].type));
             return path;
         }));
         const painted = paint(window.devicePixelRatio || 1, ...inLayer([0, 0]), scale);
@@ -124,7 +127,7 @@ export function openGhost(anchor, { onPick, onPoint }) {
         const under = bottom + 10, over = top - 10 - height;
         const spots = [[left, under], [right - width, under], [left, over], [right - width, over], [left - 10 - width, top], [right + 10, top]]
             .map(([x, y]) => [Math.max(area.left + 8, Math.min(x, area.right - width - 8)), Math.max(area.top + 8, Math.min(y, area.bottom - height - 8))]);
-        const others = [[left, top, right, bottom], ...[...shown.values()].flat().map(box => box.map((value, at) => (at % 2 ? y(value) : x(value))))];
+        const others = [[left, top, right, bottom], ...[...beside.map(node => boxOf(node.pos, node.size)), ...[...shown.values()].flat()].map(box => box.map((value, at) => (at % 2 ? y(value) : x(value))))];
         [list.style.left, list.style.top] = clearest(spots, [width, height], others).map(value => `${value}px`);
         placed = true;
     }
@@ -140,7 +143,8 @@ export function openGhost(anchor, { onPick, onPoint }) {
                 if (lacks) item.setAttribute('aria-disabled', 'true');
                 item.append(el('strong', '', name), el('small', '', note));
                 item.onclick = () => onPick(index);
-                item.onpointermove = event => (event.movementX || event.movementY) && onPoint(index); // not when the list comes up under the pointer
+                // Not when the list comes up under the pointer, nor while the button is still down from drawing a wire.
+                item.onpointermove = event => !event.buttons && (event.movementX || event.movementY) && onPoint(index);
                 return item;
             });
             list.replaceChildren(...items, el('div', 'anomalous-tab-foot', t('tabFoot')));

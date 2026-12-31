@@ -25,6 +25,7 @@ export const OPPOSITE = { positive: 'negative', negative: 'positive' };
 const off = node => node.mode === 2 || node.mode === 4;
 const concrete = type => typeof type === 'string' && type.trim() !== '' && !/[*,]/.test(type);
 export const isEmpty = (node, input) => !input.widget && input.link == null && concrete(input.type) && needed(node, input);
+const isUnder = (g, from, node) => from === node || fedBy(g, from, node.id);
 const same = (a, b) => a.from === b.from && a.slot === b.slot;
 
 function takers(g, { from, slot }) {
@@ -32,11 +33,11 @@ function takers(g, { from, slot }) {
         .map(link => ({ to: g.getNodeById(link.target_id), target: link.target_slot })).filter(link => link.to);
 }
 
-/** Every output of `type` on the canvas that `node` can take without a loop. */
-function sources(g, type, node) {
+/** Every output of `type` on the canvas that `node` can take without a loop, it or what it feeds (`under`) being there. */
+function sources(g, type, node, under) {
     return (g._nodes || []).filter(other => other !== node && !off(other)).flatMap(from => (from.outputs || [])
         .flatMap((output, slot) => (output.type === type ? [{ from, slot }] : [])))
-        .filter(({ from }) => !node.graph || !fedBy(g, from, node.id));
+        .filter(({ from }) => (!node.graph || !isUnder(g, from, node)) && (!under || !isUnder(g, from, under)));
 }
 
 /** Where a line of `type` ends (the last LoRA, not the loader before it): fed to a node that does not pass it on, or to none. */
@@ -61,11 +62,11 @@ function nearest(g, start, input) {
 }
 
 /** The one output on the canvas that should feed `input` of `node`: {source}, {several: true} or {}. */
-function onCanvas(g, node, input, anchor, used) {
+function onCanvas(g, node, input, anchor, used, under) {
     const free = source => !used.some(other => same(other, source));
     const near = WORK.has(input.type) ? null : nearest(g, anchor, input);
     if (near && free(near) && near.from !== node) return { source: near };
-    let ends = sources(g, input.type, node).filter(source => free(source) && isEnd(g, source, input.type));
+    let ends = sources(g, input.type, node, under).filter(source => free(source) && isEnd(g, source, input.type));
     if (WORK.has(input.type)) ends = ends.filter(source => !takers(g, source).length);
     const feeds = (source, name) => takers(g, source).some(({ to, target }) => to.inputs[target]?.name === name);
     const other = OPPOSITE[input.name];
@@ -95,8 +96,8 @@ export function savedValues(node, values) {
     }
 }
 
-/** A plan being made: new nodes by key, wires, boxes to set, and inputs left open. */
-function draft(g, data, make) {
+/** A plan being made: new nodes by key, wires, boxes to set, and inputs left open. `under`: the node there that the new ones feed. */
+export function draft(g, data, make, under = null) {
     const plan = { nodes: {}, wires: [], values: {}, open: [] };
     const fed = (node, target) => plan.wires.some(wire => wire.to === node && wire.target === target);
     const wire = (source, to, target) => plan.wires.push({ from: source.from, slot: source.slot, to, target });
@@ -126,7 +127,7 @@ function draft(g, data, make) {
         const used = plan.wires.filter(item => item.to === node);
         (node.inputs || []).forEach((input, target) => {
             if (!isEmpty(node, input) || fed(node, target)) return;
-            const found = onCanvas(g, node, input, anchor, used);
+            const found = onCanvas(g, node, input, anchor, used, under);
             const source = found.source || (create && !found.several && depth < DEPTH ? made(node, input) : null);
             if (!source) {
                 plan.open.push({ node, input: input.name });
@@ -141,8 +142,8 @@ function draft(g, data, make) {
 }
 
 /** The wires from the canvas for what `nodes` (new ones, or one there) still need beside `wires`: { wires, open }. No node is made for them. */
-export function feedRest(g, anchor, nodes, wires) {
-    const { plan, fill } = draft(g, {}, () => null);
+export function feedRest(g, anchor, nodes, wires, under = null) {
+    const { plan, fill } = draft(g, {}, () => null, under);
     plan.wires.push(...wires);
     for (const node of nodes) fill(node, anchor, { create: false });
     return plan;
@@ -172,7 +173,7 @@ export function place(g, plan, node, { next = null, left = false } = {}) {
 /** `node`'s empty inputs fed: with what is on the canvas, and new nodes for what is not. Null when nothing is missing or nothing helps. */
 export function planMissing(g, node, data, make) {
     if (!(node.inputs || []).some(input => isEmpty(node, input))) return null;
-    const { plan, fill } = draft(g, data, make);
+    const { plan, fill } = draft(g, data, make, node);
     fill(node, node);
     return plan.wires.some(wire => wire.to === node) ? { ...place(g, plan, node, { left: true }), focus: node } : null;
 }
@@ -193,9 +194,9 @@ export function planJoin(g, node, data, make) {
     return null;
 }
 
-/** Which input of `to` takes `node`'s output of `type`: the first empty one of `names`; a prompt titled negative goes to the negative one. */
-function entrance(to, node, type, names) {
-    const open = names.map(name => (to.inputs || []).findIndex(input => input.name === name && input.type === type && !input.widget && input.link == null))
+/** Which input of `to` takes `node`'s output of `type`: the first empty one of `names`, no box of it unless `boxes`; a prompt titled negative goes to the negative one. */
+export function entrance(to, node, type, names, boxes = false) {
+    const open = names.map(name => (to.inputs || []).findIndex(input => input.name === name && input.type === type && (boxes || !input.widget) && input.link == null))
         .filter(at => at >= 0);
     const negative = open.find(at => to.inputs[at].name === 'negative');
     const positive = open.find(at => to.inputs[at].name === 'positive');

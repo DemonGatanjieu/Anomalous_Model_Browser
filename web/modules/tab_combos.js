@@ -33,7 +33,7 @@ function below(wires, start) {
 }
 
 /** The node of the group everything runs to: the last one that feeds nothing in it. */
-const last = ({ nodes, wires }) => Object.values(nodes).filter(node => !wires.some(wire => wire.from === node)).at(-1);
+export const last = ({ nodes, wires }) => Object.values(nodes).filter(node => !wires.some(wire => wire.from === node)).at(-1);
 
 const linksOf = (g, node, slot) => (node.outputs[slot].links || []).map(id => g.getLink(id)).filter(Boolean)
     .map(link => ({ targetNode: g.getNodeById(link.target_id), targetSlot: link.target_slot })).filter(link => link.targetNode);
@@ -54,11 +54,24 @@ function lineAt(g, node, types) {
     return from ? { direction, outputs: [{ node: from, slot: link.origin_slot, type: String(node.inputs[at].type), links: [{ targetNode: node, targetSlot: at }] }] } : null;
 }
 
+/** The inputs of the group that wait for a wire: [{ node, name, type, target }]. */
+export const waiting = (structure, group) => (structure.open || [])
+    .map(({ node: key, name, type }) => ({ node: group.nodes[key], name, type, target: findPort(group.nodes[key]?.inputs, name, -1, type) }))
+    .filter(wait => wait.target >= 0);
+
 /** Which of the inputs that wait take `node`'s wire: all of one name (two samplers' model), else the prompt's side its title says, else the first. */
-function entrances(waits, node) {
+export function entrances(waits, node) {
     if (new Set(waits.map(wait => wait.name)).size < 2) return waits;
     const side = waits.filter(wait => wait.name === (NEGATIVE.test(node.title || '') ? 'negative' : 'positive'));
     return [side[0] || waits[0]];
+}
+
+/** The one output of the group for `input` of a node there, a prompt going to its own side: { from, slot }; null when it has none or several. */
+export function giver(structure, group, input) {
+    const roles = new Map((structure.slots || []).filter(slot => slot.kind === 'text' && slot.role).map(slot => [group.nodes[slot.node], slot.role]));
+    const side = from => roles.get(from) || (NEGATIVE.test(from.title || '') ? 'negative' : 'positive');
+    const fit = exits(group).filter(exit => exit.type === input.type && (!OPPOSITE[input.name] || side(exit.from) === input.name));
+    return fit.length === 1 ? fit[0] : null;
 }
 
 /** The group on the line at `node`: fed from it and, where it hands the same kind on, between it and what it fed. */
@@ -81,21 +94,17 @@ function onLine(g, node, group, waits) {
 
 /** A group that waits for nothing, wired to the empty inputs of `node` it has something for; a whole workflow is no feed. */
 function feeding(node, group, structure) {
-    if (Object.values(group.nodes).some(ends)) return null;
-    const out = exits(group);
-    const roles = new Map((structure.slots || []).filter(slot => slot.kind === 'text' && slot.role).map(slot => [group.nodes[slot.node], slot.role]));
-    const side = from => roles.get(from) || (NEGATIVE.test(from.title || '') ? 'negative' : 'positive');
+    if (isWhole(group)) return null;
     const wires = (node.inputs || []).flatMap((input, target) => {
-        const fit = isEmpty(node, input) ? out.filter(exit => exit.type === input.type && (!OPPOSITE[input.name] || side(exit.from) === input.name)) : [];
-        return fit.length === 1 ? [{ from: fit[0].from, slot: fit[0].slot, to: node, target }] : [];
+        const fit = isEmpty(node, input) && giver(structure, group, input);
+        return fit ? [{ from: fit.from, slot: fit.slot, to: node, target }] : [];
     });
     return wires.length ? { wires, left: true, focus: node } : null;
 }
 
 /** Combo `structure`, made off the canvas as `group`, at `node`: a plan, or null when it does not go there. */
 export function planCombo(g, node, structure, group) {
-    const waits = (structure.open || []).map(({ node: key, name, type }) => ({ node: group.nodes[key], name, type, target: findPort(group.nodes[key]?.inputs, name, -1, type) }))
-        .filter(wait => wait.target >= 0);
+    const waits = waiting(structure, group);
     const way = structure.open?.length ? waits.length && onLine(g, node, group, waits) : feeding(node, group, structure);
     if (!way) return null;
     const { wires, open } = feedRest(g, node, [...Object.values(group.nodes), ...(way.focus === node ? [node] : [])], [...group.wires, ...way.wires]);
