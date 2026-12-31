@@ -60,6 +60,19 @@ class WireHabits(unittest.TestCase):
         wire_habits.remember([wire()])
         self.assertEqual(self.after(templates), [("Blur", 2), ("SaveImage", 0)])
 
+    def test_what_only_a_few_templates_do_is_left_out_unless_the_user_does_it(self):
+        self.known.update({name: node(["MODEL"], [("model", "MODEL")]) for name in ("Loader", "Other", "Sampler", "Lora", "FindFaces", "Shift")})
+        flow = lambda start, end, times: [frozenset([(start, "MODEL", end, "model")])] * times
+        theirs = next_nodes.Counts([*flow("Loader", "Lora", 24), *flow("Loader", "Sampler", 17), *flow("Loader", "FindFaces", 8), *flow("Loader", "Shift", 8),
+                                    *flow("Other", "Sampler", 170), *flow("Other", "Shift", 60)])
+        said = lambda mine=(), hand=(): [row["node"] for row in next_nodes.after("Loader", ["MODEL"], next_nodes.Counts(mine), theirs, next_nodes.drawn(wire_habits.checked(list(hand))))["MODEL"]]
+        self.assertEqual(said(), ["Lora", "Sampler", "Shift"])  # as often after this loader as FindFaces, but common elsewhere
+        self.assertIn("FindFaces", said(mine=flow("Loader", "FindFaces", 1)))
+        self.assertIn("FindFaces", said(hand=[wire("Loader", "MODEL", "FindFaces", "model")]))
+        # Where it is what one does there, it is no rarity.
+        only = next_nodes.Counts([*flow("Loader", "FindFaces", 6), *flow("Loader", "Sampler", 3), *flow("Other", "Sampler", 500)])
+        self.assertIn("FindFaces", [row["node"] for row in next_nodes.after("Loader", ["MODEL"], next_nodes.Counts(), only)["MODEL"]])
+
     def test_a_long_habit_stands_until_a_new_one_has_lasted_and_an_old_trial_fades(self):
         templates, own, long = ([("SaveImage", "images")] * times for times in (300, 1, 40))
         for _ in range(3):

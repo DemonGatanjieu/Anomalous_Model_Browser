@@ -379,8 +379,10 @@ the user's newest workflow with the canvas's model, only when each file is still
 
 Tab while a wire is being drawn (`tab_drag.js`) reads ComfyUI's link connector only once Tab is pressed, and lets go of the wire with a
 `pointercancel` on the canvas: ComfyUI's own way to call a press off, on the classic canvas and on Nodes 2.0, so nothing is dropped, no
-search box opens and the release of the button afterwards ends nothing. Do not end that drag by calling into the connector or by a
-made-up `pointerup`: both drop the wire. A plan for one socket (`tab_port.js`) is a branch from an output, or replaces what fed the input;
+search box opens and the release of the button afterwards ends nothing. The wire is only claimed while the answer is on its way
+(`claimWire`): with the first choice drawn it goes (`dropWire`), let go before that it goes too, and with nothing to offer it is the
+user's again (`returnWire`). Do not end that drag by calling into the connector or by a made-up `pointerup`, not even to open ComfyUI's
+search: over a node both join the wire to it. A plan for one socket (`tab_port.js`) is a branch from an output, or replaces what fed the input;
 the socket of the new node comes where the pointer was, moved only as far as covers nothing. The session ends when the window loses focus.
 
 Wires count as drawn by hand (`tab_habits.js`) only when ComfyUI's link connector says so (`link-created`, `input-moved`, `output-moved`)

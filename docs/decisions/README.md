@@ -698,6 +698,14 @@ answers for that socket alone and puts the new node where the wire hung, moved o
 something already gets a second branch: a wire drawn out of it asks for one. Putting something in between stays with the picked node's Tab.
 Until Tab is pressed ComfyUI's drag is only read, and with the button let go everything is ComfyUI's as before.
 
+With nothing to offer Tab leaves the wire in the hand and says so. ComfyUI's own search could be opened from here at once, and that was
+tried on both canvases: it takes a made-up release, and over a node that release joins the wire to it without being asked. The button has to be
+let go anyway, and that opens the search, or whatever the user has set in ComfyUI for it.
+
+The list is short rather than full. What only the templates do, and all of them together seldom (a node that finds faces after a checkpoint
+loader), is left out unless the user has done it. On 5,858 places in ComfyUI's templates, each template left out in turn, the right node is among the first
+three as often as before; a sharper cut began to lose right ones.
+
 What the user wires by hand counts beside their saved workflows and the templates (AD-050), so that someone who saves nothing is known too. Once
 is a trial and is shown behind what is usual; twice leads what the templates do. A habit that saved workflows show many times over is not
 turned by two wires. When an output goes elsewhere the older ones weigh a tenth less each time, so the order follows what is done now.

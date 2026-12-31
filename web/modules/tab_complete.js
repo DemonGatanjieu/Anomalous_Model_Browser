@@ -6,8 +6,9 @@
  * next Tab goes on from there. ↑↓ change the choice, Esc or any other key leaves. Nothing on the canvas changes
  * before that second Tab, and the values of the nodes there never do. What follows what is counted by the server
  * (api/next_nodes.py) from the user's own workflows, ComfyUI's templates and the wires they draw by hand (tab_habits.js);
- * tab_plan.js works out the wires. While a wire is being drawn, the button still down, Tab lets go of it (tab_drag.js) and
- * offers what goes at that one socket (tab_port.js), where the pointer is; letting the button go then changes nothing.
+ * tab_plan.js works out the wires. While a wire is being drawn, the button still down, Tab offers what goes at that one socket
+ * (tab_port.js), where the pointer is, and lets go of the wire (tab_drag.js); letting the button go then changes nothing. With
+ * nothing to offer the wire stays in the hand, for ComfyUI's own search.
  * Tab stays itself in text boxes, in AMB's windows and wherever the last press was not on the canvas. Off in
  * Settings -> Look & Interaction (a per-viewer switch in localStorage); the node's right-click menu offers the same.
  */
@@ -28,7 +29,7 @@ import { entryFamily } from './model_bases.js';
 import { modelIndex, modelInFolder } from './model_names.js';
 import { canvasPoint } from './notebook_canvas.js';
 import { goTogether, isWhole, planCombo, planWhole } from './tab_combos.js';
-import { drawingWire, drawnPort, dropWire, followPress } from './tab_drag.js';
+import { claimWire, drawingWire, drawnPort, dropWire, followPress, returnWire } from './tab_drag.js';
 import { freshWires, noteChosen, watchHabits } from './tab_habits.js';
 import { isSampler, place, planJoin, planLora, planMissing, planStart, plansNext, samplerOf, takesClip } from './tab_plan.js';
 import { planComboAt, planPieceAt, plansAt } from './tab_port.js';
@@ -64,6 +65,7 @@ function close(view) {
     if (!session) return;
     session.abort.abort();
     session.ghost.close(view);
+    returnWire();
     session = null;
 }
 
@@ -234,7 +236,7 @@ function choicesAt(g, port, at, data, sampler, index) {
         const plan = await planGroup(g, { nodes: piece.nodes, roles: piece.roles, near: sampler });
         return planPieceAt(g, port, { ...plan, focus: Object.values(plan.nodes).at(-1) }, at);
     } }));
-    return listed([...combos.rows, ...usual.slice(0, MAX_ROWS - combos.rows.length - pieces.length), ...pieces, ...combos.others],
+    return listed([...combos.rows, ...usual.slice(0, Math.min(FOLLOW, MAX_ROWS - combos.rows.length - pieces.length)), ...pieces, ...combos.others],
         [...combos.lacking, ...data.pieces.filter(piece => piece.lacks).map(lacksRow)]);
 }
 
@@ -268,18 +270,19 @@ async function point(index) {
     if (!choice.made) { // it does not fit after all: the list goes on without it
         own.choices.splice(index, 1);
         own.at = -1;
-        if (!own.choices.length) return nothing();
+        if (own.choices.every(item => item.lacks)) return nothing();
         own.ghost.choices(own.choices);
         return point(Math.min(index, own.choices.length - 1));
     }
+    dropWire(); // there is something to offer
     const open = [...new Set((choice.made.open || []).map(item => item.input))];
     own.ghost.show(index, choice.made, open.length ? t('tabOpen', { names: open.join(t('tabAnd')) }) : choice.hint);
 }
 
 function nothing() {
-    const { port } = session;
+    const { port } = session, inHand = returnWire();
     close();
-    showWorkbenchToast(t(port ? 'tabNothingPort' : 'tabNothing'));
+    showWorkbenchToast(t(!port ? 'tabNothing' : inHand ? 'tabNothingWire' : 'tabNothingPort'));
 }
 
 /** Opens the list at `anchor` (`node`, or a place) with what `gather(signal)` finds: a function that makes the choices of it. `port`: for this one socket of `node`. */
@@ -287,6 +290,7 @@ async function begin(g, node, anchor, browser, gather, port = null) {
     close();
     const own = session = { g, node, browser, port, stamp: stamp(g), choices: [], at: -1, abort: new AbortController(),
         ghost: openGhost(anchor, { onPick: index => void point(index).then(put), onPoint: index => void point(index), beside: port ? [node] : [] }) };
+    if (port) claimWire();
     try {
         const choices = await gather(own.abort.signal);
         if (session !== own) return;
@@ -314,10 +318,9 @@ export async function startTabComplete(node, browser) {
     });
 }
 
-/** Lets go of the wire being drawn from `port` and offers what goes at that socket, where the wire hung. */
+/** Offers what goes at the socket `port` a wire is being drawn from, where the wire hangs now. */
 async function startPort(port, browser) {
     const g = graphNow(), { node, slot, side } = port, at = canvasPoint(port.at);
-    if (!dropWire()) return;
     pressed = port.at; // left with Esc, the next Tab begins here
     const { sampler } = samplerOf(g, node);
     const saved = side === 'out' && port.type === 'IMAGE' && rolesAt(g, node).save?.inputs.map(input => linkOf(g, input.link))

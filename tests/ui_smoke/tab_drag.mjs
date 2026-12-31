@@ -76,14 +76,14 @@ async function choose(page, type) {
 }
 const still = async (page) => { await page.waitForTimeout(350); };
 
-/** The wire is gone the moment Tab is pressed; the hand moves on a little, over the list too, and the choices stay as they are, then
+/** The wire is gone as the choices come; the hand moves on a little, over the list too, and the choices stay as they are, then
  *  and when the button is let go; neither the canvas nor ComfyUI's own search box moves. */
 async function pressAndLetGo(page, at) {
     const view = () => step(page, () => [window.app.canvas.ds.scale, ...window.app.canvas.ds.offset].join());
     const held = await view();
     await page.keyboard.press('Tab');
+    await page.locator('.anomalous-tab-row[aria-selected="true"]').waitFor();
     assert.deepEqual((await native(page)).slice(0, 2), [false, 0], 'no wire hangs on the pointer');
-    await rowsOf(page).first().waitFor();
     const said = () => step(page, () => [...document.querySelectorAll('.anomalous-tab-row')].map(row => row.textContent + row.getAttribute('aria-selected')).join());
     await still(page);
     const before = await said(), row = await rowsOf(page).last().boundingBox();
@@ -94,6 +94,75 @@ async function pressAndLetGo(page, at) {
     await still(page);
     assert.deepEqual([await said(), await view()], [before, held]);
     assert.deepEqual(await native(page), [false, 0, 0]);
+}
+
+/** A socket nothing usually goes to: the wire stays in the hand, and let go in an empty place it opens ComfyUI's own search, whatever
+ *  the user has set for that, or goes into the socket it is carried on to. An answer that comes late finds a wire let go before it. */
+async function nothingToOffer(page, check) {
+    const said = page.locator('.anomalous-mixer-toast').filter({ hasText: '这个口没找到常接的节点' });
+    const from = () => socket(page, 'KSampler', 'LATENT', false), at = [980, 700], before = await links(page);
+    const empty = route => route.request().url().includes('port=') ? route.fulfill({ json: { after: {}, before: [], needs: {}, set: {}, pieces: [], combos: [] } }) : route.continue();
+    await page.route('**/anomalous/next_nodes?*', empty);
+    for (const [action, open] of [['search box', '[role=search], .comfy-vue-node-search-container, [role=dialog]'], ['context menu', '.litecontextmenu']]) {
+        await step(page, action => window.app.extensionManager.setting.set('Comfy.LinkRelease.Action', action), action);
+        await draw(page, await from(), at);
+        await page.keyboard.press('Tab');
+        await said.filter({ hasText: '线还在你手上' }).last().waitFor();
+        assert.deepEqual([await native(page), await rowsOf(page).count()], [[true, 1, 0], 0]);
+        await check('.anomalous-mixer-toast');
+        await page.mouse.move(at[0] + 30, at[1] + 10, { steps: 3 });
+        await page.mouse.up();
+        await page.locator(open).first().waitFor();
+        assert.deepEqual((await native(page)).slice(0, 2), [true, 1], 'ComfyUI keeps the wire for what is picked there');
+        await page.keyboard.press('Escape');
+        await still(page);
+        await page.mouse.click(620, 800); // beside the menu
+        await still(page);
+        assert.deepEqual(await native(page), [false, 0, 0]);
+    }
+    await step(page, () => window.app.extensionManager.setting.set('Comfy.LinkRelease.Action', 'search box'));
+    assert.equal(await links(page), before);
+    // On to a socket, as if Tab had not been pressed.
+    await draw(page, await socket(page, 'CheckpointLoaderSimple', 'MODEL', false), at);
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => !document.querySelector('.anomalous-tab-list'));
+    await page.mouse.move(...await socket(page, 'KSampler', 'model', true), { steps: 6 });
+    await page.mouse.up();
+    await page.waitForFunction(() => {
+        const { graph } = window.app, input = graph._nodes.find(node => node.type === 'KSampler').inputs.find(item => item.name === 'model');
+        return graph.getNodeById(graph.getLink(input.link).origin_id).type === 'CheckpointLoaderSimple';
+    });
+    await page.keyboard.press('Control+z');
+    await page.waitForFunction(() => {
+        const { graph } = window.app, input = graph._nodes.find(node => node.type === 'KSampler').inputs.find(item => item.name === 'model');
+        return graph.getNodeById(graph.getLink(input.link).origin_id).type === 'LoraLoader';
+    });
+    await still(page);
+    await page.unroute('**/anomalous/next_nodes?*', empty);
+    // Let go while the answer is still on its way: no box of ComfyUI's, and the choices come all the same.
+    const slow = async (route) => { await new Promise(resolve => setTimeout(resolve, 600)); await route.continue(); };
+    await page.route('**/anomalous/next_nodes?*', slow);
+    await draw(page, await from(), at);
+    await page.keyboard.press('Tab');
+    assert.deepEqual(await native(page), [true, 1, 0]);
+    await page.mouse.up();
+    assert.deepEqual(await native(page), [false, 0, 0]);
+    await page.locator('.anomalous-tab-row[aria-selected="true"]').waitFor();
+    assert.deepEqual(await native(page), [false, 0, 0]);
+    await page.keyboard.press('Escape');
+    // Esc before the answer: the wire is the user's again.
+    await draw(page, await from(), at);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(800);
+    assert.deepEqual([(await native(page)).slice(1), await rowsOf(page).count()], [[1, 0], 0]);
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector('[role=search], .comfy-vue-node-search-container, [role=dialog]')?.checkVisibility());
+    await page.keyboard.press('Escape');
+    await page.mouse.click(1100, 780);
+    await still(page);
+    await page.unroute('**/anomalous/next_nodes?*', slow);
+    assert.deepEqual([await native(page), await links(page)], [[false, 0, 0], before]);
 }
 
 /** From an output that feeds something already, to an empty place; from an input; the user's combo; Esc; then ComfyUI's own way again. */
@@ -199,7 +268,7 @@ export async function exerciseTabDrag(page, { check }, plugin) {
     // Esc with the button still down; then ComfyUI's own drag: a release in an empty place opens its search box, as without AMB.
     await draw(page, await socket(page, 'VAEDecode', 'IMAGE', false), [1200, 420]);
     await page.keyboard.press('Tab');
-    await rowsOf(page).first().waitFor();
+    await page.locator('.anomalous-tab-row[aria-selected="true"]').waitFor();
     await page.keyboard.press('Escape');
     await rowsOf(page).first().waitFor({ state: 'detached' });
     await page.mouse.up();
@@ -219,7 +288,7 @@ export async function exerciseTabDrag(page, { check }, plugin) {
     // A window that loses the keyboard leaves nothing behind either, and a box drawn round nodes picks them as ever.
     await draw(page, await socket(page, 'VAEDecode', 'IMAGE', false), [1200, 420]);
     await page.keyboard.press('Tab');
-    await rowsOf(page).first().waitFor();
+    await page.locator('.anomalous-tab-row[aria-selected="true"]').waitFor();
     await step(page, () => window.dispatchEvent(new Event('blur')));
     assert.equal(await rowsOf(page).count(), 0);
     await page.mouse.up();
@@ -230,6 +299,31 @@ export async function exerciseTabDrag(page, { check }, plugin) {
     await still(page);
     assert.ok(await step(page, () => Object.keys(window.app.canvas.selected_nodes).length), 'a box picks nodes');
     assert.equal(await links(page), second);
+    // The end of a wire pulled out of its socket: Tab offers a branch and the wire goes back where it was.
+    await draw(page, await socket(page, 'VAEDecode', 'samples', true), [1100, 420]);
+    await pressAndLetGo(page, [1100, 420]);
+    await choose(page, 'VAEDecode');
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(full => window.app.graph._nodes.length === full + 2, full);
+    assert.equal(await step(page, () => window.app.graph._nodes.find(node => node.type === 'KSampler').outputs[0].links.length), 2);
+    await page.keyboard.press('Control+z');
+    await page.waitForFunction(full => window.app.graph._nodes.length === full + 1, full);
+    assert.equal(await links(page), second);
+}
+
+/** The same socket with nothing to offer, on the classic canvas and on Nodes 2.0. */
+export async function exerciseTabNothing(page, { check }) {
+    for (const nodes2 of [false, true]) {
+        await step(page, on => window.app.extensionManager.setting.set('Comfy.VueNodes.Enabled', on), nodes2);
+        try {
+            await spread(page);
+            if (nodes2) await page.locator('[data-node-id] [data-slot-key]').first().waitFor();
+            await still(page);
+            await nothingToOffer(page, check);
+        } finally {
+            await step(page, () => window.app.extensionManager.setting.set('Comfy.VueNodes.Enabled', false));
+        }
+    }
 }
 
 /** The same on ComfyUI's Nodes 2.0, whose sockets are page elements with a drag of their own. */

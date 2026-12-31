@@ -127,7 +127,7 @@ A workflow short of a node or two needs no searching and wiring: click its last 
 - **↑ ↓** changes the choice, **Esc** leaves, **Ctrl+Z** undoes. While the frame is dashed the canvas has not changed.
 - What comes next is counted from the workflows you saved and ComfyUI's own templates, so it grows closer to your habits. Nothing goes online, no AI is used.
 - **Your own combos come first.** Say you kept a set of LoRAs: click the main model, press Tab, and the whole set goes in with its strengths.
-- **It works in the middle of a wire.** Draw a wire from a socket, keep the button down, and press Tab where you want the node: the wire is let go and what goes at that socket shows at the pointer. Let the button go whenever you like; only the next Tab puts it on. A socket that is wired already gets a second branch.
+- **It works in the middle of a wire.** Draw a wire from a socket, keep the button down, and press Tab where you want the node: the wire is let go and what goes at that socket shows at the pointer. Let the button go whenever you like; only the next Tab puts it on. A socket that is wired already gets a second branch. With nothing to suggest you still hold the wire: let go for ComfyUI's own search.
 - **It remembers what you wire by hand.** Do the same twice and it leads the list next time, with no workflow saved. Kept on this computer are only the two kinds of node and the socket; never a prompt, a file name or a title.
 - **An empty canvas works too.** Click an empty spot and press Tab to pick a whole set of yours, or begin with a model loader.
 - Beside the next node there are ready pieces: a LoRA, an upscale, a picture whose pose or depth to follow. When a pack or a model is missing, it says which.

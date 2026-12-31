@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { poseFixtures, exerciseWiring, exerciseModules } from '../tests/ui_smoke/pose_wiring.mjs';
 import { exerciseTab } from '../tests/ui_smoke/tab_complete.mjs';
-import { exerciseTabDrag, exerciseTabDragNodes2, exerciseTabHabits } from '../tests/ui_smoke/tab_drag.mjs';
+import { exerciseTabDrag, exerciseTabDragNodes2, exerciseTabHabits, exerciseTabNothing } from '../tests/ui_smoke/tab_drag.mjs';
 import { exercisePoses, exercisePoseMcp, exerciseExchange } from '../tests/ui_smoke/poses.mjs';
 import { exercisePoseParts } from '../tests/ui_smoke/pose_parts.mjs';
 import { exercisePoseBuild } from '../tests/ui_smoke/pose_build.mjs';
@@ -500,6 +500,7 @@ async function exercise(page, origin, plugin, state) {
     await step('canvas/tab', () => exerciseTab(page, { check }, plugin));
     await step('canvas/wire-tab', () => exerciseTabDrag(page, { check }, plugin));
     await step('canvas/wire-tab-nodes2', () => exerciseTabDragNodes2(page, { check }));
+    await step('canvas/wire-tab-nothing', () => exerciseTabNothing(page, { check }));
     await step('canvas/wire-habits', () => exerciseTabHabits(page, plugin));
     await step('ai/pack-reader', () => exercisePackReader(page, { rail, check }, plugin, origin));
     await step('workflows/cast', () => exerciseCast(page, { check }));

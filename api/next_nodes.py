@@ -37,6 +37,8 @@ DRAWN_DOUBT = 8      # 0.56, twice 1, ten times 2.8; what all templates do comes
 HABIT = 1.5          # what was drawn as often as this, more than once, is called a habit
 DOUBT = 5            # so many workflows seen before a count weighs more than what is usual for any node
 LEAST = 0.15         # of the best one's score: what is rarer is left out
+RARE = 0.05          # so is what only the templates do, when all of them together do it this seldom beside the commonest thing there:
+OFTEN = 0.2          # a node of another trade (finding faces, poses), unless this much of what goes there is that
 PIECES = ("upscale", "control_pose", "control_depth")
 CONTROL_PIECES = ("control_pose", "control_depth")
 _lock = threading.Lock()
@@ -207,14 +209,16 @@ def _ranked(users, usual, by_hand, anywhere, limit, but=lambda kind, socket: Fal
         total = sum(counter.values()) + least
         for key, times in counter.items():
             score[key] += weight * times / total
-    doubt = DOUBT / (sum(usual.values()) + DOUBT)
+    seen = sum(usual.values()) + DOUBT
     for key, times in anywhere.items():
-        score[key] += doubt * times / sum(anywhere.values())
+        score[key] += DOUBT / seen * times / sum(anywhere.values())
+    common = max((anywhere.get(key, 0) for key in usual), default=0)
+    odd = {key for key, times in usual.items() if anywhere.get(key, 0) < RARE * common and times < OFTEN * seen} - {*users, *by_hand}
     for (kind, _socket), times in (*users.items(), *((key, int(times)) for key, times in by_hand.items() if times >= HABIT)):
         mine[kind] = max(mine[kind], times)
     rows = {}
     for (kind, socket), value in sorted(score.items(), key=lambda item: (-item[1], item[0])):
-        if _here(kind) and not but(kind, socket):
+        if (kind, socket) not in odd and _here(kind) and not but(kind, socket):
             rows.setdefault(kind, (value, []))[1].append(socket)
     best = max((value for value, _sockets in rows.values()), default=0)
     return [(kind, sockets, mine[kind]) for kind, (value, sockets) in rows.items() if value >= best * LEAST][:limit]
