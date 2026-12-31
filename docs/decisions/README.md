@@ -714,3 +714,7 @@ By hand means drawn with the mouse, or chosen in Tab's list, and still there aft
 brings on says nothing about the hand and is never counted. The count holds node types, a socket and a weight; each row is checked
 against the nodes installed here, so that no prompt, file name or title could be in it even by mistake. It has no switch and no "forget"
 button of its own: Tab's switch turns it off with Tab, and one more setting for something that corrects itself is one too many.
+
+The list speaks ComfyUI's language, not one of its own. English is a switch in Settings and not on the list: who follows an English tutorial wants it for
+good, and the list is for choosing nodes. What ComfyUI and the big packs leave untranslated gets a plain name in `node_labels.js`, only for nodes Tab
+really offers; a pack's other nodes keep their author's name, since a guessed one could not be found anywhere else.

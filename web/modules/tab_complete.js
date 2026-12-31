@@ -14,7 +14,6 @@
  */
 
 import { app } from '../../../scripts/app.js';
-import { translate as t } from './locales.js';
 import { recordCanvasStep } from './canvas_history.js';
 import { findRoles } from './canvas_roles.js';
 import { validateWires } from './canvas_wiring.js';
@@ -23,6 +22,7 @@ import { modelSlots, pathOf } from './combo_cards.js';
 import { missingTypes } from './combo_slots.js';
 import { detachedGroup } from './combo_structure.js';
 import { mainModelLoaders, planLoraInsertion } from './graph_splice.js';
+import { followComfyLanguage } from './interface_settings.js';
 import { linkOf } from './mcp_canvas_brief.js';
 import { newNode, planGroup, putPlan } from './mcp_canvas_edit.js';
 import { entryFamily } from './model_bases.js';
@@ -33,7 +33,8 @@ import { claimWire, drawingWire, drawnPort, dropWire, followPress, returnWire } 
 import { freshWires, noteChosen, watchHabits } from './tab_habits.js';
 import { isSampler, place, planJoin, planLora, planMissing, planStart, plansNext, samplerOf, takesClip } from './tab_plan.js';
 import { planComboAt, planPieceAt, plansAt } from './tab_port.js';
-import { calledNode, openGhost } from './tab_ghost.js';
+import { openGhost } from './tab_ghost.js';
+import { apart, calledInput, calledNode, readNames, say as t, tabLanguage } from './tab_names.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const KEY = 'anomalous_tab_complete';
@@ -184,8 +185,6 @@ function planPiece(g, piece, sampler) {
     } };
 }
 
-/** `rows` with those of one name told apart by their node's type. */
-const apart = rows => rows.map(row => (row.type && rows.some(other => other !== row && other.name === row.name) ? { ...row, name: `${row.name} (${row.type})` } : row));
 
 /** The list: of `can` as many as fit, and then those `lacking` something, which alone are no choice. */
 function listed(can, lacking) {
@@ -196,7 +195,7 @@ function listed(can, lacking) {
 /** The row for a node that usually goes there; put on, its wire counts as drawn by hand. */
 const usualRow = ({ busy, type, own, plan }) => ({ busy, type, name: nameOf(type), note: t(own ? 'tabNoteOwn' : 'tabNoteOfficial'), plan, habit: true });
 
-const pieceTitle = piece => piece.title[window.anomalous_browser_lang === 'zh' ? 'zh' : 'en'];
+const pieceTitle = piece => piece.title[tabLanguage()];
 const lacksRow = piece => ({ name: pieceTitle(piece), note: t('tabNoteLacks'),
     lacks: piece.lacks === 'model' ? t(`tabLacks_${piece.name}`) : t('tabLacksPack', { names: piece.lacks.join(t('tabAnd')) }) });
 
@@ -275,7 +274,7 @@ async function point(index) {
         return point(Math.min(index, own.choices.length - 1));
     }
     dropWire(); // there is something to offer
-    const open = [...new Set((choice.made.open || []).map(item => item.input))];
+    const open = [...new Set((choice.made.open || []).map(item => calledInput(item.node, item.input)))];
     own.ghost.show(index, choice.made, open.length ? t('tabOpen', { names: open.join(t('tabAnd')) }) : choice.hint);
 }
 
@@ -288,11 +287,12 @@ function nothing() {
 /** Opens the list at `anchor` (`node`, or a place) with what `gather(signal)` finds: a function that makes the choices of it. `port`: for this one socket of `node`. */
 async function begin(g, node, anchor, browser, gather, port = null) {
     close();
+    followComfyLanguage(); // it may have been switched since the page was loaded
     const own = session = { g, node, browser, port, stamp: stamp(g), choices: [], at: -1, abort: new AbortController(),
         ghost: openGhost(anchor, { onPick: index => void point(index).then(put), onPoint: index => void point(index), beside: port ? [node] : [] }) };
     if (port) claimWire();
     try {
-        const choices = await gather(own.abort.signal);
+        const [choices] = await Promise.all([gather(own.abort.signal), readNames()]);
         if (session !== own) return;
         own.choices = choices();
     } catch (error) {

@@ -4,6 +4,18 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { build } from './pose_wiring.mjs';
 
+/** The nodes the list lies on, there or to come, by type. */
+export const covered = page => page.evaluate(() => {
+    const list = document.querySelector('.anomalous-tab-list').getBoundingClientRect(), { canvas, graph } = window.app;
+    const area = canvas.canvas.getBoundingClientRect(), { scale, offset } = canvas.ds, head = window.LiteGraph.NODE_TITLE_HEIGHT;
+    const there = graph._nodes.map(({ type, pos: [x, y], size }) => {
+        const left = (x + offset[0]) * scale + area.left, bottom = (y + size[1] + offset[1]) * scale + area.top;
+        return [type, { left, right: left + size[0] * scale, bottom, top: bottom - (size[1] + head) * scale }];
+    });
+    const come = [...document.querySelectorAll('.anomalous-tab-node')].map(box => [box.dataset.type, box.getBoundingClientRect()]);
+    return [...there, ...come].filter(([, box]) => box.left < list.right - 1 && box.right > list.left + 1 && box.top < list.bottom - 1 && box.bottom > list.top + 1).map(([type]) => type);
+});
+
 /** A sampler picked and Tab pressed: the choices show dashed with nothing changed, Tab puts one on as one undo step, the next Tab
  *  goes on from it; Esc, text boxes and the switch in Settings leave the canvas alone. */
 export async function exerciseTab(page, { check }, plugin) {
@@ -127,11 +139,28 @@ export async function exerciseTab(page, { check }, plugin) {
     await page.keyboard.press('Control+z');
     await page.waitForFunction(() => !window.app.graph._nodes.some(node => node.type === 'ControlNetApplyAdvanced'));
 
-    // A lone sampler: all it lacks, put before it.
+    // A lone sampler with a picture under it, where the list would stand: that lies on neither, nor on what is to come, for any choice.
     await page.evaluate(() => {
         const { graph, extensionManager } = window.app;
         graph.clear();
-        graph.add(window.LiteGraph.createNode('KSampler'));
+        const sampler = window.LiteGraph.createNode('KSampler'), picture = window.LiteGraph.createNode('LoadImage');
+        graph.add(sampler);
+        graph.add(picture);
+        picture.pos = [sampler.pos[0] - 40, sampler.pos[1] + sampler.size[1] + 60];
+        extensionManager.workflow.activeWorkflow.changeTracker.captureCanvasState();
+    });
+    await pick('KSampler');
+    await open();
+    for (let left = await rows.count(); left; left -= 1) {
+        await settled();
+        assert.deepEqual(await covered(page), [], await chosen.textContent());
+        await page.keyboard.press('ArrowDown');
+    }
+    await page.keyboard.press('Escape');
+    // Alone: all it lacks, put before it.
+    await page.evaluate(() => {
+        const { graph, extensionManager } = window.app;
+        graph.remove(graph._nodes.find(node => node.type === 'LoadImage'));
         extensionManager.workflow.activeWorkflow.changeTracker.captureCanvasState();
     });
     await pick('KSampler');
@@ -206,6 +235,7 @@ export async function exerciseTab(page, { check }, plugin) {
     const setting = page.locator('#anomalous-settings-panel [data-setting=canvasTab]');
     assert.match(await setting.textContent(), /按 Tab 接节点.*虚线/);
     await setting.locator('input').uncheck();
+    await page.locator('#anomalous-settings-panel [data-setting=tabEnglish] input').check();
     await page.locator('#anomalous-close').click();
     await pick('KSampler');
     await page.keyboard.press('Tab');
@@ -218,5 +248,27 @@ export async function exerciseTab(page, { check }, plugin) {
     await page.keyboard.press('Tab');
     await page.waitForTimeout(400);
     assert.deepEqual([await rows.count(), (await kinds()).length], [0, count]);
+    // The list in English, as asked for in Settings above: ComfyUI's own names, which the page does not have, also of a node whose name is its type and of one that has none.
+    await page.evaluate(() => {
+        window.app.graph.clear();
+        window.app.graph.add(window.LiteGraph.createNode('KSampler'));
+    });
+    await pick('KSampler');
+    await open();
+    const said = () => page.locator('.anomalous-tab-list').innerText();
+    assert.match(await said(), /VAE Decode[^]*Tab puts it on/);
+    assert.doesNotMatch(await said(), /[\u4e00-\u9fff]/);
+    await page.keyboard.press('Escape');
+    // And as ComfyUI speaks again, although AMB was in another language when the page was loaded.
+    const chosenLanguage = await page.evaluate(() => {
+        const own = localStorage.getItem('anomalous_lang');
+        for (const key of ['anomalous_tab_english', 'anomalous_lang']) localStorage.removeItem(key);
+        window.anomalous_browser_lang = 'en';
+        return own;
+    });
+    await open();
+    assert.match(await said(), /解码成图[^]*Tab 放上/);
+    await page.keyboard.press('Escape');
+    await page.evaluate(own => own && localStorage.setItem('anomalous_lang', own), chosenLanguage);
     await build(page, 'xl'); // the steps after this one work on it
 }

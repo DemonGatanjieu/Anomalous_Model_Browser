@@ -1,24 +1,20 @@
 /**
  * What Tab shows (tab_complete.js): the chosen plan (tab_plan.js) over the canvas, its nodes as ComfyUI draws
  * them (tab_paint.js), half clear and in a dashed frame, its wires dashed, and the short list to choose from by
- * the node. A layer that follows the canvas as it moves and zooms; the graph itself is not touched. Going
- * through the list the view stays, unless what is chosen lies out of sight (tab_view.js); it goes back when
- * nothing is put. Runs only while the list is open.
+ * the node, off every node there (tab_view.js says where). A layer that follows the canvas as it moves and zooms;
+ * the graph itself is not touched. Going through the list the view stays, unless what is chosen lies out of sight or
+ * there is no place left for the list; it goes back when nothing is put. Runs only while the list is open.
  */
 
 import { app } from '../../../scripts/app.js';
-import { translate as t } from './locales.js';
-import { nodeLabel } from './node_labels.js';
+import { calledNode, say as t } from './tab_names.js';
 import { paintNode } from './tab_paint.js';
 import { socketSpot } from './tab_port.js';
-import { alike, clearest, glide, stopGlide, viewGoal, viewOf } from './tab_view.js';
+import { alike, glide, standing, stopGlide, viewGoal, viewWith } from './tab_view.js';
 import { el } from './ui_dom.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const head = () => globalThis.LiteGraph?.NODE_TITLE_HEIGHT || 30;
-
-/** What a node is called: AMB's plain name for the common ones, else ComfyUI's. */
-export const calledNode = node => nodeLabel(node.type) || node.title || node.type;
 
 /** Where socket `slot` of `node` is, in graph units. */
 function socketAt(node, slot, isInput) {
@@ -35,7 +31,7 @@ function socketAt(node, slot, isInput) {
 /** Where a wire begins: at the socket, or at the bend it goes on from. */
 const startOf = ({ from, slot, via }) => (via != null && from.graph?.getReroute?.(via)?.pos) || socketAt(from, slot, false);
 
-const boxOf = (pos, size) => [pos[0], pos[1] - head(), pos[0] + size[0], pos[1] + size[1]];
+const boxOf = ({ pos, size, flags, _collapsed_width: folded }) => [pos[0], pos[1] - head(), pos[0] + ((flags?.collapsed && folded) || size[0]), pos[1] + (flags?.collapsed ? 0 : size[1])];
 
 function curve([x, y], [toX, toY]) {
     const bend = Math.max(20, Math.hypot(toX - x, toY - y) / 4); // as ComfyUI bends its own
@@ -65,18 +61,21 @@ export function openGhost(anchor, { onPick, onPoint, beside = [] }) {
     list.setAttribute('aria-label', t('tabTitle'));
     list.append(el('div', 'anomalous-tab-wait', t('tabLooking')));
     document.body.append(list);
-    let plan = null, frame = 0, drawn = '', goal = before, placed = false;
+    let plan = null, frame = 0, drawn = '', goal = before;
+    let stood = null; // where the list stands, px from the anchor
+    let held = false; // the pointer has moved on it: it stays there, or that would be on another row
+    list.onpointerleave = () => { held = false; };
     const shown = new Map(); // the boxes of the choices shown so far
     /** What is seen of the canvas: ComfyUI's side bar lies over the rest. */
     const seen = () => (home === document.body ? view.canvas : home).getBoundingClientRect();
-    const boxes = () => Object.values(plan?.nodes || {}).map(node => boxOf(node.pos, node.size));
+    const boxes = () => Object.values(plan?.nodes || {}).map(boxOf);
 
-    /** The view from `from` with the node and what is chosen in sight. */
+    /** The view from `from` with the node and what is chosen in sight, and the list off them. */
     function showing(from, earlier = []) {
         if (!boxes().length) return from;
         const area = seen(), canvas = view.canvas.getBoundingClientRect();
-        return viewOf(from, [boxOf(anchor.pos, anchor.size), ...boxes()],
-            [area.left - canvas.left, area.top - canvas.top, area.right - canvas.left, area.bottom - canvas.top], earlier);
+        return viewWith(from, [boxOf(anchor), ...boxes()],
+            [area.left - canvas.left, area.top - canvas.top, area.right - canvas.left, area.bottom - canvas.top], [list.offsetWidth, list.offsetHeight], earlier);
     }
 
     /** The plan's nodes on the sheet: for each, whether its name is there to read. Zoomed far out ComfyUI draws no words. */
@@ -117,20 +116,20 @@ export function openGhost(anchor, { onPick, onPoint, beside = [] }) {
             if (!painted[at]) box.append(el('span', '', calledNode(node)));
             return box;
         }));
-        if (!placed || !list.matches(':hover')) placeList(x, y); // under the pointer it stays, or the pointer would be on another row
+        if (!held || !list.querySelector('[aria-selected="true"]:hover')) placeList(area);
     }
 
-    /** The list by the node, where it hides least of the choices shown so far; kept in the canvas. */
-    function placeList(x, y) {
-        const area = seen(), { offsetWidth: width, offsetHeight: height } = list;
-        const [left, top, right, bottom] = boxOf(anchor.pos, anchor.size).map((value, at) => (at % 2 ? y(value) : x(value)));
-        const under = bottom + 10, over = top - 10 - height;
-        const spots = [[left, under], [right - width, under], [left, over], [right - width, over], [left - 10 - width, top], [right + 10, top]]
-            .map(([x, y]) => [Math.max(area.left + 8, Math.min(x, area.right - width - 8)), Math.max(area.top + 8, Math.min(y, area.bottom - height - 8))]);
-        const others = [[left, top, right, bottom], ...[...beside.map(node => boxOf(node.pos, node.size)), ...[...shown.values()].flat()].map(box => box.map((value, at) => (at % 2 ? y(value) : x(value))))];
-        [list.style.left, list.style.top] = clearest(spots, [width, height], others).map(value => `${value}px`);
-        placed = true;
+    /** The list by the node, off all others and off the choices shown so far; at once where it stands when the view has come to rest. */
+    function placeList(canvas) {
+        const area = seen(), { offset, scale } = viewGoal(view);
+        const onPage = box => box.map((value, at) => (value + offset[at % 2]) * scale + (at % 2 ? canvas.top : canvas.left));
+        const by = onPage(boxOf(anchor)), main = [by, ...[...beside.map(boxOf), ...boxes()].map(onPage)];
+        const rest = [...(view.graph?._nodes || []).filter(node => node !== anchor && !beside.includes(node)).map(boxOf), ...[...shown.values()].flat()].map(onPage);
+        const { spot } = standing([list.offsetWidth, list.offsetHeight], [area.left, area.top, area.right, area.bottom], by, main, rest, stood);
+        stood = [spot[0] - by[0], spot[1] - by[1]];
+        [list.style.left, list.style.top] = spot.map(value => `${value}px`);
     }
+
 
     frame = requestAnimationFrame(put);
     return {
@@ -144,7 +143,11 @@ export function openGhost(anchor, { onPick, onPoint, beside = [] }) {
                 item.append(el('strong', '', name), el('small', '', note));
                 item.onclick = () => onPick(index);
                 // Not when the list comes up under the pointer, nor while the button is still down from drawing a wire.
-                item.onpointermove = event => !event.buttons && (event.movementX || event.movementY) && onPoint(index);
+                item.onpointermove = (event) => {
+                    if (event.buttons || !(event.movementX || event.movementY)) return;
+                    held = true;
+                    onPoint(index);
+                };
                 return item;
             });
             list.replaceChildren(...items, el('div', 'anomalous-tab-foot', t('tabFoot')));

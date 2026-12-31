@@ -10,7 +10,7 @@ const names = page => rowsOf(page).locator('strong').allTextContents();
 const step = (page, run, arg) => page.evaluate(run, arg);
 /** What AMB calls a node of `type` in the list. */
 const called = (page, type) => step(page, async (type) => {
-    const { calledNode } = await import('/extensions/Anomalous_Model_Browser/modules/tab_ghost.js');
+    const { calledNode } = await import('/extensions/Anomalous_Model_Browser/modules/tab_names.js');
     return calledNode({ type, title: window.LiteGraph.registered_node_types[type].title });
 }, type);
 

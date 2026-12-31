@@ -1,5 +1,6 @@
 """What usually comes next to a node (api/next_nodes.py): counted from the user's workflows and ComfyUI's templates,
 made here in a temporary folder. No ComfyUI, no page."""
+import asyncio
 import json
 import os
 import sys
@@ -120,6 +121,12 @@ class NextNodes(unittest.TestCase):
         self.assertEqual(found[0]["values"], {"s1": "new"})
         with mock.patch.object(next_nodes, "MAX_COMBOS", 1):
             self.assertEqual([combo["name"] for combo in self.combos(notes, {"MODEL"})], ["new"])
+
+    def test_every_node_has_an_english_name_its_type_where_it_was_given_none(self):
+        sys.modules["nodes"].NODE_DISPLAY_NAME_MAPPINGS = {"KSampler": "KSampler", "VAEDecode": "VAE Decode", "SaveImage": None}
+        said = json.loads(asyncio.run(next_nodes.api_next_nodes(types.SimpleNamespace(query={"names": "1"}))).body)
+        self.assertEqual([said[kind] for kind in ("KSampler", "VAEDecode", "SaveImage", "EmptyLatentImage")], ["KSampler", "VAE Decode", "SaveImage", "EmptyLatentImage"])
+        self.assertEqual(set(said), set(sys.modules["nodes"].NODE_CLASS_MAPPINGS))
 
     def test_an_empty_place_gets_what_the_user_begins_with(self):
         self.save(self.comfy, "one.json", workflow(*PICTURE, values={"UNETLoader": ["moss.safetensors", "default"]}))

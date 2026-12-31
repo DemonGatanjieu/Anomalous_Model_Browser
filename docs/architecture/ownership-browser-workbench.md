@@ -251,8 +251,9 @@
   own combos: the wires a combo waits for say where it goes (into a line, at its end, before a node's empty inputs, or by itself);
   `combo_structure.js` makes its nodes off the canvas (`detachedGroup`). `tab_ghost.js` shows the plan over the canvas, half clear in dashed frames,
   and the list by the node; `tab_paint.js` has ComfyUI draw the nodes (`LGraphCanvas.drawNode`) on a sheet of AMB's before they are
-  on the graph; `tab_view.js` says where the view goes (it stays while what is chosen is in sight, and never needs to go back) and
-  glides there; style `97-tab-complete.css`. `api/next_nodes.py` (`GET /anomalous/next_nodes`)
+  on the graph; `tab_view.js` says where the list stands (off every node, there or to come) and where the view goes (it stays while what is
+  chosen is in sight and the list has a place, and never needs to go back) and glides there; style `97-tab-complete.css`. `tab_names.js` has what
+  the list calls things: AMB's plain names (`node_labels.js`) or ComfyUI's, in its language or, set so, in English (`?names=1`). `api/next_nodes.py` (`GET /anomalous/next_nodes`)
   counts what usually follows a node, says what feeds a missing input, how the user last had a loader, and which ready pieces
   (`reference_blocks.py`) can run on the canvas's model or what they lack, and hands over the combos that may fit; `?start=1` is
   what a canvas begins with, `?port=` what goes at one socket (a node's boxes included).

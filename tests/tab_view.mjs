@@ -7,7 +7,7 @@ globalThis.performance = { now: () => clock };
 globalThis.requestAnimationFrame = run => frames.push(run);
 globalThis.cancelAnimationFrame = id => { frames[id - 1] = null; };
 globalThis.matchMedia = () => ({ matches: false });
-const { alike, clearest, glide, stopGlide, viewGoal, viewOf } = await import('../web/modules/tab_view.js');
+const { alike, glide, standing, stopGlide, viewGoal, viewOf, viewWith } = await import('../web/modules/tab_view.js');
 
 const AREA = [60, 0, 1460, 700];
 const start = { scale: 0.8, offset: [100, 100] };
@@ -45,9 +45,39 @@ assert.equal(viewOf(start, [node, [900, 100, 20000, 300]], AREA).scale, 0.35);
 // A canvas the user has far out already is not brought nearer.
 assert.equal(viewOf({ scale: 0.2, offset: [-3000, 0] }, [node, next], AREA).scale, 0.2);
 
-// The list stands where it hides least, and stays at the first place when others are no better.
-assert.deepEqual(clearest([[0, 0], [300, 0]], [100, 100], [[500, 0, 600, 100]]), [0, 0]);
-assert.deepEqual(clearest([[0, 0], [300, 0], [600, 0]], [100, 100], [[50, 50, 340, 200]]), [600, 0]);
+// The list stands under the node; with something there, at the nearest place where it lies on no node, wherever that is.
+const SIZE = [320, 160], NODE = [600, 100, 820, 300];
+const covers = ([left, top], [l, t, r, b]) => left < r && left + SIZE[0] > l && top < b && top + SIZE[1] > t;
+const find = (main, rest = [], last = null, area = AREA) => {
+    const { spot, free } = standing(SIZE, area, NODE, [NODE, ...main], rest, last);
+    assert.ok(spot[0] >= area[0] && spot[1] >= area[1] && spot[0] + SIZE[0] <= area[2] && spot[1] + SIZE[1] <= area[3]);
+    assert.equal(free, ![NODE, ...main].some(box => covers(spot, box)));
+    return spot;
+};
+assert.deepEqual(find([]), [600, 310]);
+const lone = [560, 340, 900, 480], chosen = [900, 100, 1160, 420];
+for (const [main, rest] of [[[], [lone]], [[chosen], []], [[chosen], [lone]], [[chosen, lone], [[100, 60, 560, 690]]], [[], [lone, [300, 80, 590, 480], [830, 80, 1100, 480]]]]) {
+    const spot = find(main, rest);
+    assert.ok(![NODE, ...main, ...rest].some(box => covers(spot, box)), JSON.stringify([main, rest, spot]));
+}
+// On a full canvas too, zoomed far out: a gap in rows of small nodes is found, and quickly enough to follow the canvas.
+const crowd = Array.from({ length: 200 }, (_, at) => [60 + (at % 20) * 70, 20 + Math.floor(at / 20) * 68]).map(([x, y]) => [x, y, x + 50, y + 50])
+    .filter(box => !covers([830, 380], box) && !covers([600, 100], box));
+const begun = Date.now(), gapSpot = find([], crowd);
+assert.ok(!crowd.some(box => covers(gapSpot, box)), JSON.stringify(gapSpot));
+assert.ok(Date.now() - begun < 200);
+// It stays where it stood while that is off every node, and goes when it no longer is.
+assert.deepEqual(find([chosen], [], [-20, 230]), [580, 330]);
+assert.ok(!covers(find([], [lone], [-20, 230]), lone));
+// No place at all: rather on another node than on what it is about.
+assert.ok(!covers(find([], [[60, 0, 1460, 90], [60, 310, 1460, 700], [60, 90, 590, 310], [830, 90, 1460, 310]]), NODE));
+
+// Where the node and what is chosen fill the view, it makes room for the list; where they do not, it stays.
+const full = { scale: 1, offset: [0, 0] }, tall = [[100, 20, 700, 680], [800, 20, 1400, 680]];
+assert.equal(viewWith(start, [node, next], AREA, SIZE), start);
+const roomy = viewWith(full, tall, AREA, SIZE), there = tall.map(box => box.map((value, at) => (value + roomy.offset[at % 2]) * roomy.scale));
+assert.ok(roomy.scale < 1 && tall.every(box => inside(roomy, box)));
+assert.ok(standing(SIZE, AREA, there[0], there).free);
 
 // The glide: there in a few frames; a new goal takes over; the user's own move ends it.
 const canvas = { ds: { scale: 1, offset: [0, 0] } };

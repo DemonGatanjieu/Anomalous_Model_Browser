@@ -1,7 +1,7 @@
 /**
- * Plain names for common ComfyUI nodes (a colour match, a sampler, a model loader), said in the page's
- * language (locales.js nodeName_*), for the workflow flow's finishing boxes, its summary and the
- * titles of the node values; a node not in the list, or one its user titled, keeps its own name.
+ * Plain names for common ComfyUI nodes (a colour match, a sampler, a model loader), and for those Tab offers that
+ * ComfyUI leaves in English, said in the page's language (locales.js nodeName_*), for the workflow flow's finishing
+ * boxes, its summary, the titles of the node values and the Tab list; a node not in the list, or one its user titled, keeps its own name.
  * Where a plain name is shown, the node's type stays in reach (its tooltip or a pale note after it).
  */
 
@@ -21,6 +21,19 @@ const KEYS = {
     EmptyFlux2LatentImage: 'Empty', LatentUpscaleBy: 'LatentUpscale', VAEDecode: 'Decode', VAEEncode: 'Encode',
     LoadImage: 'LoadImage', SaveImage: 'SaveImage', PreviewImage: 'Preview', SaveVideo: 'SaveVideo', CreateVideo: 'CreateVideo',
     ModelSamplingAuraFlow: 'Shift', ModelSamplingSD3: 'Shift', ModelSamplingFlux: 'Shift',
+    // ComfyUI has no Chinese name for these.
+    ColorTransfer: 'ColorTransfer', Painter: 'Painter', SDPoseKeypointExtractor: 'PoseFind', SDPoseDrawKeypoints: 'PoseDraw',
+    QwenImageDiffsynthControlnet: 'QwenControl', EasyCache: 'EasyCache', CFGZeroStar: 'CfgZeroStar', SamplerLCM: 'SamplerLcm',
+    MiniMaxH3SigmaShift: 'MiniMaxShift', TextGenerateLTX2Prompt: 'Ltx2Prompt', TextEncodeFibo2: 'Fibo2Prompt',
+    TextEncodeMageFlowEdit: 'MageFlowEdit', TextEncodeBooguEdit: 'BooguEdit', TextEncodeJoyImageEdit: 'JoyImageEdit',
+    'TextEncodeAceStepAudio1.5': 'AceStepPrompt', 'EmptyAceStep1.5LatentAudio': 'AceStepEmpty', ARVideoI2V: 'ArVideo',
+    BerniniConditioning: 'Bernini', WanSCAILToVideo: 'WanScail', WanAnimate2ToVideo: 'WanAnimate', WanAnimate2Cache: 'WanAnimateCache',
+    WanDancerVideo: 'WanDancer', WanDancerEncodeAudio: 'WanDancerAudio', WanDancerPadKeyframesList: 'WanDancerFrames',
+    WanInfiniteTalkToVideo: 'WanTalk', VOIDInpaintConditioning: 'VoidInpaint', VOIDWarpedNoise: 'VoidNoise',
+    VOIDWarpedNoiseSource: 'VoidNoiseSource', VOIDSampler: 'VoidSampler',
+    // Nor have the packs many people use.
+    FaceDetailer: 'FaceDetailer', UltralyticsDetectorProvider: 'Detector', SAMLoader: 'Sam', UltimateSDUpscale: 'TiledUpscale',
+    UnetLoaderGGUF: 'UnetGguf', CLIPLoaderGGUF: 'ClipGguf', DualCLIPLoaderGGUF: 'DualClipGguf', AnimaLLLiteApply_sdscripts: 'AnimaControl',
 };
 
 /** The plain name of node type `type`, or '' when it has none. */

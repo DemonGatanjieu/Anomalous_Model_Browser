@@ -357,6 +357,13 @@ def port(node, kind, name=None, model=None, loader=None, wanted=(), fresh=()):
             "pieces": pieces(model, loader, wanted) if wanted else [], "combos": _combos(fits)}
 
 
+def english():
+    """{node type: ComfyUI's English name} of all nodes here: the page has only the names in its own language."""
+    import nodes
+
+    return {kind: nodes.NODE_DISPLAY_NAME_MAPPINGS.get(kind) or kind for kind in nodes.NODE_CLASS_MAPPINGS}
+
+
 def _fresh(query):
     """The wires the page knows the user drew a moment ago, before they are kept; what is none is left out."""
     try:
@@ -367,8 +374,10 @@ def _fresh(query):
 
 async def api_next_nodes(request):
     """GET /anomalous/next_nodes?node=KSampler&gives=LATENT&takes=MODEL[&model=...&loader=...][&pieces=upscale]: suggest();
-    ?node=KSampler&port=LATENT[&input=latent_image][&model=...]: port(); ?start=1: start(). With `fresh` the wires just drawn."""
+    ?node=KSampler&port=LATENT[&input=latent_image][&model=...]: port(); ?start=1: start(); ?names=1: english(). With `fresh` the wires just drawn."""
     query = request.query
+    if query.get("names") == "1":
+        return web.json_response(english())
     if query.get("start") == "1":
         return web.json_response(await asyncio.to_thread(start))
     node, kinds = query.get("node", ""), [kind for kind in query.get("gives", "").split(",") if kind][:8]

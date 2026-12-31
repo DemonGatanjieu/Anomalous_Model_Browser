@@ -133,7 +133,9 @@ A workflow short of a node or two needs no searching and wiring: click its last 
 - Beside the next node there are ready pieces: a LoRA, an upscale, a picture whose pose or depth to follow. When a pack or a model is missing, it says which.
 - With a lone sampler, Tab adds the model, the prompts and the empty picture together. Where several wires are possible it does not guess and leaves the input to you.
 
-In text boxes Tab stays as it is. To turn it off: **Settings → Look & Interaction → Canvas: Tab and right-click menu**, first line.
+In text boxes Tab stays as it is. The list speaks the language ComfyUI is set to.
+
+Both switches are in **Settings → Look & Interaction → Canvas: Tab and right-click menu**: the first line turns Tab off; where ComfyUI is not in English, "Tab list in English" shows the nodes' English names, as English tutorials call them.
 
 <!-- guide:characters -->
 ### Characters (beta): keep someone you like

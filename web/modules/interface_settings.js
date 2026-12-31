@@ -52,17 +52,18 @@ function normalizeLanguagePreference(value) {
     return value === 'zh' || value === 'en' ? value : 'auto';
 }
 
-function resolveComfyLanguage() {
+/** The language ComfyUI is set to ('zh', 'ja', …), '' when it does not say. */
+export function comfyLocale() {
     try {
-        const settings = app.extensionManager?.setting;
-        const locale = settings?.get('Comfy.Locale')
+        return app.extensionManager?.setting?.get('Comfy.Locale')
             || app.ui?.settings?.getSettingValue?.('Comfy.Locale')
-            || app.ui?.settings?.getSettingValue?.('Comfy.Locale.Language');
-        return normalizeLocale(locale) || defaultLang;
+            || app.ui?.settings?.getSettingValue?.('Comfy.Locale.Language') || '';
     } catch (_) {
-        return defaultLang;
+        return '';
     }
 }
+
+const resolveComfyLanguage = () => normalizeLocale(comfyLocale()) || defaultLang;
 
 function getSettingTranslationPatches() {
     const category = t('mainInterfaceCategory');
@@ -125,7 +126,7 @@ export function setLanguagePreview(value, notify = true) {
 
 /**
  * "Follow ComfyUI" (no language chosen here): takes up a ComfyUI language changed since the
- * page loaded. Called when the browser opens, since ComfyUI switches its language without a reload.
+ * page loaded. Called when the browser or the Tab list opens, since ComfyUI switches its language without a reload.
  */
 export function followComfyLanguage() {
     if (previewLanguage === null && !localStorage.getItem('anomalous_lang')) paintLanguage('auto');

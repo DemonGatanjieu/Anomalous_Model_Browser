@@ -30,7 +30,7 @@
     font-size: 13px;
 }
 .anomalous-tab-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
-.anomalous-tab-row strong { font-weight: 500; }
+.anomalous-tab-row strong { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
 .anomalous-tab-row small { flex: none; color: var(--amb-text-muted); font-size: 12px; }
 .anomalous-tab-row[aria-selected="true"] { background: color-mix(in srgb, var(--amb-link) 22%, transparent); }
 .anomalous-tab-row[aria-selected="true"] small { color: var(--amb-text-main); }
